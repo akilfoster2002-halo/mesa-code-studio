@@ -197,6 +197,8 @@ $('src').addEventListener('keydown', e => {      // Tab = 4 spaces
 });
 $('run').onclick = () => render($('src').value);
 $('src').addEventListener('focus', () => { $('assign').open = false; });
+// No copy / cut / paste / drag-drop: students type their own code
+['copy','cut','paste','drop','dragstart','contextmenu'].forEach(ev => $('src').addEventListener(ev, e => e.preventDefault()));
 $('turnin').onclick = () => {
   if(!turnedIn() && !confirm('Turn in your Snack Shop? You can unsubmit to change it. · ¿Entregar tu tienda?')) return;
   save({ code:{ [KEY]:$('src').value }, in:{ [KEY]:!turnedIn() } });
