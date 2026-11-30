@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     SNACK SHOP — Python Class 1 build (variables, data types, if): the
+     problem on screen, an almost blank shop.html with a <script type="py">
+     block, and the student's page beside it. The page runs in a sandboxed
+     iframe (scripts, no same origin) that loads Pyodide and gives Python
+     print() lines on the page, where the script is. Saved with the Learn progress (/api/learn, key py):
+     py.code.shop and py.in.shop (turned in: it doesn't change).
+     ?u=<username> is the teacher's view of one student. ?embed hides the top bar.
+     ===================================================================== -->
+<title>Snack Shop Receipt</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f;
+    --str:#1E7B34; --int:#B35C00; --bool:#7B2FBF; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  body.embed header{ display:none; }
+  main{ max-width:1300px; margin:0 auto; padding:16px; }
+  .es{ color:#5b6b8c; font-size:14px; }
+  .problem{ background:#fff; border-left:6px solid var(--yellow); border-radius:10px; padding:14px 18px; margin-bottom:14px; }
+  .problem h2{ margin:0 0 6px; font-size:24px; }
+  .problem .story{ font-size:18px; margin:0 0 10px; }
+  .needs{ display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:8px; margin:0; padding:0; list-style:none; }
+  .needs li{ background:#f4f6fb; border-radius:8px; padding:8px 10px; border-left:5px solid var(--c, var(--blue)); }
+  .needs b{ color:var(--c, var(--blue)); }
+  .needs code, .help code{ background:#eef2f9; border-radius:4px; padding:1px 5px; font:600 15px "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  .parts{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:850px){ .parts{ grid-template-columns:1fr; } }
+  .part h3{ margin:4px 0 6px; font-size:17px; }
+  .part .needs{ grid-template-columns:1fr; }
+  .help{ margin-top:10px; font-size:15px; }
+  .help summary{ cursor:pointer; font-weight:700; color:var(--blue); }
+  .help pre{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; font:600 15px/1.5 "Ubuntu Mono", ui-monospace, monospace; overflow:auto; }
+  .cols{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; }
+  @media (max-width:850px){ .cols{ grid-template-columns:1fr; } }
+  .pane{ background:var(--panel); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; min-height:460px; }
+  .pane-h{ display:flex; align-items:center; gap:8px; padding:8px 12px; color:var(--code); background:#161b27; font-weight:600; }
+  .pane-h span{ flex:1; }
+  .pane-h small{ font-weight:500; color:#8a94ad; }
+  .btn{ border:0; border-radius:8px; padding:7px 14px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); }
+  .btn.in{ background:var(--blue); }
+  .btn:disabled{ opacity:.5; cursor:default; }
+  textarea{ flex:1; resize:none; border:0; outline:0; margin:0; padding:12px; background:var(--panel); color:var(--code);
+    font:600 16px/1.55 "Ubuntu Mono", ui-monospace, Menlo, monospace; tab-size:4; white-space:pre; }
+  textarea[readonly]{ opacity:.85; }
+  iframe{ flex:1; border:0; background:#fff; width:100%; }
+  .bar{ display:flex; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .bar .note{ flex:1; }
+  .login{ background:#fff; border-radius:8px; padding:10px 14px; margin-bottom:12px; border:2px dashed #c9d3e6; display:none; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🧾 Snack Shop Receipt · Recibo de la tienda</h1><span id="who"></span></header>
+<main>
+  <div class="login" id="login">🔑 <a href="/">Log in from the Classroom</a> to save your work. <span class="es">Inicia sesión en el Classroom para guardar tu trabajo.</span></div>
+
+  <section class="problem">
+    <h2>🧾 The problem · El problema</h2>
+    <p class="story">A customer just bought snacks at your shop. Make their <b>receipt</b>: a web page that lists everything they bought, then <b>adds it all up</b>.
+      <span class="es"><br>Un cliente acaba de comprar snacks en tu tienda. Haz su <b>recibo</b>: una página web que muestra todo lo que compró y luego <b>suma todo</b>.</span></p>
+    <div class="parts">
+      <div class="part">
+        <h3>Step 1 · HTML <span class="es">· Paso 1</span></h3>
+        <ul class="needs">
+          <li>🏪 Your shop’s name in an <code>&lt;h1&gt;</code> <span class="es">· el nombre de tu tienda</span></li>
+          <li>📋 A list (<code>&lt;ul&gt;</code> + <code>&lt;li&gt;</code>) of <b>every item</b> they bought, with its price and how many <span class="es">· una lista de cada cosa que compró, con precio y cuántos</span></li>
+        </ul>
+      </div>
+      <div class="part">
+        <h3>Step 2 · Python <span class="es">· Paso 2</span></h3>
+        <ul class="needs">
+          <li style="--c:var(--str)"><b>String</b> · the customer’s name <span class="es">· el nombre del cliente</span></li>
+          <li style="--c:var(--int)"><b>Integers</b> · each item’s price and how many: <code>chips_price = 2</code> <span class="es">· precio y cuántos de cada cosa</span></li>
+          <li>🧮 Each item’s cost (<code>*</code>) and the <b>total</b> of everything (<code>+</code>) <span class="es">· lo que cuesta cada cosa y el total</span></li>
+          <li style="--c:var(--bool)"><b>Boolean</b> · <code>paid = True</code>, then print it <span class="es">· ¿ya pagó? imprímelo</span></li>
+          <li>🖨 <code>print()</code> the total. It shows on your page, under your list! <span class="es">· imprime el total. ¡Sale en tu página, debajo de tu lista!</span></li>
+        </ul>
+      </div>
+    </div>
+    <details class="help">
+      <summary>💡 Where does print() go? · ¿Dónde sale print()?</summary>
+      <p>On this page, <code>print()</code> puts its words <b>on your web page</b>, right where your <code>&lt;script type="py"&gt;</code> is. Each <code>print()</code> is a new line.
+        <span class="es">Aquí, print() pone las palabras en tu página web, donde está tu script. Cada print() es una línea nueva.</span></p>
+      <pre>&lt;script type="py"&gt;
+price = 2
+print("Total:", price * 3)
+&lt;/script&gt;</pre>
+      <p>The page shows <b>Total: 6</b>. <span class="es">La página muestra Total: 6.</span></p>
+    </details>
+  </section>
+
+  <div class="cols">
+    <section class="pane">
+      <div class="pane-h"><span>shop.html</span><button class="btn run" id="run" type="button">▶ Run</button></div>
+      <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    </section>
+    <section class="pane">
+      <div class="pane-h"><span>My page · Mi página</span><small id="state"></small></div>
+      <iframe id="page" sandbox="allow-scripts" title="My page"></iframe>
+    </section>
+  </div>
+  <div class="bar">
+    <span class="note es" id="saved"></span>
+    <button class="btn in" id="turnin" type="button" hidden>📤 Turn in · Entregar</button>
+  </div>
+</main>
+<script>
+if(/[?&]embed\b/.test(location.search)) document.body.classList.add('embed');
+const $ = id => document.getElementById(id);
+const START = '<!-- Step 1: your shop name and the list of what they bought -->\n<h1></h1>\n\n\n<!-- Step 2: Python adds it all up -->\n<script type="py">\n\n</' + 'script>\n';
+const KEY = 'shop';
+
+/* the student's page, in a sandboxed frame: Pyodide runs every <script type="py"> block;
+   print() puts its lines on the page right after that script;
+   a Python error shows in a red box at the bottom of the page */
+const RUNNER = `<style>#py-err{font:600 15px/1.4 ui-monospace,Menlo,monospace;background:#ffe9e9;color:#9b1c1c;border:2px solid #f3a5a5;border-radius:8px;padding:10px;margin:12px 0;white-space:pre-wrap}
+div.py-out{white-space:pre-wrap}
+#py-wait{font:14px system-ui;color:#888;margin:8px 0}</style>
+<div id="py-wait">⏳ Python is starting… · Python está empezando…</div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
+<script>
+(async () => {
+  const wait = document.getElementById('py-wait');
+  const oops = (en, es) => { const d = document.createElement('div'); d.id = 'py-err'; d.textContent = '🐞 ' + en + '\\n' + es; document.body.append(d); };
+  let py; try { py = await loadPyodide(); } catch(e){ wait.textContent = '⚠️ Python could not load (check the internet).'; return; }
+  wait.remove();
+  let box = null;
+  py.setStdout({ batched:t => { const d = document.createElement('div'); d.textContent = t; box.append(d); } });
+  for(const s of document.querySelectorAll('script[type="py"]')){
+    box = document.createElement('div'); box.className = 'py-out'; s.after(box);
+    try { await py.runPythonAsync(s.textContent); }
+    catch(e){
+      const m = String(e.message || e), last = m.trim().split('\\n').pop(), line = (m.match(/line (\\d+)/g) || []).pop();
+      const at = line ? 'Python ' + line + ': ' : '', at2 = line ? 'Python ' + line.replace('line', 'línea') + ': ' : '';
+      const nm = /name '(\\w+)' is not defined/.exec(m);
+      if(nm) oops(at + 'Python doesn’t know ' + nm[1] + '. If it is text, put it in quotes. True and False need a capital letter.', at2 + 'Python no conoce ' + nm[1] + '. Si es texto, ponlo entre comillas. True y False llevan mayúscula.');
+      else if(/IndentationError/.test(last)) oops(at + 'Take away the spaces at the start of the line.', at2 + 'Quita los espacios al principio de la línea.');
+      else if(/SyntaxError/.test(last)) oops(at + 'Python can’t read a line. Look for a missing quote, colon : or value.', at2 + 'Python no puede leer una línea. Busca una comilla, dos puntos : o un valor que falta.');
+      else if(/TypeError/.test(last)) oops(at + 'You mixed a string and a number. Numbers have no quotes.', at2 + 'Mezclaste un string y un número. Los números no llevan comillas.');
+      else oops(at + last, at2 + last);
+    }
+  }
+})();
+</` + `script>`;
+function render(code){ $('page').srcdoc = code + '\n' + RUNNER; }
+
+/* ---- who is looking, and their saved page ---- */
+const viewing = new URLSearchParams(location.search).get('u');     // the teacher's view of one student
+let me = null, data = { code:{}, in:{} };
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
+  if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
+  if(!r.ok) throw new Error(r.statusText); return r.json(); }
+const turnedIn = () => !!(data.in || {})[KEY];
+function draw(){
+  const locked = turnedIn() || !!viewing || !me;
+  $('src').readOnly = turnedIn() || !!viewing;
+  $('turnin').hidden = !me || !!viewing;
+  $('turnin').textContent = turnedIn() ? '↩ Unsubmit · Anular entrega' : '📤 Turn in · Entregar';
+  $('state').textContent = turnedIn() ? '✅ Turned in · Entregado' : '';
+  if(viewing) $('saved').textContent = '👁 ' + viewing + (turnedIn() ? ' · turned in ' + String(data.in[KEY]).slice(0, 10) : ' · not turned in yet');
+}
+let saveT = null;
+function save(add){
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    try { localStorage.setItem('pyshop-' + (me && me.username), $('src').value); } catch(e){}
+    if(!me) return;
+    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py:add } }) });
+      data = (r.data && r.data.py) || data; $('saved').textContent = '✓ Saved · Guardado'; draw(); }
+    catch(e){ $('saved').textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; }
+  }, add.in ? 0 : 1200);
+}
+$('src').addEventListener('input', () => { if(!$('src').readOnly){ $('saved').textContent = ''; save({ code:{ [KEY]:$('src').value } }); } });
+$('src').addEventListener('keydown', e => {      // Tab = 4 spaces
+  if(e.key !== 'Tab' || e.target.readOnly) return; e.preventDefault();
+  const t = e.target; t.setRangeText('    ', t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input'));
+});
+$('run').onclick = () => render($('src').value);
+$('turnin').onclick = () => {
+  if(!turnedIn() && !confirm('Turn in your Snack Shop? You can unsubmit to change it. · ¿Entregar tu tienda?')) return;
+  save({ code:{ [KEY]:$('src').value }, in:{ [KEY]:!turnedIn() } });
+};
+
+(async () => {
+  try { me = await api('/me'); me = me && (me.user || me); } catch(e){ me = null; $('login').style.display = 'block'; }
+  if(me && me.name) $('who').textContent = me.name;
+  try {
+    if(viewing){ const all = await api('/admin/learn'); const u = all.find(x => x.username === viewing); data = (u && u.py) || data; }
+    else if(me){ const r = await api('/learn'); data = (r.data && r.data.py) || data; }
+  } catch(e){}
+  data.code = data.code || {}; data.in = data.in || {};
+  let code = data.code[KEY];
+  if(code == null && !viewing) try { code = localStorage.getItem('pyshop-' + (me && me.username)); } catch(e){}
+  $('src').value = code != null ? code : (viewing ? '' : START);
+  draw(); render($('src').value);
+})();
+</script>
+</body>
+</html>

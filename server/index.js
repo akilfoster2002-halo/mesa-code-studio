@@ -173,6 +173,7 @@ function serveStatic(req, res, pathname){
   if(/^\/(resume|wiki|game)\/?$/.test(pathname)) pathname = '/resume.html';   // one editor for both pages
   if(pathname === '/review' || pathname === '/review/') pathname = '/review.html';     // the teacher's Review page
   if(pathname === '/python' || pathname === '/python/') pathname = '/python.html';
+  if(pathname === '/pyshop' || pathname === '/pyshop/') pathname = '/pyshop.html';     // Snack Shop (Python + HTML)
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';
   const file = path.normalize(path.join(PUBLIC, decodeURIComponent(pathname)));
   if(!file.startsWith(PUBLIC)) return send(res, 403, 'forbidden');
@@ -568,6 +569,7 @@ async function api(req, res, url){
           grade:x.data.grade == null ? null : x.data.grade };
       return send(res, 200, kids.sort((a, b) => a.name.localeCompare(b.name)).map(u => ({ username:u.username, name:u.name,
         learn:{ levels:(learn[u.username] || {}).levels || {}, words:(learn[u.username] || {}).words || null, html:((learn[u.username] || {}).html || {}).acts || {},
+          py:(learn[u.username] || {}).py || {},
           ...HTMLLESSONS.sitesOf((learn[u.username] || {}).html) },
         design:designs[u.username] || null, projects:(over[u.username] || {}).projects || 0, blocks:(over[u.username] || {}).blocks || 0,
         last_login:(over[u.username] || {}).last_login || null, subs:subs[u.username] || {},
@@ -845,7 +847,8 @@ async function api(req, res, url){
         return { username:u.username, name:u.name, period:u.period, disabled:!!u.disabled, updated:d ? d.updated : null,
           levels:Object.keys(lv).length, stars:Object.values(lv).reduce((n, v) => n + (v.stars || 0), 0), byChapter,
           words: d && d.data && d.data.words ? d.data.words : null,
-          html: d && d.data && d.data.html && d.data.html.acts ? d.data.html.acts : {} };
+          html: d && d.data && d.data.html && d.data.html.acts ? d.data.html.acts : {},
+          py: d && d.data && d.data.py ? d.data.py : null };
       }));
     }
     if(p[1] === 'designs' && !p[2] && m === 'GET'){
@@ -986,6 +989,14 @@ function mergeLearn(old, add){
   for(const k of Object.keys(HTMLLESSONS.SITES)){
     if(add.html && typeof add.html[k + 'In'] === 'boolean') out.html[k + 'In'] = add.html[k + 'In'] ? new Date().toISOString() : null;
     if(add.html && typeof add.html[k] === 'string' && !out.html[k + 'In']) out.html[k] = add.html[k].slice(0, HTMLLESSONS.SITE_MAX);
+  }
+  // Python pages (/pyshop): the code typed for each, and when it was turned in. Turned in, it doesn't change.
+  const py = add.py, was = old.py || {};
+  out.py = { code:{ ...(was.code || {}) }, in:{ ...(was.in || {}) } };
+  if(py && typeof py === 'object'){
+    // the code first (a turn-in sends the last edit with it), then turned in / unsubmitted
+    for(const [id, v] of Object.entries(py.code || {})) if(/^[a-z]{2,12}$/.test(id) && typeof v === 'string' && !out.py.in[id]) out.py.code[id] = v.slice(0, 20000);
+    for(const [id, v] of Object.entries(py.in || {})) if(/^[a-z]{2,12}$/.test(id) && typeof v === 'boolean') { if(v) out.py.in[id] = new Date().toISOString(); else delete out.py.in[id]; }
   }
   return out;
 }

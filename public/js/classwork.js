@@ -58,7 +58,16 @@
     { id:'python', icon:'🐍', title:{ en:'Projects: Python', es:'Proyectos: Python' }, items:[
       { id:'pycalc', kind:'material', hidden:true, icon:'🧮', title:{ en:'Python Calculator', es:'Calculadora en Python' }, href:'/python', frame:'/python?embed',
         line:{ en:'The calculator we will build in Python. Run it, then click a topic to see the code for it.', es:'La calculadora que vamos a construir en Python. Córrela y haz clic en un tema para ver su código.' },
-        status:() => ({ state:'none', pct:0, text:'' }) }
+        status:() => ({ state:'none', pct:0, text:'' }) },
+      // Python Class 1 build: a Snack Shop web page that Python fills in (variables, data types, if)
+      { id:'pyshop', kind:'assignment', at:'2026-11-30T14:00:00Z', icon:'🍕', title:{ en:'Snack Shop Receipt', es:'Recibo de la tienda' },
+        href:'/pyshop', frame:'/pyshop?embed',
+        line:{ en:'Make a receipt: list what the customer bought in HTML, then Python adds it all up.',
+          es:'Haz un recibo: escribe en HTML lo que compró el cliente y luego Python suma todo.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, code = (x.code || {}).shop || '', at = (x.in || {}).shop;
+          if(at) return { state:'done', pct:100, text:'✓' };
+          const n = (code.match(/<script type="py">([\s\S]*?)<\/script>/) || ['', ''])[1].trim().length;
+          return n ? { state:'started', pct:50, text:'🐍' } : { state:'none', pct:0, text:'' }; } }
     ] }
   ];
   const ITEMS = TOPICS.flatMap(t => t.items.map(it => ({ ...it, topic:t })));
@@ -94,7 +103,7 @@
   function studentData(learn, design, projects, subs, locked, slips){
     const ps = Array.isArray(projects) ? projects : [];
     return { subs:subs || {}, locked:!!locked, slips:slips || [],
-      learn:{ levels:(learn && learn.levels) || {}, words:(learn && learn.words) || null, html:(learn && learn.html && learn.html.acts) || {},
+      learn:{ levels:(learn && learn.levels) || {}, words:(learn && learn.words) || null, html:(learn && learn.html && learn.html.acts) || {}, py:(learn && learn.py) || {},
         ...HL.sitesOf(learn && learn.html) },
       design:design ? { done:Array.isArray(design.done) ? design.done.length : 0, approved:!!design.approved, turnedIn:!!design.turnedIn } : null,
       projects:ps.length, blocks:ps.reduce((a, p) => Math.max(a, (p.stats && p.stats.blocks) || 0), 0)

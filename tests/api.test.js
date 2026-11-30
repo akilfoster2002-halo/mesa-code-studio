@@ -844,3 +844,23 @@ test('Review: the teacher loads a whole class’s pages at once and keeps a 1–
   await score(null);
   assert.strictEqual((await fetch(base + '/review')).status, 200);
 });
+
+test('Snack Shop (/pyshop): the code is kept, turned in it does not change, unsubmit opens it, teachers see it', async () => {
+  const { cookie } = await login('cara', 'fox77');
+  const put = py => call(cookie, '/learn', { method:'PUT', body:JSON.stringify({ data:{ py } }) });
+  await put({ code:{ shop:'<h1>A</h1>' } });
+  let py = (await (await call(cookie, '/learn')).json()).data.py;
+  assert.strictEqual(py.code.shop, '<h1>A</h1>');
+  await put({ code:{ shop:'<h1>B</h1>' }, in:{ shop:true } });
+  py = (await (await call(cookie, '/learn')).json()).data.py;
+  assert.strictEqual(py.code.shop, '<h1>B</h1>');
+  assert.ok(py.in.shop, 'turned in');
+  await put({ code:{ shop:'changed after' } });
+  assert.strictEqual((await (await call(cookie, '/learn')).json()).data.py.code.shop, '<h1>B</h1>', 'locked while turned in');
+  await put({ in:{ shop:false } });
+  await put({ code:{ shop:'<h1>C</h1>' } });
+  py = (await (await call(cookie, '/learn')).json()).data.py;
+  assert.strictEqual(py.code.shop, '<h1>C</h1>'); assert.ok(!py.in.shop);
+  const t = await login('teach', 'apple-pear');
+  assert.strictEqual((await (await call(t.cookie, '/admin/learn')).json()).find(r => r.username === 'cara').py.code.shop, '<h1>C</h1>');
+});
