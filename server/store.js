@@ -273,7 +273,8 @@ class PgStore {
     this.pool = new Pool({
       connectionString: url,
       ssl: /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized:false },
-      max: 5
+      max: Number(process.env.PG_POOL_MAX) || 5,     // Vercel runs many small copies: 2 each there
+      idleTimeoutMillis: 10000
     });
   }
   q(sql, args){ return this.pool.query(sql, args); }

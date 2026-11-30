@@ -3,3 +3,4 @@ data/
 private/
 .DS_Store
 .env
+.vercel
