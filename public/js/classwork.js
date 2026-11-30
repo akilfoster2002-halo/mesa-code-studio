@@ -61,7 +61,7 @@
         status:() => ({ state:'none', pct:0, text:'' }) },
       // Python Class 1 build: a Snack Shop web page that Python fills in (variables, data types, if)
       { id:'pyshop', kind:'assignment', at:'2026-11-30T14:00:00Z', icon:'🍕', title:{ en:'Snack Shop Receipt', es:'Recibo de la tienda' },
-        href:'/pyshop', frame:'/pyshop?embed',
+        href:'/pyshop',     // opens full screen (no frame: the editor needs the whole width)
         line:{ en:'Make a receipt: list what the customer bought in HTML, then Python adds it all up.',
           es:'Haz un recibo: escribe en HTML lo que compró el cliente y luego Python suma todo.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, code = (x.code || {}).shop || '', at = (x.in || {}).shop;
