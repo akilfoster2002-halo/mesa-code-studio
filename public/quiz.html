@@ -79,8 +79,8 @@ const MC = [
     opts:[['a','"True"'], ['b','true'], ['c','True'], ['d','yes']], key:'c' },
   { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'price = 4\nprint("Price:", price)',
     opts:[['a','Price: 4'], ['b','Price: price'], ['c','"Price:", price'], ['d','4']], key:'a' },
-  { id:'q11', en:'Which symbol starts a comment in Python?', es:'¿Qué símbolo empieza un comentario en Python?',
-    opts:[['a','//'], ['b','#'], ['c','--'], ['d','/*']], key:'b' },
+  { id:'q11', en:'Which one is an integer?', es:'¿Cuál es un integer?',
+    opts:[['a','"5"'], ['b','5'], ['c','five'], ['d','True']], key:'b' },
   { id:'q12', en:'What does this print?', es:'¿Qué imprime esto?', code:'x = 5\nx = x + 2\nprint(x)',
     opts:[['a','5'], ['b','7'], ['c','x + 2'], ['d','52']], key:'b' },
   { id:'q13', en:'What does this print?', es:'¿Qué imprime esto?', code:'print("3" + "4")',
@@ -157,7 +157,7 @@ function quizView(a, { readOnly, teacher, onChange }){
       h('code', {}, t)))))));
   CODE.forEach((q, i) => {
     const box = h('div', {});
-    const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', readonly:readOnly, placeholder:readOnly ? '' : '# Type your Python here · Escribe tu Python aquí' });
+    const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', readonly:readOnly, placeholder:readOnly ? '' : 'Type your Python here · Escribe tu Python aquí' });
     ta.value = a.code[q.id] || '';
     ta.addEventListener('input', () => { a.code[q.id] = ta.value; onChange && onChange(); });
     ta.addEventListener('keydown', e => {      // Tab = 4 spaces
