@@ -77,8 +77,8 @@ const MC = [
     opts:[['a','5'], ['b','32'], ['c','6'], ['d','price * qty']], key:'c' },
   { id:'q4', en:'Which one is a boolean?', es:'¿Cuál es un boolean?',
     opts:[['a','"True"'], ['b','true'], ['c','True'], ['d','yes']], key:'c' },
-  { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'score = 10\nif score > 5:\n    print("Win")\nelse:\n    print("Try again")',
-    opts:[['a','Win'], ['b','Try again'], ['c','Win and Try again · Los dos'], ['d','10']], key:'a' },
+  { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'price = 4\nprint("Price:", price)',
+    opts:[['a','Price: 4'], ['b','Price: price'], ['c','"Price:", price'], ['d','4']], key:'a' },
   { id:'q11', en:'Which symbol starts a comment in Python?', es:'¿Qué símbolo empieza un comentario en Python?',
     opts:[['a','//'], ['b','#'], ['c','--'], ['d','/*']], key:'b' },
   { id:'q12', en:'What does this print?', es:'¿Qué imprime esto?', code:'x = 5\nx = x + 2\nprint(x)',
@@ -87,20 +87,20 @@ const MC = [
     opts:[['a','7'], ['b','34'], ['c','3 + 4'], ['d','Error']], key:'b' },
   { id:'q14', en:'Which one is a good variable name?', es:'¿Cuál es un buen nombre de variable?',
     opts:[['a','2cool'], ['b','my score'], ['c','my_score'], ['d','"name"']], key:'c' },
-  { id:'q15', en:'What does this print?', es:'¿Qué imprime esto?', code:'if 4 < 2:\n    print("A")\nelse:\n    print("B")',
-    opts:[['a','A'], ['b','B'], ['c','A and B · Los dos'], ['d','Nothing · Nada']], key:'b' }
+  { id:'q15', en:'What does this print?', es:'¿Qué imprime esto?', code:'name = "Sam"\nprint("Hi", name)',
+    opts:[['a','Hi Sam'], ['b','Hi name'], ['c','"Hi" Sam'], ['d','Sam']], key:'a' }
 ];
 const CODE = [
   { id:'q6', en:'Make a variable called name with your name in it. Then print it.', es:'Haz una variable llamada name con tu nombre. Luego imprímela.' },
   { id:'q7', en:'A pizza costs 8 dollars. You buy 3. Make a variable for the price and one for how many, then print the total cost.', es:'Una pizza cuesta 8 dólares. Compras 3. Haz una variable para el precio y otra para cuántas, y luego imprime el costo total.' },
   { id:'q8', en:'Make a boolean variable called paid that is True. Then print it.', es:'Haz una variable boolean llamada paid que sea True. Luego imprímela.' },
-  { id:'q9', en:'Make a variable age. If age is 13 or more, print "Teen". Else, print "Kid".', es:'Haz una variable age. Si age es 13 o más, imprime "Teen". Si no, imprime "Kid".' },
+  { id:'q9', en:'Make a variable for your name and one for your age. Print "My name is" and your name. Then print your age.', es:'Haz una variable con tu nombre y otra con tu edad. Imprime "My name is" y tu nombre. Luego imprime tu edad.' },
   { id:'q10', en:'Make 3 variables for 3 snack prices. Print "Total:" and the total of all 3.', es:'Haz 3 variables para 3 precios de snacks. Imprime "Total:" y el total de los 3.' },
   { id:'q16', en:'Make a variable for your favorite food and one for how many you could eat. Print a sentence that uses both.', es:'Haz una variable con tu comida favorita y otra con cuántas podrías comer. Imprime una oración que use las dos.' },
-  { id:'q17', en:'Make a variable temp. If temp is more than 80, print "Hot". Else, print "Not hot".', es:'Haz una variable temp. Si temp es más de 80, imprime "Hot". Si no, imprime "Not hot".' },
+  { id:'q17', en:'A soda costs 2 dollars. Make a variable for the price and one for how many sodas you buy. Print the total.', es:'Un refresco cuesta 2 dólares. Haz una variable para el precio y otra para cuántos compras. Imprime el total.' },
   { id:'q18', en:'Make a variable coins that is 10. Add 5 to it. Then print coins.', es:'Haz una variable coins que sea 10. Súmale 5. Luego imprime coins.' },
   { id:'q19', en:'Make one string variable and one integer variable. Print both on one line.', es:'Haz una variable string y una variable integer. Imprime las dos en una línea.' },
-  { id:'q20', en:'A game costs 25 dollars and you have 20. Make a variable for each. If you have enough money, print "You can buy it". Else, print "Not enough money".', es:'Un juego cuesta 25 dólares y tienes 20. Haz una variable para cada uno. Si tienes suficiente dinero, imprime "You can buy it". Si no, imprime "Not enough money".' }
+  { id:'q20', en:'A game costs 15 dollars and you have 20. Make a variable for each. Print how much money you have left.', es:'Un juego cuesta 15 dólares y tienes 20. Haz una variable para cada uno. Imprime cuánto dinero te queda.' }
 ];
 const KEY = 'quiz', ALL = MC.length + CODE.length;
 
