@@ -174,6 +174,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/review' || pathname === '/review/') pathname = '/review.html';     // the teacher's Review page
   if(pathname === '/python' || pathname === '/python/') pathname = '/python.html';
   if(pathname === '/pyshop' || pathname === '/pyshop/') pathname = '/pyshop.html';     // Snack Shop (Python + HTML)
+  if(pathname === '/quiz' || pathname === '/quiz/') pathname = '/quiz.html';           // Python Quiz (submitted, no score shown)
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';
   const file = path.normalize(path.join(PUBLIC, decodeURIComponent(pathname)));
   if(!file.startsWith(PUBLIC)) return send(res, 403, 'forbidden');

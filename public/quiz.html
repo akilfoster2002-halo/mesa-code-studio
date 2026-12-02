@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     PYTHON QUIZ — 5 multiple choice + 5 "write the code" questions.
+     No right/wrong is shown to students: they answer, then Submit.
+     Saved with the Learn progress (/api/learn, key py, like /pyshop):
+     py.code.quiz is the answers as JSON { mc:{q1:'a'}, code:{q6:'…'} },
+     py.in.quiz is when it was submitted (then it doesn't change).
+     A teacher sees every student's answers, by period, with an answer key
+     for the multiple choice and a Run button for the code.
+     ===================================================================== -->
+<title>Python Quiz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:860px; margin:0 auto; padding:16px; }
+  .es{ color:var(--muted); font-size:15px; }
+  .card{ background:#fff; border-radius:12px; padding:14px 18px; margin:0 0 14px; border-left:6px solid var(--yellow); }
+  .card h2{ margin:0 0 8px; font-size:19px; }
+  .q{ border-left-color:var(--blue); }
+  .num{ display:inline-block; min-width:30px; height:30px; line-height:30px; text-align:center; border-radius:50%; background:var(--blue); color:#fff; font-weight:700; margin-right:8px; }
+  pre, code{ font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; }
+  .opts{ display:grid; gap:6px; margin-top:8px; }
+  .opts label{ display:flex; gap:10px; align-items:center; padding:8px 12px; border:2px solid #dde3ef; border-radius:10px; cursor:pointer; }
+  .opts label:has(input:checked){ border-color:var(--blue); background:#eef4fb; }
+  .opts input{ width:20px; height:20px; }
+  .opts .key{ border-color:var(--green); }
+  .opts .key::after{ content:"✓ key"; margin-left:auto; color:var(--green); font-weight:700; font-size:14px; }
+  textarea{ width:100%; min-height:130px; resize:vertical; border:0; border-radius:8px; padding:10px 12px; margin-top:8px;
+    background:var(--panel); color:var(--code); font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; tab-size:4; white-space:pre; }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); }
+  .btn.go{ background:var(--blue); font-size:19px; padding:12px 26px; }
+  .btn.light{ background:#e6ebf5; color:var(--ink); }
+  .btn:disabled{ opacity:.5; cursor:default; }
+  iframe.out{ width:100%; height:110px; border:2px solid #dde3ef; border-radius:8px; background:#fff; margin-top:8px; }
+  .done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
+  .login{ border-left-color:#c33; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs .btn{ background:#e6ebf5; color:var(--ink); }
+  .tabs .btn.on{ background:var(--blue); color:#fff; }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; }
+  td.c{ text-align:center; }
+  tr.pick{ cursor:pointer; } tr.pick:hover{ background:#f4f8fd; }
+  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  .muted{ color:var(--muted); }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🐍 Python Quiz · Examen de Python</h1><span id="who"></span></header>
+<main id="main"></main>
+<script>
+/* ---- the questions ---- */
+const MC = [
+  { id:'q1', en:'What does this show on the screen?', es:'¿Qué muestra esto en la pantalla?', code:'print("Hi")',
+    opts:[['a','Hi'], ['b','"Hi"'], ['c','print'], ['d','Nothing · Nada']], key:'a' },
+  { id:'q2', en:'Which one is a string?', es:'¿Cuál es un string?',
+    opts:[['a','7'], ['b','"7"'], ['c','True'], ['d','7 + 1']], key:'b' },
+  { id:'q3', en:'What does this print?', es:'¿Qué imprime esto?', code:'price = 3\nqty = 2\nprint(price * qty)',
+    opts:[['a','5'], ['b','32'], ['c','6'], ['d','price * qty']], key:'c' },
+  { id:'q4', en:'Which one is a boolean?', es:'¿Cuál es un boolean?',
+    opts:[['a','"True"'], ['b','true'], ['c','True'], ['d','yes']], key:'c' },
+  { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'score = 10\nif score > 5:\n    print("Win")\nelse:\n    print("Try again")',
+    opts:[['a','Win'], ['b','Try again'], ['c','Win and Try again · Los dos'], ['d','10']], key:'a' }
+];
+const CODE = [
+  { id:'q6', en:'Make a variable called name with your name in it. Then print it.', es:'Haz una variable llamada name con tu nombre. Luego imprímela.' },
+  { id:'q7', en:'A pizza costs 8 dollars. You buy 3. Make a variable for the price and one for how many, then print the total cost.', es:'Una pizza cuesta 8 dólares. Compras 3. Haz una variable para el precio y otra para cuántas, y luego imprime el costo total.' },
+  { id:'q8', en:'Make a boolean variable called paid that is True. Then print it.', es:'Haz una variable boolean llamada paid que sea True. Luego imprímela.' },
+  { id:'q9', en:'Make a variable age. If age is 13 or more, print "Teen". Else, print "Kid".', es:'Haz una variable age. Si age es 13 o más, imprime "Teen". Si no, imprime "Kid".' },
+  { id:'q10', en:'Make 3 variables for 3 snack prices. Print "Total:" and the total of all 3.', es:'Haz 3 variables para 3 precios de snacks. Imprime "Total:" y el total de los 3.' }
+];
+const KEY = 'quiz', ALL = MC.length + CODE.length;
+
+/* ---- helpers ---- */
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
+  if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
+  if(!r.ok) throw new Error(r.statusText); return r.json(); }
+const parse = s => { try { const a = JSON.parse(s || '{}'); return { mc:a.mc || {}, code:a.code || {} }; } catch(e){ return { mc:{}, code:{} }; } };
+const answered = a => MC.filter(q => a.mc[q.id]).length + CODE.filter(q => (a.code[q.id] || '').trim()).length;
+
+/* Python runs in a sandboxed frame (no access to this page or the login) */
+const RUNNER = `<style>body{font:600 15px/1.4 ui-monospace,Menlo,monospace;margin:8px}#err{color:#9b1c1c}.w{color:#888;font-family:system-ui}</style>
+<div class="w" id="w">⏳ Python is starting… · Python está empezando…</div><div id="o"></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
+<script>(async () => {
+  const o = document.getElementById('o'), w = document.getElementById('w');
+  let py; try { py = await loadPyodide(); } catch(e){ w.textContent = '⚠️ Python could not load.'; return; }
+  w.remove();
+  py.setStdout({ batched:t => { const d = document.createElement('div'); d.textContent = t; o.append(d); } });
+  try { await py.runPythonAsync(window.name ? decodeURIComponent(window.name) : ''); }
+  catch(e){ const d = document.createElement('div'); d.id = 'err'; d.textContent = '🐞 ' + String(e.message || e).trim().split('\\n').pop(); o.append(d); }
+  if(!o.childNodes.length){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; o.append(d); }
+})();</` + `script>`;
+function runInto(box, code){
+  box.innerHTML = '';
+  const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Output' });
+  f.name = encodeURIComponent(code);     // the code reaches the frame by its name
+  f.srcdoc = RUNNER; box.append(f);
+}
+
+function questionCard(q, n, body){
+  return h('section', { class:'card q' },
+    h('h2', {}, h('span', { class:'num' }, String(n)), q.en, ' ', h('span', { class:'es' }, '· ' + q.es)),
+    q.code ? h('pre', { class:'show' }, q.code) : null, body);
+}
+
+/* one student's quiz: theirs to fill in, or read only (submitted, or the teacher looking) */
+function quizView(a, { readOnly, teacher, onChange }){
+  const out = [];
+  MC.forEach((q, i) => out.push(questionCard(q, i + 1,
+    h('div', { class:'opts' }, ...q.opts.map(([v, t]) => h('label', { class:teacher && v === q.key ? 'key' : null },
+      h('input', { type:'radio', name:q.id, value:v, checked:a.mc[q.id] === v, disabled:readOnly,
+        onchange:() => { a.mc[q.id] = v; onChange && onChange(); } }),
+      h('code', {}, t)))))));
+  CODE.forEach((q, i) => {
+    const box = h('div', {});
+    const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', readonly:readOnly, placeholder:readOnly ? '' : '# Type your Python here · Escribe tu Python aquí' });
+    ta.value = a.code[q.id] || '';
+    ta.addEventListener('input', () => { a.code[q.id] = ta.value; onChange && onChange(); });
+    ta.addEventListener('keydown', e => {      // Tab = 4 spaces
+      if(e.key !== 'Tab' || ta.readOnly) return; e.preventDefault();
+      ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
+    });
+    if(!teacher) ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
+    out.push(questionCard(q, MC.length + i + 1, [ta,
+      h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, ta.value) }, '▶ Run · Correr')), box]));
+  });
+  return out;
+}
+
+/* ---- the student ---- */
+async function student(me){
+  let data = { code:{}, in:{} };
+  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){}
+  data.code = data.code || {}; data.in = data.in || {};
+  const a = parse(data.code[KEY]);
+  const main = $('main'), saved = h('span', { class:'es' });
+  const submitted = () => !!data.in[KEY];
+
+  let t = null;
+  function save(submit){
+    clearTimeout(t);
+    t = setTimeout(async () => {
+      const add = { code:{ [KEY]:JSON.stringify(a) }, ...(submit ? { in:{ [KEY]:true } } : {}) };
+      try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py:add } }) });
+        data = (r.data && r.data.py) || data; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; if(submit) draw(); }
+      catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; }
+    }, submit ? 0 : 1000);
+  }
+  function draw(){
+    main.innerHTML = '';
+    if(submitted()){
+      main.append(h('div', { class:'card done' }, '✅ Submitted! Your teacher will check it. · ¡Entregado! Tu maestro lo va a revisar.',
+        h('div', { class:'es' }, String(data.in[KEY]).slice(0, 10))));
+      main.append(...quizView(a, { readOnly:true }));
+      return;
+    }
+    main.append(h('div', { class:'card' }, h('b', {}, 'Answer all 10 questions, then press Submit at the bottom.'),
+      h('div', { class:'es' }, 'Contesta las 10 preguntas y luego presiona Entregar abajo.'),
+      h('div', { class:'es' }, 'Questions 6–10: type the code yourself. Press Run to try it. · Preguntas 6–10: escribe el código tú mismo. Presiona Correr para probarlo.')));
+    main.append(...quizView(a, { onChange:() => { saved.textContent = ''; count.textContent = answered(a) + ' / ' + ALL; save(false); } }));
+    const count = h('b', {}, answered(a) + ' / ' + ALL);
+    main.append(h('div', { class:'card row' },
+      h('button', { class:'btn go', type:'button', onclick:() => {
+        const left = ALL - answered(a);
+        const msg = (left ? left + ' question(s) are still blank. · Faltan ' + left + ' pregunta(s).\n\n' : '') + 'Submit your quiz? You can’t change it after. · ¿Entregar tu examen? No lo puedes cambiar después.';
+        if(confirm(msg)) save(true);
+      } }, '📤 Submit · Entregar'), count, h('span', { class:'muted' }, 'answered · contestadas'), saved));
+  }
+  draw();
+}
+
+/* ---- the teacher: every student, by period ---- */
+async function teacher(){
+  const main = $('main');
+  let rows = [];
+  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
+  let period = new URLSearchParams(location.search).get('p') || periods[0];
+  const quizOf = r => { const py = r.py || {}; return { a:parse((py.code || {})[KEY]), at:(py.in || {})[KEY] || null, started:!!(py.code || {})[KEY] }; };
+
+  function list(){
+    main.innerHTML = '';
+    const mine = rows.filter(r => r.period === period).sort((x, y) => x.name.localeCompare(y.name));
+    const nIn = mine.filter(r => quizOf(r).at).length;
+    main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
+    main.append(h('p', {}, h('b', {}, nIn + ' of ' + mine.length + ' submitted'), h('span', { class:'muted' }, ' · click a student to see their answers')));
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), h('th', { class:'c' }, 'Multiple choice'), h('th', { class:'c' }, 'Code written')),
+      ...mine.map(r => { const x = quizOf(r);
+        const mcRight = MC.filter(q => x.a.mc[q.id] === q.key).length, codeN = CODE.filter(q => (x.a.code[q.id] || '').trim()).length;
+        return h('tr', { class:'pick', onclick:() => one(r) },
+          h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)),
+          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Submitted ' + x.at.slice(5, 10)) : x.started ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
+          h('td', { class:'c' }, x.started ? mcRight + ' / ' + MC.length : '—'),
+          h('td', { class:'c' }, x.started ? codeN + ' / ' + CODE.length : '—'));
+      })));
+  }
+  function one(r){
+    const x = quizOf(r);
+    main.innerHTML = '';
+    main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)));
+    main.append(h('div', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username),
+      x.at ? 'Submitted ' + x.at.slice(0, 10) : x.started ? 'Not submitted yet (still working)' : 'Has not started',
+      h('div', { class:'muted' }, 'Multiple choice right: ' + MC.filter(q => x.a.mc[q.id] === q.key).length + ' / ' + MC.length + ' · the green ✓ key is the right answer (students never see it).')));
+    main.append(...quizView(x.a, { readOnly:true, teacher:true }));
+    window.scrollTo(0, 0);
+  }
+  list();
+}
+
+(async () => {
+  let me = null;
+  try { me = await api('/me'); me = me && (me.user || me); } catch(e){}
+  if(!me || !me.username){
+    $('main').append(h('div', { class:'card login' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to take the quiz. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para tomar el examen.')));
+    return;
+  }
+  $('who').textContent = me.name || me.username;
+  if(me.role === 'teacher') teacher(); else student(me);
+})();
+</script>
+</body>
+</html>
