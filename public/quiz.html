@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- =====================================================================
-     PYTHON QUIZ — 5 multiple choice + 5 "write the code" questions.
+     PYTHON QUIZ — 10 multiple choice + 10 "write the code" questions.
      No right/wrong is shown to students: they answer, then Submit.
      Saved with the Learn progress (/api/learn, key py, like /pyshop):
      py.code.quiz is the answers as JSON { mc:{q1:'a'}, code:{q6:'…'} },
@@ -57,6 +57,10 @@
   .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
   .muted{ color:var(--muted); }
   [hidden]{ display:none !important; }
+  .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .dot{ width:34px; height:34px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
+  .dot.fill{ background:var(--blue); border-color:var(--blue); color:#fff; }
+  .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; }
 </style>
 </head>
 <body>
@@ -74,14 +78,29 @@ const MC = [
   { id:'q4', en:'Which one is a boolean?', es:'¿Cuál es un boolean?',
     opts:[['a','"True"'], ['b','true'], ['c','True'], ['d','yes']], key:'c' },
   { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'score = 10\nif score > 5:\n    print("Win")\nelse:\n    print("Try again")',
-    opts:[['a','Win'], ['b','Try again'], ['c','Win and Try again · Los dos'], ['d','10']], key:'a' }
+    opts:[['a','Win'], ['b','Try again'], ['c','Win and Try again · Los dos'], ['d','10']], key:'a' },
+  { id:'q11', en:'Which symbol starts a comment in Python?', es:'¿Qué símbolo empieza un comentario en Python?',
+    opts:[['a','//'], ['b','#'], ['c','--'], ['d','/*']], key:'b' },
+  { id:'q12', en:'What does this print?', es:'¿Qué imprime esto?', code:'x = 5\nx = x + 2\nprint(x)',
+    opts:[['a','5'], ['b','7'], ['c','x + 2'], ['d','52']], key:'b' },
+  { id:'q13', en:'What does this print?', es:'¿Qué imprime esto?', code:'print("3" + "4")',
+    opts:[['a','7'], ['b','34'], ['c','3 + 4'], ['d','Error']], key:'b' },
+  { id:'q14', en:'Which one is a good variable name?', es:'¿Cuál es un buen nombre de variable?',
+    opts:[['a','2cool'], ['b','my score'], ['c','my_score'], ['d','"name"']], key:'c' },
+  { id:'q15', en:'What does this print?', es:'¿Qué imprime esto?', code:'if 4 < 2:\n    print("A")\nelse:\n    print("B")',
+    opts:[['a','A'], ['b','B'], ['c','A and B · Los dos'], ['d','Nothing · Nada']], key:'b' }
 ];
 const CODE = [
   { id:'q6', en:'Make a variable called name with your name in it. Then print it.', es:'Haz una variable llamada name con tu nombre. Luego imprímela.' },
   { id:'q7', en:'A pizza costs 8 dollars. You buy 3. Make a variable for the price and one for how many, then print the total cost.', es:'Una pizza cuesta 8 dólares. Compras 3. Haz una variable para el precio y otra para cuántas, y luego imprime el costo total.' },
   { id:'q8', en:'Make a boolean variable called paid that is True. Then print it.', es:'Haz una variable boolean llamada paid que sea True. Luego imprímela.' },
   { id:'q9', en:'Make a variable age. If age is 13 or more, print "Teen". Else, print "Kid".', es:'Haz una variable age. Si age es 13 o más, imprime "Teen". Si no, imprime "Kid".' },
-  { id:'q10', en:'Make 3 variables for 3 snack prices. Print "Total:" and the total of all 3.', es:'Haz 3 variables para 3 precios de snacks. Imprime "Total:" y el total de los 3.' }
+  { id:'q10', en:'Make 3 variables for 3 snack prices. Print "Total:" and the total of all 3.', es:'Haz 3 variables para 3 precios de snacks. Imprime "Total:" y el total de los 3.' },
+  { id:'q16', en:'Make a variable for your favorite food and one for how many you could eat. Print a sentence that uses both.', es:'Haz una variable con tu comida favorita y otra con cuántas podrías comer. Imprime una oración que use las dos.' },
+  { id:'q17', en:'Make a variable temp. If temp is more than 80, print "Hot". Else, print "Not hot".', es:'Haz una variable temp. Si temp es más de 80, imprime "Hot". Si no, imprime "Not hot".' },
+  { id:'q18', en:'Make a variable coins that is 10. Add 5 to it. Then print coins.', es:'Haz una variable coins que sea 10. Súmale 5. Luego imprime coins.' },
+  { id:'q19', en:'Make one string variable and one integer variable. Print both on one line.', es:'Haz una variable string y una variable integer. Imprime las dos en una línea.' },
+  { id:'q20', en:'A game costs 25 dollars and you have 20. Make a variable for each. If you have enough money, print "You can buy it". Else, print "Not enough money".', es:'Un juego cuesta 25 dólares y tienes 20. Haz una variable para cada uno. Si tienes suficiente dinero, imprime "You can buy it". Si no, imprime "Not enough money".' }
 ];
 const KEY = 'quiz', ALL = MC.length + CODE.length;
 
@@ -179,18 +198,37 @@ async function student(me){
       main.append(...quizView(a, { readOnly:true }));
       return;
     }
-    main.append(h('div', { class:'card' }, h('b', {}, 'Answer all 10 questions, then press Submit at the bottom.'),
-      h('div', { class:'es' }, 'Contesta las 10 preguntas y luego presiona Entregar abajo.'),
-      h('div', { class:'es' }, 'Questions 6–10: type the code yourself. Press Run to try it. · Preguntas 6–10: escribe el código tú mismo. Presiona Correr para probarlo.')));
-    main.append(...quizView(a, { onChange:() => { saved.textContent = ''; count.textContent = answered(a) + ' / ' + ALL; save(false); } }));
-    const count = h('b', {}, answered(a) + ' / ' + ALL);
-    main.append(h('div', { class:'card row' },
-      h('button', { class:'btn go', type:'button', onclick:() => {
-        const left = ALL - answered(a);
-        const msg = (left ? left + ' question(s) are still blank. · Faltan ' + left + ' pregunta(s).\n\n' : '') + 'Submit your quiz? You can’t change it after. · ¿Entregar tu examen? No lo puedes cambiar después.';
-        if(confirm(msg)) save(true);
-      } }, '📤 Submit · Entregar'), count, h('span', { class:'muted' }, 'answered · contestadas'), saved));
+    // one question on the screen at a time: Back / Next, and a dot for each question (filled when answered)
+    const ids = [...MC, ...CODE].map(q => q.id);
+    const isDone = i => { const id = ids[i]; return i < MC.length ? !!a.mc[id] : !!(a.code[id] || '').trim(); };
+    const cards = quizView(a, { onChange:() => { saved.textContent = ''; dots(); save(false); } });
+    const slot = h('div', {}), dotRow = h('div', { class:'dots' }), nav = h('div', { class:'card row' });
+    function dots(){
+      dotRow.innerHTML = '';
+      ids.forEach((_, i) => dotRow.append(h('button', { type:'button', class:'dot' + (isDone(i) ? ' fill' : '') + (i === page ? ' now' : ''), title:'Question ' + (i + 1), onclick:() => go(i) }, String(i + 1))));
+    }
+    function go(i){
+      page = Math.max(0, Math.min(ids.length - 1, i));
+      slot.innerHTML = ''; slot.append(cards[page]);
+      nav.innerHTML = '';
+      nav.append(h('button', { class:'btn light', type:'button', disabled:page === 0, onclick:() => go(page - 1) }, '◀ Back · Atrás'),
+        h('b', {}, 'Question ' + (page + 1) + ' of ' + ids.length), h('span', { class:'es' }, '· Pregunta ' + (page + 1) + ' de ' + ids.length),
+        h('span', { style:'flex:1' }),
+        page < ids.length - 1 ? h('button', { class:'btn go', type:'button', onclick:() => go(page + 1) }, 'Next · Siguiente ▶')
+          : h('button', { class:'btn go', type:'button', onclick:() => {
+              const left = ALL - answered(a);
+              const msg = (left ? left + ' question(s) are still blank. · Faltan ' + left + ' pregunta(s).\n\n' : '') + 'Submit your quiz? You can’t change it after. · ¿Entregar tu examen? No lo puedes cambiar después.';
+              if(confirm(msg)) save(true);
+            } }, '📤 Submit · Entregar'));
+      dots(); window.scrollTo(0, 0);
+    }
+    main.append(h('div', { class:'card' }, h('b', {}, 'Answer all ' + ALL + ' questions. Press Next to go on. Submit is on the last one.'),
+      h('div', { class:'es' }, 'Contesta las ' + ALL + ' preguntas. Presiona Siguiente para seguir. Entregar está en la última.'),
+      h('div', { class:'es' }, 'Questions ' + (MC.length + 1) + '–' + ALL + ': type the code yourself. Press Run to try it. · Escribe el código tú mismo. Presiona Correr para probarlo.')),
+      dotRow, slot, nav, h('div', {}, saved));
+    go(page);
   }
+  let page = 0;
   draw();
 }
 

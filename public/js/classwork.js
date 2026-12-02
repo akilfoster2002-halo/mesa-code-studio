@@ -68,11 +68,11 @@
           if(at) return { state:'done', pct:100, text:'✓' };
           const n = (code.match(/<script type="py">([\s\S]*?)<\/script>/) || ['', ''])[1].trim().length;
           return n ? { state:'started', pct:50, text:'🐍' } : { state:'none', pct:0, text:'' }; } },
-      // Python Quiz: 5 multiple choice + 5 write-the-code; no score for students, the teacher checks it at /quiz
+      // Python Quiz: 10 multiple choice + 10 write-the-code; no score for students, the teacher checks it at /quiz
       { id:'pyquiz', kind:'assignment', at:'2026-12-02T14:00:00Z', icon:'📝', title:{ en:'Python Quiz', es:'Examen de Python' },
         href:'/quiz',
-        line:{ en:'5 multiple choice and 5 questions where you write the code. Answer them all, then Submit.',
-          es:'5 de opción múltiple y 5 donde escribes el código. Contesta todas y luego Entrega.' },
+        line:{ en:'10 multiple choice and 10 questions where you write the code. Answer them all, then Submit.',
+          es:'10 de opción múltiple y 10 donde escribes el código. Contesta todas y luego Entrega.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).quiz;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).quiz ? { state:'started', pct:50, text:'📝' } : { state:'none', pct:0, text:'' }; } }
