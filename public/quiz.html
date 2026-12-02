@@ -77,8 +77,8 @@ const MC = [
     opts:[['a','5'], ['b','32'], ['c','1'], ['d','price + tax']], key:'a' },
   { id:'q4', en:'Which one is a boolean?', es:'¿Cuál es un boolean?',
     opts:[['a','"True"'], ['b','true'], ['c','True'], ['d','yes']], key:'c' },
-  { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'price = 4\nprint("Price:", price)',
-    opts:[['a','Price: 4'], ['b','Price: price'], ['c','"Price:", price'], ['d','4']], key:'a' },
+  { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'price = 4\nprint(price)',
+    opts:[['a','4'], ['b','price'], ['c','"price"'], ['d','Nothing · Nada']], key:'a' },
   { id:'q11', en:'Which one is an integer?', es:'¿Cuál es un integer?',
     opts:[['a','"5"'], ['b','5'], ['c','five'], ['d','True']], key:'b' },
   { id:'q12', en:'What does this print?', es:'¿Qué imprime esto?', code:'x = 5\nx = x + 2\nprint(x)',
@@ -87,19 +87,19 @@ const MC = [
     opts:[['a','7'], ['b','34'], ['c','3 + 4'], ['d','Error']], key:'b' },
   { id:'q14', en:'What does this print?', es:'¿Qué imprime esto?', code:'a = 6\nb = 4\nprint(a + b)',
     opts:[['a','10'], ['b','64'], ['c','a + b'], ['d','2']], key:'a' },
-  { id:'q15', en:'What does this print?', es:'¿Qué imprime esto?', code:'name = "Sam"\nprint("Hi", name)',
-    opts:[['a','Hi Sam'], ['b','Hi name'], ['c','"Hi" Sam'], ['d','Sam']], key:'a' }
+  { id:'q15', en:'What does this print?', es:'¿Qué imprime esto?', code:'pet = "dog"\nprint(pet)',
+    opts:[['a','pet'], ['b','dog'], ['c','"dog"'], ['d','pet dog']], key:'b' }
 ];
 const CODE = [
   { id:'q6', en:'Make a variable called name with your name in it. Then print it.', es:'Haz una variable llamada name con tu nombre. Luego imprímela.' },
   { id:'q7', en:'A pizza costs 8 dollars and a drink costs 3 dollars. Make a variable called pizza that is 8. Make a variable called drink that is 3. Then print the total cost (pizza plus drink).', es:'Una pizza cuesta 8 dólares y una bebida cuesta 3 dólares. Haz una variable llamada pizza que sea 8. Haz una variable llamada drink que sea 3. Luego imprime el costo total (pizza más drink).' },
   { id:'q8', en:'Make a boolean variable called paid that is True. Then print it.', es:'Haz una variable boolean llamada paid que sea True. Luego imprímela.' },
-  { id:'q9', en:'Make a variable for your name and one for your age. Print "My name is" and your name. Then print your age.', es:'Haz una variable con tu nombre y otra con tu edad. Imprime "My name is" y tu nombre. Luego imprime tu edad.' },
-  { id:'q10', en:'Make 3 variables for 3 snack prices. Print "Total:" and the total of all 3.', es:'Haz 3 variables para 3 precios de snacks. Imprime "Total:" y el total de los 3.' },
-  { id:'q16', en:'Make a variable for your favorite food and one for how many you could eat. Print a sentence that uses both.', es:'Haz una variable con tu comida favorita y otra con cuántas podrías comer. Imprime una oración que use las dos.' },
+  { id:'q9', en:'Make a variable called name with your name and one called age with your age. Print name. Then print age.', es:'Haz una variable llamada name con tu nombre y otra llamada age con tu edad. Imprime name. Luego imprime age.' },
+  { id:'q10', en:'Make 3 variables for 3 snack prices. Print the total of all 3.', es:'Haz 3 variables para 3 precios de snacks. Imprime el total de los 3.' },
+  { id:'q16', en:'Make a variable called food with your favorite food. Then print food.', es:'Haz una variable llamada food con tu comida favorita. Luego imprime food.' },
   { id:'q17', en:'You have 10 stickers and you give away 4. Make a variable called stickers that is 10 and one called given that is 4. Print how many stickers you have left.', es:'Tienes 10 calcomanías y regalas 4. Haz una variable llamada stickers que sea 10 y otra llamada given que sea 4. Imprime cuántas calcomanías te quedan.' },
   { id:'q18', en:'Make a variable coins that is 10. Add 5 to it. Then print coins.', es:'Haz una variable coins que sea 10. Súmale 5. Luego imprime coins.' },
-  { id:'q19', en:'Make one string variable and one integer variable. Print both on one line.', es:'Haz una variable string y una variable integer. Imprime las dos en una línea.' },
+  { id:'q19', en:'Make one string variable and one integer variable. Print each one.', es:'Haz una variable string y una variable integer. Imprime cada una.' },
   { id:'q20', en:'A game costs 15 dollars and you have 20. Make a variable for each. Print how much money you have left.', es:'Un juego cuesta 15 dólares y tienes 20. Haz una variable para cada uno. Imprime cuánto dinero te queda.' }
 ];
 const KEY = 'quiz', ALL = MC.length + CODE.length;
