@@ -347,27 +347,7 @@ const EXAMPLES = [
  {
   "t": "🏢 The Floor That Isn't There",
   "es": "El piso que no existe",
-  "code": "print(\"=== MESA Mad Libs: The Floor That Isn't There ===\")\nname = input(\"A student's name: \")\nnumber = float(input(\"A number: \"))\nanimal = input(\"An animal: \")\nfood = input(\"A food: \")\nverb = input(\"An action word: \")\nplace = input(\"A place: \")\n\nprint()\nprint(\"MESA Charter has \" + str(number) + \" floors, but everyone knows about the secret floor in between.\")\nprint(\"Nobody has ever seen it, except \" + name + \", who got lost looking for the bathroom.\")\nprint(\"The teacher on the secret floor was a \" + animal + \" who only taught on days that do not exist.\")\nprint(\"For lunch, the whole class ate \" + food + \" that tasted exactly like a math test.\")\nprint(\"When the bell rang, everyone had to \" + verb + \" all the way back to the \" + place + \".\")\nprint(\"To this day, \" + name + \" is \" + str(number * 2) + \" minutes late to every class.\")\nprint(\"The End.\")"
- },
- {
-  "t": "🍕 Lunch at MESA",
-  "es": "El almuerzo en MESA",
-  "code": "print(\"=== MESA Mad Libs: Lunch at MESA ===\")\nname = input(\"A teacher's name (make one up): \")\nfood = input(\"A food: \")\ncolor = input(\"A color: \")\nanimal = input(\"An animal: \")\nverb = input(\"An action word: \")\nnumber = float(input(\"A number: \"))\n\nprint()\nprint(\"On Monday, the MESA cafeteria served \" + color + \" \" + food + \".\")\nprint(\"Nobody knew what it was, so \" + name + \" poked it with a fork.\")\nprint(\"The \" + food + \" poked back.\")\nprint(\"It grew legs, turned into a \" + animal + \", and ran for student council.\")\nprint(\"It won by \" + str(number) + \" votes because its speech was just the word \" + verb + \".\")\nprint(\"Now lunch is \" + str(number + 10) + \" minutes longer, and everyone has to \" + verb + \" to the line.\")\nprint(\"The End.\")"
- },
- {
-  "t": "🚨 The Fire Drill",
-  "es": "El simulacro de incendio",
-  "code": "print(\"=== MESA Mad Libs: The Fire Drill ===\")\nname = input(\"A student's name: \")\nthing = input(\"Something in a backpack: \")\nanimal = input(\"An animal: \")\nverb = input(\"An action word: \")\nplace = input(\"A place: \")\nnumber = float(input(\"A number: \"))\n\nprint()\nprint(\"The fire alarm at MESA went off in the middle of a quiz.\")\nprint(name + \" walked out calmly, holding a \" + thing + \" and a very surprised \" + animal + \".\")\nprint(\"The whole school had to \" + verb + \" across the street to the \" + place + \".\")\nprint(\"The principal counted everyone and got \" + str(number) + \" students.\")\nprint(\"Then she counted again and got \" + str(number + 1) + \". Nobody knows who the extra student was.\")\nprint(\"It was the \" + animal + \". It still comes to advisory every day.\")\nprint(\"The End.\")"
- },
- {
-  "t": "🗂️ Advisory",
-  "es": "Asesoría",
-  "code": "print(\"=== MESA Mad Libs: Advisory ===\")\nname = input(\"A student's name: \")\nadjective = input(\"A describing word: \")\nanimal = input(\"An animal: \")\nfood = input(\"A food: \")\nverb = input(\"An action word: \")\nnumber = float(input(\"A number: \"))\n\nprint()\nprint(\"Every morning in advisory, the class shares one \" + adjective + \" goal for the day.\")\nprint(name + \"'s goal was to \" + verb + \" \" + str(number) + \" times before first period.\")\nprint(\"The advisor said that was too \" + adjective + \" and gave everyone a snack of \" + food + \".\")\nprint(\"A \" + animal + \" walked in, sat down, and said its goal was to graduate.\")\nprint(\"Its grades were \" + str(number * 10) + \" percent better than everyone else's.\")\nprint(\"Now the \" + animal + \" is the advisor, and \" + name + \" takes attendance.\")\nprint(\"The End.\")"
- },
- {
-  "t": "💻 Computer Science Class",
-  "es": "La clase de informática",
-  "code": "print(\"=== MESA Mad Libs: Computer Science Class ===\")\nname = input(\"A student's name: \")\nanimal = input(\"An animal: \")\nfood = input(\"A food: \")\nverb = input(\"An action word: \")\nsound = input(\"A funny sound: \")\nnumber = float(input(\"A number: \"))\n\nprint()\nprint(\"In Computer Science, \" + name + \" wrote a program to \" + verb + \".\")\nprint(\"When they pressed Run, the computer said \" + sound + \" and turned into a \" + animal + \".\")\nprint(\"The \" + animal + \" ate \" + str(number) + \" keyboards and asked for \" + food + \" on the side.\")\nprint(\"The teacher said, That is not a bug. That is a feature.\")\nprint(\"The class had to debug the \" + animal + \" by typing \" + sound + \" \" + str(number * 3) + \" times.\")\nprint(\"It worked. \" + name + \" got an A, and the \" + animal + \" got a B minus.\")\nprint(\"The End.\")"
+  "code": "print(\"=== MESA Mad Libs: The Floor That Isn't There ===\")\nname = input(\"A student's name: \")\nanimal = input(\"An animal: \")\nfood = input(\"A food: \")\nplace = input(\"A place: \")\nnumber = float(input(\"A number: \"))\n\nprint()\nprint(\"Everyone knows MESA Charter has a secret floor that nobody can find.\")\nprint(\"Nobody has ever been there, except \" + name + \", who got lost looking for the \" + place + \".\")\nprint(\"The teacher on the secret floor was a \" + animal + \" who only taught on days that do not exist.\")\nprint(\"For lunch, the class ate \" + food + \" that tasted exactly like a math test.\")\nprint(\"When the bell rang, \" + name + \" ran back downstairs, \" + str(number) + \" minutes late.\")\nprint(\"Now \" + name + \" is \" + str(number * 2) + \" minutes late to every class, and the \" + animal + \" says hi.\")\nprint(\"The End.\")"
  }
 ];
 
@@ -383,7 +363,7 @@ async function teacher(){
   function list(){
     main.innerHTML = '';
     const mine = rows.filter(r => r.period === period).sort((x, y) => x.name.localeCompare(y.name));
-    main.append(h('div', { class:'row', style:'margin:0 0 10px' }, h('button', { class:'btn go', type:'button', onclick:examples }, '📚 MESA Mad Lib examples (teacher only)')));
+    main.append(h('div', { class:'row', style:'margin:0 0 10px' }, h('button', { class:'btn go', type:'button', onclick:examples }, '📚 MESA Mad Lib example (teacher only)')));
     main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
     main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · click a student to see and run their Mad Lib')));
     main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), h('th', { class:'c' }, 'input()'), h('th', { class:'c' }, 'Words used'), h('th', { class:'c' }, '⭐ float')),
@@ -408,12 +388,12 @@ async function teacher(){
   function examples(){
     main.innerHTML = '';
     main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Student work')),
-      h('section', { class:'card' }, h('h2', {}, '📚 MESA Mad Lib examples'),
-        h('div', {}, 'Teacher only: students never see these. Run one on the board and let the class call out the words.'),
-        h('div', { class:'es' }, 'Solo para el maestro: los estudiantes no los ven.')));
+      h('section', { class:'card' }, h('h2', {}, '📚 MESA Mad Lib example'),
+        h('div', {}, 'Teacher only: students never see this. Run it on the board and let the class call out the 5 words.'),
+        h('div', { class:'es' }, 'Solo para el maestro: los estudiantes no lo ven.')));
     EXAMPLES.forEach((x, i) => {
       const box = h('div', {}), pre = h('pre', { class:'show hl' }); pre.innerHTML = highlight(x.code + '\n');
-      main.append(h('section', { class:'card play' }, h('h2', {}, (i + 1) + '. ' + x.t, ' ', h('span', { class:'es' }, '· ' + x.es)), pre,
+      main.append(h('section', { class:'card play' }, h('h2', {}, x.t, ' ', h('span', { class:'es' }, '· ' + x.es)), pre,
         h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, x.code) }, '▶ Run · Correr')), box));
     });
     window.scrollTo(0, 0);
