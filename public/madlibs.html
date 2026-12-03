@@ -255,19 +255,21 @@ function hintFor(typed, want){
   return ['Almost! Look right here: …' + (a.slice(Math.max(0, i - 6), i + 8) || a.slice(-10)) + '…', '¡Casi! Mira aquí: …' + (a.slice(Math.max(0, i - 6), i + 8) || a.slice(-10)) + '…'];
 }
 
-async function student(me){
+async function student(me, opt){
+  opt = opt || {}; const S = opt.steps || STEPS, K = opt.key || KEY, demo = !!opt.demo;
   let data = { code:{}, in:{} };
-  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){}
+  if(!demo){ try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){} }
   data.code = data.code || {}; data.in = data.in || {};
-  const main = $('main'), saved = h('span', { class:'es' });
-  const turnedIn = () => !!data.in[KEY];
+  const main = opt.main || $('main'), saved = h('span', { class:'es' });
+  const turnedIn = () => !!data.in[K];
 
   // lines already done: the saved lines that match the steps, in order
   const done = [];
-  for(const line of String(data.code[KEY] || '').split('\n')){ if(done.length < STEPS.length && line.trim() && same(line, STEPS[done.length].code)) done.push(line.trim()); }
-  let step = done.length, shown = done.length >= STEPS.length || turnedIn() ? STEPS.length : done.length;
+  for(const line of String(data.code[K] || '').split('\n')){ if(done.length < S.length && line.trim() && same(line, S[done.length].code)) done.push(line.trim()); }
+  let step = done.length, shown = done.length >= S.length || turnedIn() ? S.length : done.length;
 
   async function put(py){
+    if(demo){ return true; }
     try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
       data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
     catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
@@ -276,37 +278,36 @@ async function student(me){
 
   function draw(){
     main.innerHTML = '';
-    const finished = shown >= STEPS.length;
+    const finished = shown >= S.length;
     // progress dots
-    main.append(h('div', { class:'dots' }, ...STEPS.map((_, i) => h('button', { type:'button',
+    main.append(h('div', { class:'dots' }, ...S.map((_, i) => h('button', { type:'button',
       class:'dot' + (i < done.length ? ' fill' : '') + (i === shown ? ' now' : ''), disabled:i > done.length,
       title:'Line ' + (i + 1), onclick:() => { shown = i; draw(); } }, String(i + 1))),
-      h('button', { type:'button', class:'dot' + (finished ? ' now' : ''), disabled:done.length < STEPS.length, title:'Run it', onclick:() => { shown = STEPS.length; draw(); } }, '🎉')));
+      h('button', { type:'button', class:'dot' + (finished ? ' now' : ''), disabled:done.length < S.length, title:'Run it', onclick:() => { shown = S.length; draw(); } }, '🎉')));
 
     // the program so far
     const box = h('div', {});
     const so = h('pre', { class:'show hl' }); so.innerHTML = done.length ? highlight(program()) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
     const progCard = h('section', { class:'card how' },
-      h('h2', {}, '📄 madlib.py ', h('span', { class:'es' }, '· ' + done.length + ' / ' + STEPS.length + ' lines · líneas')), so,
-      h('div', { class:'row' }, h('button', { class:'btn run', type:'button', disabled:!done.length, onclick:() => runInto(box, program()) }, '▶ Run · Correr'), saved), box);
+      h('h2', {}, '📄 ' + (opt.file || 'madlib.py') + ' ', h('span', { class:'es' }, '· ' + done.length + ' / ' + S.length + ' lines · líneas')), so,
+      finished ? h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, program()) }, '⚙️ Compile · Compilar'), saved) : h('div', { class:'row' }, saved), box);
 
     if(finished){
       const turnBtn = h('button', { class:'btn go', type:'button' }, turnedIn() ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar');
       turnBtn.onclick = async () => {
-        if(turnedIn()){ await put({ in:{ [KEY]:false } }); draw(); return; }
+        if(turnedIn()){ await put({ in:{ [K]:false } }); draw(); return; }
         if(!confirm('Turn in your Mad Lib? · ¿Entregar tu Mad Lib?')) return;
-        if(await put({ code:{ [KEY]:program() } })) await put({ in:{ [KEY]:true } });
+        if(await put({ code:{ [K]:program() } })) await put({ in:{ [K]:true } });
         draw();
       };
       main.append(h('section', { class:'card ' + (turnedIn() ? 'done' : 'mine') },
-        h('h2', {}, turnedIn() ? '✅ Turned in! · ¡Entregado!' : '🎉 You wrote the whole program! · ¡Escribiste todo el programa!'),
-        h('div', {}, 'Press Run and play your Mad Lib. Then turn it in.'), h('div', { class:'es' }, 'Presiona Correr y juega tu Mad Lib. Luego entrégalo.'),
-        h('div', { class:'row' }, turnBtn)), progCard);
-      runInto(box, program());
+        h('h2', {}, !demo && turnedIn() ? '✅ Turned in! · ¡Entregado!' : '🎉 You wrote the whole program! · ¡Escribiste todo el programa!'),
+        h('div', {}, 'All your lines are in one script. Press Compile to run it' + (demo ? '.' : ', then turn it in.')), h('div', { class:'es' }, 'Todas tus líneas están en un programa. Presiona Compilar' + (demo ? '.' : ' y luego entrégalo.')),
+        demo ? null : h('div', { class:'row' }, turnBtn)), progCard);
       return;
     }
 
-    const s = STEPS[shown], isDone = shown < done.length;
+    const s = S[shown], isDone = shown < done.length;
     const ta = h('textarea', { class:'one', rows:'1', spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:'Type line ' + (shown + 1) + ' here · Escribe la línea ' + (shown + 1) + ' aquí' });
     ta.value = isDone ? done[shown] : '';
     ta.readOnly = isDone || turnedIn();
@@ -319,7 +320,7 @@ async function student(me){
         done.push(ta.value.trim()); step = done.length;
         msg.className = 'card done'; msg.textContent = '✅ Yes! Line ' + (shown + 1) + ' works. · ¡Sí! La línea ' + (shown + 1) + ' funciona.';
         ta.readOnly = true; next.hidden = false; checkBtn.hidden = true; next.focus();
-        await put({ code:{ [KEY]:program() } });
+        await put({ code:{ [K]:program() } });
       } else {
         const [en, es] = hintFor(ta.value, s.code);
         msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
@@ -330,7 +331,7 @@ async function student(me){
     ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
 
     main.append(h('section', { class:'card mine' },
-      h('h2', {}, h('span', { class:'num' }, String(shown + 1)), 'Line ' + (shown + 1) + ' of ' + STEPS.length, ' ', h('span', { class:'es' }, '· Línea ' + (shown + 1) + ' de ' + STEPS.length)),
+      h('h2', {}, h('span', { class:'num' }, String(shown + 1)), 'Line ' + (shown + 1) + ' of ' + S.length, ' ', h('span', { class:'es' }, '· Línea ' + (shown + 1) + ' de ' + S.length)),
       h('div', { class:'big' }, s.en), h('div', { class:'es' }, s.es),
       s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
       editor(ta),
@@ -391,11 +392,15 @@ async function teacher(){
       h('section', { class:'card' }, h('h2', {}, '📚 MESA Mad Lib example'),
         h('div', {}, 'Teacher only: students never see this. Run it on the board and let the class call out the 5 words.'),
         h('div', { class:'es' }, 'Solo para el maestro: los estudiantes no lo ven.')));
-    EXAMPLES.forEach((x, i) => {
-      const box = h('div', {}), pre = h('pre', { class:'show hl' }); pre.innerHTML = highlight(x.code + '\n');
-      main.append(h('section', { class:'card play' }, h('h2', {}, x.t, ' ', h('span', { class:'es' }, '· ' + x.es)), pre,
-        h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, x.code) }, '▶ Run · Correr')), box));
+    const x = EXAMPLES[0];
+    const steps = x.code.split('\n').filter(l => l.trim()).map(code => {
+      const m = code.match(/^(\w+) = (float\()?input\("(.*?)"/);
+      if(m) return { code, en:'Ask "' + m[3].trim() + '" and save the answer in ' + m[1] + (m[2] ? ' as a number.' : '.'), es:'Pregunta "' + m[3].trim() + '" y guarda la respuesta en ' + m[1] + '.' };
+      if(code === 'print()') return { code, en:'Print an empty line.', es:'Imprime una línea vacía.' };
+      return { code, en:'Print this line of the story.', es:'Imprime esta línea del cuento.' };
     });
+    const wrap = h('div', {}); main.append(wrap);
+    student({ role:'teacher' }, { steps, key:'mesaex', demo:true, file:'mesa_madlib.py', main:wrap });
     window.scrollTo(0, 0);
   }
   if(new URLSearchParams(location.search).has("ex")) examples(); else list();
