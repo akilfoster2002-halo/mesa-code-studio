@@ -79,8 +79,8 @@
       // Input Lab: a Mad Lib that asks for words with input() and prints a story (the first step to the calculator)
       { id:'pymadlib', kind:'assignment', at:'2026-12-03T14:00:00Z', icon:'🎭', title:{ en:'Mad Libs: input()', es:'Mad Libs: input()' },
         href:'/madlibs',
-        line:{ en:'Play a Mad Lib, then write your own: ask for 5 words with input() and print a silly story.',
-          es:'Juega un Mad Lib y luego haz el tuyo: pide 5 palabras con input() e imprime un cuento chistoso.' },
+        line:{ en:'Code your own Mad Lib: ask for 5 words with input() and print a silly story with them.',
+          es:'Programa tu propio Mad Lib: pide 5 palabras con input() e imprime un cuento chistoso con ellas.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).madlib;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).madlib ? { state:'started', pct:50, text:'🎭' } : { state:'none', pct:0, text:'' }; } }
