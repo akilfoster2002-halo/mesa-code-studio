@@ -314,8 +314,7 @@ async function student(me, opt){
     const ta = h('textarea', { class:'one', rows:'1', spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:'Type line ' + (shown + 1) + ' here · Escribe la línea ' + (shown + 1) + ' aquí' });
     ta.value = isDone ? done[shown] : '';
     ta.readOnly = isDone || turnedIn();
-    const msg = h('div', {}), answer = h('div', { hidden:true });
-    const ans = h('pre', { class:'show hl' }); ans.innerHTML = highlight(s.code); answer.append(h('div', { class:'es' }, 'Type it yourself: · Escríbelo tú:'), ans);
+    const msg = h('div', {});
     const goOn = () => { const after = done.findIndex((x, j) => !x && j > shown); shown = after >= 0 ? after : firstOpen(); draw(); };
     const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next line · Siguiente ▶');
     const skip = h('button', { class:'btn light', type:'button', hidden:isDone || shown >= S.length - 1 && count() >= S.length - 1, onclick:() => { shown = Math.min(S.length - 1, shown + 1); draw(); } }, '⏭ Skip for now · Saltar por ahora');
@@ -341,9 +340,8 @@ async function student(me, opt){
       s.show ? h('div', {}, h('div', { class:'es' }, 'Type this line: · Escribe esta línea:'), (() => { const x = h('pre', { class:'show hl', style:'white-space:pre-wrap;word-break:break-word' }); x.innerHTML = highlight(s.code); return x; })()) : null,
       s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
       editor(ta),
-      h('div', { class:'row' }, checkBtn, next, skip,
-        h('button', { class:'btn light', type:'button', hidden:isDone, onclick:() => { answer.hidden = !answer.hidden; } }, '👀 Show me · Muéstrame')),
-      answer, msg), progCard);
+      h('div', { class:'row' }, checkBtn, next, skip),
+      msg), progCard);
     if(!ta.readOnly) ta.focus();
   }
   draw();
