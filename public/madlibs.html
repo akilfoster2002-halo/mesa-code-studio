@@ -6,8 +6,8 @@
 <!-- =====================================================================
      INPUT LAB — MAD LIBS. Students learn input(): the program asks for
      words, keeps them in variables, and prints a silly story with them.
-     One activity: code your own Mad Lib (5+ input(), every word in the story).
-     ⭐ Bonus check: float(input()) for a number, the first step to the calculator.
+     One line of code per screen: each step says what the line does, the student
+     types it, Check says yes or what to fix, then the next line. 13 lines in all.
      Python runs in a sandboxed frame. input() works like a real terminal:
      the program stops, a box appears, and after Enter the program is run
      again from the top with the answers so far (same output, one step on).
@@ -61,6 +61,14 @@
   .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
   .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
   .muted{ color:var(--muted); }
+  .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .dot{ width:36px; height:36px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
+  .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
+  .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
+  .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
+  .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
+  .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
+  .card.done, .card.login{ margin:10px 0 0; }
   [hidden]{ display:none !important; }
 </style>
 </head>
@@ -69,13 +77,6 @@
 <main id="main"></main>
 <script>
 const KEY = 'madlib';
-
-const START = `print("=== My Mad Lib ===")
-name = input("A name: ")
-food = input("A food: ")
-
-print(name + " loves to eat " + food + ".")
-`;
 
 /* ---- helpers ---- */
 const $ = id => document.getElementById(id);
@@ -190,69 +191,155 @@ function editor(ta){
       h('span', {}, h('b', { class:'hl' }, h('span', { class:'o' }, '= +')), ' operator · operador')));
 }
 
-/* ---- the student ---- */
+/* ---- the student: one line of code per screen ---- */
+const STEPS = [
+  { code:'print("=== Mad Libs: A Day at School ===")',
+    en:'Show the title. Write print( ) with the title inside quotes.', es:'Muestra el título. Escribe print( ) con el título entre comillas.',
+    tip:'print( "text" ) shows text on the screen.', tipEs:'print( "texto" ) muestra texto en la pantalla.' },
+  { code:'name = input("A name: ")',
+    en:'Make a variable called name. It asks the player for "A name: ".', es:'Haz una variable llamada name. Le pide al jugador "A name: ".',
+    tip:'variable = input("question: ") asks a question and keeps the answer. Put a space after the colon.', tipEs:'variable = input("pregunta: ") hace una pregunta y guarda la respuesta. Pon un espacio después de los dos puntos.' },
+  { code:'animal = input("An animal: ")',
+    en:'Same pattern! A variable called animal that asks for "An animal: ".', es:'¡El mismo patrón! Una variable llamada animal que pide "An animal: ".',
+    tip:'Copy the pattern from the line before: variable = input("question: ")', tipEs:'Usa el patrón de la línea anterior: variable = input("pregunta: ")' },
+  { code:'food = input("A food: ")',
+    en:'A variable called food that asks for "A food: ".', es:'Una variable llamada food que pide "A food: ".' },
+  { code:'verb = input("An action word: ")',
+    en:'A variable called verb that asks for "An action word: ".', es:'Una variable llamada verb que pide "An action word: ".',
+    tip:'A verb is an action word: run, dance, jump.', tipEs:'Un verbo es una acción: correr, bailar, saltar.' },
+  { code:'place = input("A place: ")',
+    en:'A variable called place that asks for "A place: ".', es:'Una variable llamada place que pide "A place: ".' },
+  { code:'number = float(input("A number: "))',
+    en:'A variable called number that asks for "A number: ". Put input( ) inside float( ) to turn the answer into a number.', es:'Una variable llamada number que pide "A number: ". Pon input( ) dentro de float( ) para convertir la respuesta en número.',
+    tip:'input() always gives text. float( ) turns it into a number. It ends with two )).', tipEs:'input() siempre da texto. float( ) lo convierte en número. Termina con dos )).' },
+  { code:'print()',
+    en:'Print an empty line, to make space before the story.', es:'Imprime una línea vacía para dejar espacio antes del cuento.',
+    tip:'print() with nothing inside shows a blank line.', tipEs:'print() sin nada adentro muestra una línea en blanco.' },
+  { code:'print(name + " brought a " + animal + " to school.")',
+    en:'Start the story: name, then " brought a ", then animal, then " to school.". Glue them with +.', es:'Empieza el cuento: name, luego " brought a ", luego animal, luego " to school.". Únelos con +.',
+    tip:'Variables have no quotes. Text has quotes. The spaces go inside the quotes.', tipEs:'Las variables no llevan comillas. El texto sí. Los espacios van dentro de las comillas.' },
+  { code:'print("At lunch, the " + animal + " ate " + str(number) + " plates of " + food + "!")',
+    en:'Next line: "At lunch, the " + animal + " ate " + the number + " plates of " + food + "!". Use str(number) for the number.', es:'Siguiente línea: "At lunch, the " + animal + " ate " + el número + " plates of " + food + "!". Usa str(number) para el número.',
+    tip:'+ can only glue text to text. str( ) turns the number back into text.', tipEs:'+ solo une texto con texto. str( ) convierte el número otra vez en texto.' },
+  { code:'print("Then everyone had to " + verb + " to the " + place + ".")',
+    en:'Next line: "Then everyone had to " + verb + " to the " + place + ".".', es:'Siguiente línea: "Then everyone had to " + verb + " to the " + place + ".".' },
+  { code:'print("That is " + str(number * 2) + " plates for two animals!")',
+    en:'Do math! "That is " + the number times 2 + " plates for two animals!". The math goes inside str( ).', es:'¡Haz matemáticas! "That is " + el número por 2 + " plates for two animals!". La cuenta va dentro de str( ).',
+    tip:'* means times. str(number * 2) does the math, then turns it into text.', tipEs:'* significa por. str(number * 2) hace la cuenta y la convierte en texto.' },
+  { code:'print("The End.")',
+    en:'Finish the story: print "The End."', es:'Termina el cuento: imprime "The End."' }
+];
+const FULL = STEPS.map(s => s.code).join('\n') + '\n';
+/* same line? spaces outside the quotes don't matter; everything else does */
+function norm(line){
+  let out = '', q = null;
+  for(const ch of line.trim()){
+    if(q){ out += ch; if(ch === q) q = null; }
+    else if(ch === '"' || ch === "'"){ q = ch; out += '"'; }
+    else if(!/\s/.test(ch)) out += ch;
+  }
+  return out.replace(/'/g, '"');
+}
+const same = (a, b) => norm(a) === norm(b);
+/* what to fix: the first place the line goes wrong */
+function hintFor(typed, want){
+  const a = norm(typed), b = norm(want);
+  if(!a) return ['Type the line first.', 'Primero escribe la línea.'];
+  const open = s => (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length;
+  if((typed.match(/"/g) || []).length % 2) return ['A quote " is missing.', 'Falta una comilla ".'];
+  if(open(typed) > 0) return ['A ) is missing at the end.', 'Falta un ) al final.'];
+  if(open(typed) < 0) return ['There is an extra ).', 'Sobra un ).'];
+  let i = 0; while(i < a.length && a[i] === b[i]) i++;
+  const got = a.slice(i, i + 12), exp = b.slice(i, i + 12);
+  if(/^[A-Z]/.test(got) && got.toLowerCase().startsWith(exp.slice(0, 3).toLowerCase())) return ['Python cares about capital letters. Check: ' + got.split(/\W/)[0], 'Python distingue mayúsculas. Revisa: ' + got.split(/\W/)[0]];
+  return ['Almost! Look right here: …' + (a.slice(Math.max(0, i - 6), i + 8) || a.slice(-10)) + '…', '¡Casi! Mira aquí: …' + (a.slice(Math.max(0, i - 6), i + 8) || a.slice(-10)) + '…'];
+}
+
 async function student(me){
   let data = { code:{}, in:{} };
   try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){}
   data.code = data.code || {}; data.in = data.in || {};
   const main = $('main'), saved = h('span', { class:'es' });
   const turnedIn = () => !!data.in[KEY];
-  let src = data.code[KEY] != null ? data.code[KEY] : START;
+
+  // lines already done: the saved lines that match the steps, in order
+  const done = [];
+  for(const line of String(data.code[KEY] || '').split('\n')){ if(done.length < STEPS.length && line.trim() && same(line, STEPS[done.length].code)) done.push(line.trim()); }
+  let step = done.length, shown = done.length >= STEPS.length || turnedIn() ? STEPS.length : done.length;
 
   async function put(py){
     try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
       data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
     catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
   }
-  let timer = null;
+  const program = () => done.join('\n') + (done.length ? '\n' : '');
 
-  const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off' });
-  ta.value = src;
-  const chips = h('div', { class:'checks' }), box = h('div', {}), status = h('div', {});
-  const turnBtn = h('button', { class:'btn go', type:'button' });
-  function paintChecks(){
-    const c = checks(ta.value);
-    chips.innerHTML = '';
-    chips.append(
-      h('span', { class:'chk' + (c.five ? ' ok' : '') }, (c.five ? '✅' : '⬜') + ' 5+ input() · ' + c.inputs + '/5'),
-      h('span', { class:'chk' + (c.used ? ' ok' : '') }, (c.used ? '✅' : '⬜') + ' every word is in the story · cada palabra está en el cuento'),
-      h('span', { class:'chk' + (c.story ? ' ok' : '') }, (c.story ? '✅' : '⬜') + ' 3+ print() lines · líneas'),
-      h('span', { class:'chk' + (c.bonus ? ' ok' : '') }, (c.bonus ? '⭐' : '☆') + ' bonus: float(input())'));
+  function draw(){
+    main.innerHTML = '';
+    const finished = shown >= STEPS.length;
+    // progress dots
+    main.append(h('div', { class:'dots' }, ...STEPS.map((_, i) => h('button', { type:'button',
+      class:'dot' + (i < done.length ? ' fill' : '') + (i === shown ? ' now' : ''), disabled:i > done.length,
+      title:'Line ' + (i + 1), onclick:() => { shown = i; draw(); } }, String(i + 1))),
+      h('button', { type:'button', class:'dot' + (finished ? ' now' : ''), disabled:done.length < STEPS.length, title:'Run it', onclick:() => { shown = STEPS.length; draw(); } }, '🎉')));
+
+    // the program so far
+    const box = h('div', {});
+    const so = h('pre', { class:'show hl' }); so.innerHTML = done.length ? highlight(program()) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
+    const progCard = h('section', { class:'card how' },
+      h('h2', {}, '📄 madlib.py ', h('span', { class:'es' }, '· ' + done.length + ' / ' + STEPS.length + ' lines · líneas')), so,
+      h('div', { class:'row' }, h('button', { class:'btn run', type:'button', disabled:!done.length, onclick:() => runInto(box, program()) }, '▶ Run · Correr'), saved), box);
+
+    if(finished){
+      const turnBtn = h('button', { class:'btn go', type:'button' }, turnedIn() ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar');
+      turnBtn.onclick = async () => {
+        if(turnedIn()){ await put({ in:{ [KEY]:false } }); draw(); return; }
+        if(!confirm('Turn in your Mad Lib? · ¿Entregar tu Mad Lib?')) return;
+        if(await put({ code:{ [KEY]:program() } })) await put({ in:{ [KEY]:true } });
+        draw();
+      };
+      main.append(h('section', { class:'card ' + (turnedIn() ? 'done' : 'mine') },
+        h('h2', {}, turnedIn() ? '✅ Turned in! · ¡Entregado!' : '🎉 You wrote the whole program! · ¡Escribiste todo el programa!'),
+        h('div', {}, 'Press Run and play your Mad Lib. Then turn it in.'), h('div', { class:'es' }, 'Presiona Correr y juega tu Mad Lib. Luego entrégalo.'),
+        h('div', { class:'row' }, turnBtn)), progCard);
+      runInto(box, program());
+      return;
+    }
+
+    const s = STEPS[shown], isDone = shown < done.length;
+    const ta = h('textarea', { class:'one', rows:'1', spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:'Type line ' + (shown + 1) + ' here · Escribe la línea ' + (shown + 1) + ' aquí' });
+    ta.value = isDone ? done[shown] : '';
+    ta.readOnly = isDone || turnedIn();
+    const msg = h('div', {}), answer = h('div', { hidden:true });
+    const ans = h('pre', { class:'show hl' }); ans.innerHTML = highlight(s.code); answer.append(h('div', { class:'es' }, 'Type it yourself: · Escríbelo tú:'), ans);
+    const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:() => { shown++; draw(); } }, 'Next line · Siguiente ▶');
+    async function check(){
+      if(isDone) return;
+      if(same(ta.value, s.code)){
+        done.push(ta.value.trim()); step = done.length;
+        msg.className = 'card done'; msg.textContent = '✅ Yes! Line ' + (shown + 1) + ' works. · ¡Sí! La línea ' + (shown + 1) + ' funciona.';
+        ta.readOnly = true; next.hidden = false; checkBtn.hidden = true; next.focus();
+        await put({ code:{ [KEY]:program() } });
+      } else {
+        const [en, es] = hintFor(ta.value, s.code);
+        msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
+      }
+    }
+    const checkBtn = h('button', { class:'btn run', type:'button', hidden:isDone, onclick:check }, '✔ Check · Revisar');
+    ta.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); check(); } });
+    ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
+
+    main.append(h('section', { class:'card mine' },
+      h('h2', {}, h('span', { class:'num' }, String(shown + 1)), 'Line ' + (shown + 1) + ' of ' + STEPS.length, ' ', h('span', { class:'es' }, '· Línea ' + (shown + 1) + ' de ' + STEPS.length)),
+      h('div', { class:'big' }, s.en), h('div', { class:'es' }, s.es),
+      s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
+      editor(ta),
+      h('div', { class:'row' }, checkBtn, next,
+        h('button', { class:'btn light', type:'button', hidden:isDone, onclick:() => { answer.hidden = !answer.hidden; } }, '👀 Show me · Muéstrame')),
+      answer, msg), progCard);
+    if(!ta.readOnly) ta.focus();
   }
-  function paintState(){
-    ta.readOnly = turnedIn();
-    status.innerHTML = '';
-    if(turnedIn()) status.append(h('div', { class:'card done' }, '✅ Turned in! · ¡Entregado! ', h('span', { class:'es' }, String(data.in[KEY]).slice(0, 10))));
-    turnBtn.textContent = turnedIn() ? '↩ Unsubmit to change · Quitar entrega' : '📤 Turn in · Entregar';
-  }
-  ta.addEventListener('input', () => {
-    paintChecks(); saved.textContent = '';
-    clearTimeout(timer); timer = setTimeout(() => put({ code:{ [KEY]:ta.value } }), 1000);
-  });
-  ta.addEventListener('keydown', e => {
-    if(e.key !== 'Tab' || ta.readOnly) return; e.preventDefault();
-    ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
-  });
-  ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
-  turnBtn.onclick = async () => {
-    clearTimeout(timer);
-    if(turnedIn()){ await put({ in:{ [KEY]:false } }); paintState(); return; }
-    const c = checks(ta.value);
-    const miss = [!c.five && 'at least 5 input() · 5 input()', !c.used && 'use every word in the story · usa cada palabra', !c.story && '3 print() lines · 3 print()'].filter(Boolean);
-    if(!confirm((miss.length ? 'Still missing · Falta:\n- ' + miss.join('\n- ') + '\n\n' : '') + 'Turn in your Mad Lib? · ¿Entregar tu Mad Lib?')) return;
-    if(await put({ code:{ [KEY]:ta.value } })) await put({ in:{ [KEY]:true } });
-    paintState();
-  };
-
-  main.append(h('section', { class:'card mine' },
-    h('h2', {}, '✏️ Code a Mad Lib', ' ', h('span', { class:'es' }, '· Programa un Mad Lib')),
-    h('div', {}, 'Write a story program. Ask for 5 or more words with input(), then print the story with them. Press Run to play it.'),
-    h('div', { class:'es' }, 'Escribe un programa de cuento. Pide 5 palabras o más con input() y luego imprime el cuento con ellas. Presiona Correr para jugarlo.'),
-    chips, editor(ta),
-    h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, ta.value) }, '▶ Run · Correr'), turnBtn, saved),
-    box, status));
-
-  paintChecks(); paintState();
+  draw();
 }
 
 /* ---- the teacher: every student's Mad Lib, by period ---- */
