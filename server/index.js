@@ -176,6 +176,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/pyshop' || pathname === '/pyshop/') pathname = '/pyshop.html';     // Snack Shop (Python + HTML)
   if(pathname === '/quiz' || pathname === '/quiz/') pathname = '/quiz.html';           // Python Quiz (submitted, no score shown)
   if(pathname === '/madlibs' || pathname === '/madlibs/') pathname = '/madlibs.html';    // Input Lab: Mad Libs with input()
+  if(pathname === '/typing' || pathname === '/typing/') pathname = '/typing.html';      // Code Typing Practice (only some students)
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';
   const file = path.normalize(path.join(PUBLIC, decodeURIComponent(pathname)));
   if(!file.startsWith(PUBLIC)) return send(res, 403, 'forbidden');

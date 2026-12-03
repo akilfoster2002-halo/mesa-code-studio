@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     CODE TYPING PRACTICE — copy Python code one line at a time, exactly.
+     No problem solving: each letter turns green when it matches, red when
+     it doesn't, and the next line comes when the line is right. After each
+     program the student presses Run to see what it does. About 30 minutes.
+     Shown only to the students in the Classwork item's "only" list.
+     Saved with the Learn progress: py.code.typing = lines typed so far,
+     py.in.typing = when they finished.
+     ===================================================================== -->
+<title>Code Typing Practice</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:900px; margin:0 auto; padding:16px; }
+  .es{ color:var(--muted); font-size:15px; }
+  .muted{ color:var(--muted); }
+  .card{ background:#fff; border-radius:12px; padding:14px 18px; margin:0 0 14px; border-left:6px solid var(--yellow); }
+  .card h2{ margin:0 0 6px; font-size:20px; }
+  .card.how{ border-left-color:var(--blue); } .card.mine{ border-left-color:var(--green); }
+  .card.done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
+  pre, code, input.type{ font:600 18px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; white-space:pre; }
+  pre.big{ font-size:22px; padding:14px 16px; }
+  input.type{ width:100%; font-size:22px; padding:12px 14px; border:3px solid var(--blue); border-radius:8px; margin-top:6px; }
+  input.type:disabled{ border-color:var(--green); background:#e8f7ec; }
+  pre.fb{ margin:8px 0 4px; font-size:22px; white-space:pre-wrap; word-break:break-all; }
+  .fb .ok{ color:var(--green); } .fb .bad{ color:#fff; background:#d33; border-radius:3px; } .fb .todo{ color:#b5bfd3; } .fb .cur{ outline:2px solid var(--blue,#3b6fd8); border-radius:3px; } .fb .bad.cur{ outline-color:#d33; }
+  @keyframes shake{ 25%{ transform:translateX(-6px) } 75%{ transform:translateX(6px) } } input.type.shake{ animation:shake .2s; border-color:#d33; }
+  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; } .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); } .btn.go{ background:var(--blue); font-size:19px; padding:12px 24px; }
+  iframe.out{ width:100%; height:240px; border:2px solid #dde3ef; border-radius:8px; background:#111722; margin-top:8px; }
+  .bar{ height:12px; background:#eef1f7; border-radius:6px; margin-top:8px; overflow:hidden; } .bar div{ height:100%; background:var(--green); }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; margin-bottom:14px; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; } td.c{ text-align:center; }
+  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>⌨️ Code Typing Practice · Práctica de escribir código</h1><span id="who"></span></header>
+<main id="main"></main>
+<script src="/js/html-lessons.js"></script>
+<script src="/js/classwork.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
+  if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
+  if(!r.ok) throw new Error(r.statusText); return r.json(); }
+
+
+const RUNNER = `<style>
+body{margin:0;background:#111722;color:#e8ecf5;font:600 16px/1.5 ui-monospace,Menlo,monospace}
+#t{padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px solid #ffd43b;outline:0;padding:0 4px;min-width:12ch}
+.w{color:#8a97b3;font-family:system-ui}.e{color:#ff8a8a}.a{color:#ffd43b}.again{margin-top:8px;font:700 14px system-ui;background:#2fa84f;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style><div id="t"><span class="w">⏳ Python is starting… · Python está empezando…</span></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
+<script>(async () => {
+  const t = document.getElementById('t');
+  const code = window.name ? decodeURIComponent(window.name) : '';
+  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; return; }
+  const PRE = 'import builtins, sys\\nclass NeedInput(BaseException): pass\\n_i = [0]\\n' +
+    'def _input(prompt=""):\\n    sys.stdout.write(str(prompt)); sys.stdout.flush()\\n' +
+    '    if _i[0] < len(_answers):\\n        a = _answers[_i[0]]; _i[0] += 1\\n        sys.stdout.write("\\\\x00" + a + "\\\\x01\\\\n"); sys.stdout.flush(); return a\\n' +
+    '    raise NeedInput(str(prompt))\\nbuiltins.input = _input\\n';
+  const answers = [];
+  let out = '';
+  py.setStdout({ raw:c => { out += String.fromCharCode(c); } });
+  py.setStderr({ raw:c => { out += String.fromCharCode(c); } });
+  function paint(){
+    t.innerHTML = '';
+    out.split(/(\\x00[^\\x01]*\\x01)/).forEach(part => {
+      if(part.startsWith('\\x00')){ const s = document.createElement('span'); s.className = 'a'; s.textContent = part.slice(1, -1); t.append(s); }
+      else t.append(document.createTextNode(part));
+    });
+  }
+  async function run(){
+    out = '';
+    const g = py.toPy({ _answers:answers });
+    let waiting = false, err = '';
+    try { await py.runPythonAsync(PRE, { globals:g }); await py.runPythonAsync(code, { globals:g }); }
+    catch(e){ const m = String(e.message || e); if(m.includes('NeedInput')) waiting = true; else err = m.trim().split('\\n').pop(); }
+    g.destroy();
+    paint();
+    if(waiting){
+      const box = document.createElement('input'); box.autocomplete = 'off'; box.spellcheck = false; t.append(box); box.focus();
+      box.addEventListener('keydown', e => { if(e.key === 'Enter'){ answers.push(box.value); run(); } });
+    } else {
+      if(err){ const d = document.createElement('div'); d.className = 'e'; d.textContent = '🐞 ' + err; t.append(d); }
+      else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; t.append(d); }
+      const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Play again · Otra vez';
+      b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
+    }
+    t.scrollIntoView({ block:'end' });
+  }
+  run();
+})();</` + `script>`;
+function runInto(box, code){
+  box.innerHTML = '';
+  const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Terminal' });
+  f.name = encodeURIComponent(code);
+  f.srcdoc = RUNNER; box.append(f);
+}
+
+/* color coding: strings green, functions blue, variables yellow, numbers orange, = + pink */
+const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type']);
+const KWS = new Set(['if','elif','else','while','for','in','and','or','not','True','False','None','def','return','import','from','try','except']);
+function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function highlight(src){
+  return src.replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([=+\-*/<>!]+)|([^#"'\w=+\-*/<>!]+)/g,
+    (m, c, str, num, word, op, other) => {
+      if(c) return '<span class="c">' + esc(c) + '</span>';
+      if(str) return '<span class="s">' + esc(str) + '</span>';
+      if(num) return '<span class="n">' + num + '</span>';
+      if(word) return '<span class="' + (FUNCS.has(word) ? 'f' : KWS.has(word) ? 'k' : 'v') + '">' + word + '</span>';
+      if(op) return '<span class="o">' + esc(op) + '</span>';
+      return esc(other);
+    }) + '\n';
+}
+
+/* ---- the programs to type (about 30 minutes) ---- */
+const KEY = 'typing';
+const PROGS = [
+  { t:'👋 Hello', es:'Hola', lines:[
+    'print("Hello!")',
+    'print("My name is Python.")',
+    'print("I can print words.")',
+    'print("Let\'s code!")' ] },
+  { t:'🙂 About Me', es:'Sobre mí', lines:[
+    'name = "Alex"',
+    'age = 16',
+    'food = "pizza"',
+    'print("My name is " + name)',
+    'print("My favorite food is " + food)',
+    'print("I am " + str(age) + " years old")' ] },
+  { t:'🍿 Snack Math', es:'Matemáticas de snacks', lines:[
+    'chips = 2',
+    'soda = 3',
+    'candy = 1',
+    'total = chips + soda + candy',
+    'print("Chips: " + str(chips))',
+    'print("Soda: " + str(soda))',
+    'print("Total: " + str(total) + " dollars")' ] },
+  { t:'💬 Ask My Name', es:'Pregunta mi nombre', lines:[
+    'name = input("What is your name? ")',
+    'print("Hi " + name + "!")',
+    'color = input("What is your favorite color? ")',
+    'print(name + " likes " + color + ".")',
+    'print("Nice to meet you!")' ] },
+  { t:'✖️ Number Doubler', es:'Doble del número', lines:[
+    'number = float(input("Type a number: "))',
+    'double = number * 2',
+    'half = number / 2',
+    'print("Your number: " + str(number))',
+    'print("Double: " + str(double))',
+    'print("Half: " + str(half))' ] },
+  { t:'🎭 Mini Mad Lib', es:'Mini Mad Lib', lines:[
+    'name = input("A name: ")',
+    'animal = input("An animal: ")',
+    'food = input("A food: ")',
+    'place = input("A place: ")',
+    'print(name + " went to the " + place + ".")',
+    'print("A " + animal + " was there eating " + food + ".")',
+    'print(name + " and the " + animal + " became best friends.")',
+    'print("The End.")' ] },
+  { t:'🧮 Adding Calculator', es:'Calculadora de sumar', lines:[
+    'print("=== Adding Calculator ===")',
+    'a = float(input("First number: "))',
+    'b = float(input("Second number: "))',
+    'answer = a + b',
+    'print(str(a) + " + " + str(b) + " = " + str(answer))' ] }
+];
+const TOTAL = PROGS.reduce((n, p) => n + p.lines.length, 0);
+const lineAt = k => { for(let p = 0; p < PROGS.length; p++){ if(k < PROGS[p].lines.length) return { p, l:k }; k -= PROGS[p].lines.length; } return null; };
+const startOf = p => PROGS.slice(0, p).reduce((n, x) => n + x.lines.length, 0);
+
+/* ---- the student ---- */
+async function student(){
+  let data = { code:{}, in:{} };
+  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){}
+  data.code = data.code || {}; data.in = data.in || {};
+  let done = Math.min(TOTAL, parseInt(data.code[KEY], 10) || 0);
+  let showRun = null;   // a program just finished: show it and Run before going on
+  const main = $('main'), saved = h('span', { class:'es' });
+  async function put(py){
+    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
+      data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; }
+    catch(e){ saved.textContent = '⚠️ Not saved yet · Sin guardar'; }
+  }
+  function bar(){
+    const pct = Math.round(done / TOTAL * 100);
+    return h('div', { class:'card' }, h('b', {}, '⌨️ ' + done + ' / ' + TOTAL + ' lines · líneas'), ' ', saved,
+      h('div', { class:'bar' }, h('div', { style:'width:' + pct + '%' })));
+  }
+  function programCard(p, upto, run){
+    const pre = h('pre', { class:'show hl' }); pre.innerHTML = highlight(PROGS[p].lines.slice(0, upto).join('\n') || ' ');
+    const box = h('div', {});
+    const card = h('section', { class:'card how' }, h('h2', {}, PROGS[p].t, ' ', h('span', { class:'es' }, '· ' + PROGS[p].es)), pre,
+      run ? h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, PROGS[p].lines.join('\n')) }, '▶ Run · Correr')) : null, box);
+    if(run) runInto(box, PROGS[p].lines.join('\n'));
+    return card;
+  }
+  function draw(){
+    main.innerHTML = '';
+    main.append(bar());
+    if(showRun != null){
+      const p = showRun;
+      main.append(h('section', { class:'card done' }, '🎉 You typed the whole program! Press Run to try it. · ¡Escribiste todo el programa! Presiona Correr.'),
+        programCard(p, PROGS[p].lines.length, true),
+        h('div', { class:'row' }, h('button', { class:'btn go', type:'button', onclick:() => { showRun = null; draw(); } },
+          done >= TOTAL ? 'Finish · Terminar ▶' : 'Next program · Siguiente programa ▶')));
+      return;
+    }
+    if(done >= TOTAL){
+      main.append(h('section', { class:'card done' }, h('h2', {}, '✅ All done! · ¡Todo listo!'),
+        h('div', {}, 'You typed all ' + PROGS.length + ' programs. Great work!'), h('div', { class:'es' }, 'Escribiste los ' + PROGS.length + ' programas. ¡Buen trabajo!')));
+      PROGS.forEach((_, p) => main.append(programCard(p, PROGS[p].lines.length, false)));
+      return;
+    }
+    const { p, l } = lineAt(done), want = PROGS[p].lines[l];
+    const target = h('pre', { class:'show hl big' }); target.innerHTML = highlight(want);
+    const fb = h('pre', { class:'fb' });
+    const ta = h('input', { class:'type', type:'text', spellcheck:'false', autocapitalize:'off', autocomplete:'off', autocorrect:'off',
+      placeholder:'Type the line here · Escribe la línea aquí' });
+    const note = h('div', { class:'es' });
+    let misses = 0;
+    function paint(miss){
+      const got = ta.value; fb.innerHTML = '';
+      for(let i = 0; i < want.length; i++){
+        const ch = want[i] === ' ' ? '·' : want[i];
+        const cls = i < got.length ? 'ok' : i === got.length ? (miss ? 'bad cur' : 'cur') : 'todo';
+        fb.append(h('span', { class:cls }, ch));
+      }
+      note.textContent = miss ? '🔴 Wrong key! Type the one with the box. · ¡Tecla equivocada! Escribe la del cuadro.' : (misses ? '❌ ' + misses + ' wrong keys · teclas equivocadas' : '');
+      if(got === want){
+        ta.disabled = true; done++;
+        put({ code:{ [KEY]:String(done) }, ...(done >= TOTAL ? { in:{ [KEY]:true } } : {}) });
+        if(l === PROGS[p].lines.length - 1) showRun = p;
+        setTimeout(draw, 250);
+      }
+    }
+    // Like a typing game: only the right next key goes in. A wrong key is blocked and flashes red.
+    ta.addEventListener('beforeinput', e => {
+      if(e.inputType && e.inputType.startsWith('delete')){ e.preventDefault(); return; }
+      const next = want[ta.value.length], typed = e.data;
+      if(typed == null) { e.preventDefault(); return; }
+      if(typed.length === 1 && typed === next) return;     // correct: let it in
+      e.preventDefault(); misses++; paint(true);
+      ta.classList.remove('shake'); void ta.offsetWidth; ta.classList.add('shake');
+    });
+    ta.addEventListener('input', () => { if(!want.startsWith(ta.value)) ta.value = ''; paint(false); });
+    ['paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
+    main.append(h('section', { class:'card mine' },
+      h('h2', {}, PROGS[p].t, ' ', h('span', { class:'es' }, '· line ' + (l + 1) + ' of ' + PROGS[p].lines.length + ' · línea ' + (l + 1) + ' de ' + PROGS[p].lines.length)),
+      h('div', {}, 'Type this line. Only the right key works — the box shows the next one.'),
+      h('div', { class:'es' }, 'Escribe esta línea. Solo funciona la tecla correcta — el cuadro muestra la siguiente.'),
+      target, ta, fb, note),
+      programCard(p, l, false));
+    paint(false); ta.focus();
+  }
+  draw();
+}
+
+/* ---- the teacher: who has this, and how far they got ---- */
+async function teacher(){
+  const main = $('main');
+  let rows = [];
+  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card' }, 'Could not load the students.')); return; }
+  const who = new Set((window.CLASSWORK && (CLASSWORK.ITEMS.find(i => i.id === 'pytype') || {}).only) || []);
+  const mine = rows.filter(r => who.has(r.username) || ((r.py || {}).code || {})[KEY]);
+  main.append(h('section', { class:'card' }, h('h2', {}, '⌨️ Code Typing Practice'),
+    h('div', {}, TOTAL + ' lines in ' + PROGS.length + ' programs, about 30 minutes. Students copy each line exactly; no problem solving.'),
+    h('div', { class:'muted' }, 'Shown only to: ' + ([...who].join(', ') || 'nobody'))));
+  main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Period'), h('th', { class:'c' }, 'Lines typed'), h('th', {}, 'Status')),
+    ...mine.map(r => { const py = r.py || {}, n = parseInt((py.code || {})[KEY], 10) || 0, at = (py.in || {})[KEY];
+      return h('tr', {}, h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)), h('td', {}, r.period),
+        h('td', { class:'c' }, n + ' / ' + TOTAL), h('td', {}, at ? h('span', { class:'chip in' }, 'Done ' + at.slice(5, 10)) : n ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started'))); })));
+  PROGS.forEach((x, p) => { const pre = h('pre', { class:'show hl' }); pre.innerHTML = highlight(x.lines.join('\n'));
+    main.append(h('section', { class:'card how' }, h('h2', {}, (p + 1) + '. ' + x.t), pre)); });
+}
+
+(async () => {
+  let me = null;
+  try { me = await api('/me'); me = me && (me.user || me); } catch(e){}
+  if(!me || !me.username){
+    $('main').append(h('div', { class:'card' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
+    return;
+  }
+  $('who').textContent = me.name || me.username;
+  if(me.role === 'teacher') teacher(); else student();
+})();
+</script>
+</body>
+</html>

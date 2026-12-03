@@ -83,7 +83,15 @@
           es:'Programa tu propio Mad Lib: pide 5 palabras con input() e imprime un cuento chistoso con ellas.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).madlib;
           if(at) return { state:'done', pct:100, text:'✓' };
-          return (x.code || {}).madlib ? { state:'started', pct:50, text:'🎭' } : { state:'none', pct:0, text:'' }; } }
+          return (x.code || {}).madlib ? { state:'started', pct:50, text:'🎭' } : { state:'none', pct:0, text:'' }; } },
+      // Code Typing Practice: copy Python line by line (about 30 minutes, no problem solving). Only for the students listed in "only".
+      { id:'pytype', kind:'material', only:['nickolasr'], icon:'⌨️', title:{ en:'Code Typing Practice', es:'Práctica de escribir código' },
+        href:'/typing',
+        line:{ en:'Type each line of Python exactly as you see it. Green means right. Then run each program.',
+          es:'Escribe cada línea de Python igualita. Verde significa correcto. Luego corre cada programa.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, n = parseInt((x.code || {}).typing, 10) || 0;
+          if((x.in || {}).typing) return { state:'done', pct:100, text:'✓' };
+          return n ? { state:'started', pct:Math.min(99, Math.round(n / 41 * 100)), text:'⌨️' } : { state:'none', pct:0, text:'' }; } }
     ] }
   ];
   const ITEMS = TOPICS.flatMap(t => t.items.map(it => ({ ...it, topic:t })));
