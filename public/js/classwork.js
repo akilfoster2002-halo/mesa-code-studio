@@ -87,6 +87,13 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).madlib;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).madlib ? { state:'started', pct:50, text:'🎭' } : { state:'none', pct:0, text:'' }; } },
+      // My Own Mad Lib: low scaffolding. A blank editor and one line of directions.
+      { id:'pymymadlib', kind:'assignment', at:'2026-12-03T15:00:00Z', icon:'✍️', title:{ en:'My Own Mad Lib', es:'Mi propio Mad Lib' },
+        href:'/mymadlib',
+        line:{ en:'Make a Mad Lib about anything you want.', es:'Haz un Mad Lib sobre lo que tú quieras.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).mymadlib;
+          if(at) return { state:'done', pct:100, text:'✓' };
+          return (x.code || {}).mymadlib ? { state:'started', pct:50, text:'✍️' } : { state:'none', pct:0, text:'' }; } },
       // Code Typing Practice: copy Python line by line (about 30 minutes, no problem solving). Only for the students listed in "only".
       { id:'pytype', kind:'material', only:['nickolasr'], icon:'⌨️', title:{ en:'Code Typing Practice', es:'Práctica de escribir código' },
         href:'/typing',
