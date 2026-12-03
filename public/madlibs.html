@@ -333,6 +333,7 @@ async function student(me, opt){
     main.append(h('section', { class:'card mine' },
       h('h2', {}, h('span', { class:'num' }, String(shown + 1)), 'Line ' + (shown + 1) + ' of ' + S.length, ' ', h('span', { class:'es' }, '· Línea ' + (shown + 1) + ' de ' + S.length)),
       h('div', { class:'big' }, s.en), h('div', { class:'es' }, s.es),
+      s.show ? h('div', {}, h('div', { class:'es' }, 'Type this line: · Escribe esta línea:'), (() => { const x = h('pre', { class:'show hl', style:'white-space:pre-wrap;word-break:break-word' }); x.innerHTML = highlight(s.code); return x; })()) : null,
       s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
       editor(ta),
       h('div', { class:'row' }, checkBtn, next,
@@ -395,9 +396,11 @@ async function teacher(){
     const x = EXAMPLES[0];
     const steps = x.code.split('\n').filter(l => l.trim()).map(code => {
       const m = code.match(/^(\w+) = (float\()?input\("(.*?)"/);
-      if(m) return { code, en:'Ask "' + m[3].trim() + '" and save the answer in ' + m[1] + (m[2] ? ' as a number.' : '.'), es:'Pregunta "' + m[3].trim() + '" y guarda la respuesta en ' + m[1] + '.' };
-      if(code === 'print()') return { code, en:'Print an empty line.', es:'Imprime una línea vacía.' };
-      return { code, en:'Print this line of the story.', es:'Imprime esta línea del cuento.' };
+      if(m) return { code, show:true, en:'Ask the player for ' + m[3].replace(/:\s*$/, '').toLowerCase() + ' and save it in the variable ' + m[1] + (m[2] ? ' (as a number).' : '.'), es:'Pide ' + m[3].replace(/:\s*$/, '').toLowerCase() + ' y guárdalo en la variable ' + m[1] + '.' };
+      if(code === 'print()') return { code, show:true, en:'Print an empty line, to leave a space before the story.', es:'Imprime una línea vacía, para dejar espacio antes del cuento.' };
+      if(/^print\("===/.test(code)) return { code, show:true, en:'Print the title of the Mad Lib.', es:'Imprime el título del Mad Lib.' };
+      const vars = [...new Set((code.match(/\+ (?:str\()?(\w+)/g) || []).map(v => v.replace(/\+ (str\()?/, '')))];
+      return { code, show:true, en:vars.length ? 'Print the next sentence of the story. It uses ' + vars.join(' and ') + ' from the questions.' : 'Print the next sentence of the story.', es:vars.length ? 'Imprime la siguiente oración. Usa ' + vars.join(' y ') + ' de las preguntas.' : 'Imprime la siguiente oración del cuento.' };
     });
     const wrap = h('div', {}); main.append(wrap);
     student({ role:'teacher' }, { steps, key:'mesaex', demo:true, file:'mesa_madlib.py', main:wrap });
