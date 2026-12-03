@@ -394,14 +394,28 @@ async function teacher(){
         h('div', {}, 'Teacher only: students never see this. Run it on the board and let the class call out the 5 words.'),
         h('div', { class:'es' }, 'Solo para el maestro: los estudiantes no lo ven.')));
     const x = EXAMPLES[0];
-    const steps = x.code.split('\n').filter(l => l.trim()).map(code => {
-      const m = code.match(/^(\w+) = (float\()?input\("(.*?)"/);
-      if(m) return { code, show:true, en:'Ask the player for ' + m[3].replace(/:\s*$/, '').toLowerCase() + ' and save it in the variable ' + m[1] + (m[2] ? ' (as a number).' : '.'), es:'Pide ' + m[3].replace(/:\s*$/, '').toLowerCase() + ' y guárdalo en la variable ' + m[1] + '.' };
-      if(code === 'print()') return { code, show:true, en:'Print an empty line, to leave a space before the story.', es:'Imprime una línea vacía, para dejar espacio antes del cuento.' };
-      if(/^print\("===/.test(code)) return { code, show:true, en:'Print the title of the Mad Lib.', es:'Imprime el título del Mad Lib.' };
-      const vars = [...new Set((code.match(/\+ (?:str\()?(\w+)/g) || []).map(v => v.replace(/\+ (str\()?/, '')))];
-      return { code, show:true, en:vars.length ? 'Print the next sentence of the story. It uses ' + vars.join(' and ') + ' from the questions.' : 'Print the next sentence of the story.', es:vars.length ? 'Imprime la siguiente oración. Usa ' + vars.join(' y ') + ' de las preguntas.' : 'Imprime la siguiente oración del cuento.' };
-    });
+    // describe each line in words (no code shown): what to print or ask, piece by piece
+    const describe = code => {
+      const m = code.match(/^(\w+) = (float\()?input\("(.*?)"\)/);
+      if(m) return m[2]
+        ? { en:'Make a variable called ' + m[1] + '. Use input() to ask "' + m[3] + '", and wrap it in float() so the answer is a number.', es:'Crea una variable llamada ' + m[1] + '. Usa input() para preguntar "' + m[3] + '" y ponlo dentro de float() para que sea número.' }
+        : { en:'Make a variable called ' + m[1] + '. Use input() to ask "' + m[3] + '".', es:'Crea una variable llamada ' + m[1] + '. Usa input() para preguntar "' + m[3] + '".' };
+      if(code === 'print()') return { en:'Use print() with nothing inside, to print an empty line.', es:'Usa print() sin nada adentro, para imprimir una línea vacía.' };
+      const inner = (code.match(/^print\((.*)\)$/) || [])[1] || '';
+      const en = [], es = [];
+      for(const part of inner.split(/\s\+\s(?=(?:[^"]*"[^"]*")*[^"]*$)/)){
+        const t = part.trim();
+        let q;
+        if((q = t.match(/^"(.*)"$/))){ en.push('the text "' + q[1] + '"'); es.push('el texto "' + q[1] + '"'); }
+        else if((q = t.match(/^str\((\w+) \* (\d+)\)$/))){ en.push(q[1] + ' times ' + q[2] + ' (inside str())'); es.push(q[1] + ' por ' + q[2] + ' (dentro de str())'); }
+        else if((q = t.match(/^str\((\w+)\)$/))){ en.push('the variable ' + q[1] + ' (inside str(), because it is a number)'); es.push('la variable ' + q[1] + ' (dentro de str(), porque es número)'); }
+        else { en.push('the variable ' + t); es.push('la variable ' + t); }
+      }
+      return en.length === 1
+        ? { en:'Print ' + en[0] + '.', es:'Imprime ' + es[0] + '.' }
+        : { en:'Print ' + en.join(', then ') + '. Join them with +.', es:'Imprime ' + es.join(', luego ') + '. Únelos con +.' };
+    };
+    const steps = x.code.split('\n').filter(l => l.trim()).map(code => ({ code, ...describe(code) }));
     const wrap = h('div', {}); main.append(wrap);
     student({ role:'teacher' }, { steps, key:'mesaex', demo:true, file:'mesa_madlib.py', main:wrap });
     window.scrollTo(0, 0);
