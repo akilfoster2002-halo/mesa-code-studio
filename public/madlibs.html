@@ -398,7 +398,7 @@ async function teacher(){
     });
     window.scrollTo(0, 0);
   }
-  list();
+  if(new URLSearchParams(location.search).has("ex")) examples(); else list();
 }
 
 (async () => {

@@ -77,6 +77,9 @@
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).quiz ? { state:'started', pct:50, text:'📝' } : { state:'none', pct:0, text:'' }; } },
       // Input Lab: a Mad Lib that asks for words with input() and prints a story (the first step to the calculator)
+      { id:'pymadlibex', kind:'material', only:[], icon:'🏢', title:{ en:'MESA Mad Lib (teacher example)', es:'Mad Lib de MESA (ejemplo del maestro)' },
+        href:'/madlibs?ex=1',
+        line:{ en:'Teacher only: run it on the board and let the class call out the 5 words.', es:'Solo maestro: córrelo en el pizarrón y la clase dice las 5 palabras.' } },
       { id:'pymadlib', kind:'assignment', at:'2026-12-03T14:00:00Z', icon:'🎭', title:{ en:'Mad Libs: input()', es:'Mad Libs: input()' },
         href:'/madlibs',
         line:{ en:'Code your own Mad Lib: ask for 5 words with input() and print a silly story with them.',

@@ -309,7 +309,7 @@
       const set = setting(it), st = !teacher && mine ? status(it, mine) : null, isOpen = openItem === it.id;
       const head = h('button', { class:'cr-item-head', type:'button', 'aria-expanded':String(isOpen), onclick:() => { openItem = isOpen ? null : it.id; workView(period); } },
         h('span', { class:'cr-item-ico' + (it.kind === 'material' ? ' mat' : '') + (it.custom ? ' own' : '') + (set.hidden ? ' off' : '') }, it.icon),
-        h('span', { class:'cr-item-t' }, L(it.title), set.hidden ? h('span', { class:'cr-chip off' }, '🙈 ' + w('hidden')) : null, it.only ? h('span', { class:'cr-chip off' }, '👤 ' + it.only.join(', ')) : null,
+        h('span', { class:'cr-item-t' }, L(it.title), set.hidden ? h('span', { class:'cr-chip off' }, '🙈 ' + w('hidden')) : null, it.only ? h('span', { class:'cr-chip off' }, '👤 ' + (it.only.join(', ') || 'teacher only')) : null,
           teacher && forNames(it.custom) ? h('span', { class:'cr-chip' }, '👤 ' + forNames(it.custom).join(', ')) : null),
         h('span', { class:'grow' }),
         set.due ? h('small', { class:'cr-due' + (set.due < today() && (!st || st.state !== 'done') ? ' late' : '') }, w('due') + ' ' + fmtDate(set.due)) : null,
