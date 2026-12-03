@@ -194,7 +194,8 @@ function editor(ta){
 /* ---- the student: one line of code per screen ---- */
 const STEPS = [
   { code:'print("=== Mad Libs: A Day at School ===")',
-    en:'Print the title: === Mad Libs: A Day at School === (put it inside quotes in print( )).', es:'Imprime el título: === Mad Libs: A Day at School === (ponlo entre comillas dentro de print( )).',
+    any:/^print\(".+"\)$/,
+    en:'Make up your own title for your Mad Lib! Print it: put your title inside quotes in print( ).', es:'¡Inventa tu propio título para tu Mad Lib! Imprímelo: pon tu título entre comillas dentro de print( ).',
     tip:'print( "text" ) shows text on the screen.', tipEs:'print( "texto" ) muestra texto en la pantalla.' },
   { code:'name = input("A name: ")',
     en:'Make a variable called name. It asks the player for "A name: ".', es:'Haz una variable llamada name. Le pide al jugador "A name: ".',
@@ -241,6 +242,7 @@ function norm(line){
   return out.replace(/'/g, '"');
 }
 const same = (a, b) => norm(a) === norm(b);
+const fits = (line, st) => st.any ? st.any.test(norm(line)) : same(line, st.code);
 /* what to fix: the first place the line goes wrong */
 function hintFor(typed, want){
   const a = norm(typed), b = norm(want);
@@ -266,7 +268,7 @@ async function student(me, opt){
   // lines already done: the saved lines that match the steps, in order
   // done[i] = the student's line i, or null if not done yet (lines can be done in any order)
   const done = S.map(() => null);
-  for(const line of String(data.code[K] || '').split('\n')){ if(!line.trim()) continue; const i = S.findIndex((st, j) => !done[j] && same(line, st.code)); if(i >= 0) done[i] = line.trim(); }
+  for(const line of String(data.code[K] || '').split('\n')){ if(!line.trim()) continue; const i = S.findIndex((st, j) => !done[j] && fits(line, st)); if(i >= 0) done[i] = line.trim(); }
   const count = () => done.filter(Boolean).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
   let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
 
@@ -320,7 +322,7 @@ async function student(me, opt){
     const skip = h('button', { class:'btn light', type:'button', hidden:isDone || shown >= S.length - 1 && count() >= S.length - 1, onclick:() => { shown = Math.min(S.length - 1, shown + 1); draw(); } }, '⏭ Skip for now · Saltar por ahora');
     async function check(){
       if(isDone) return;
-      if(same(ta.value, s.code)){
+      if(fits(ta.value, s)){
         done[shown] = ta.value.trim();
         msg.className = 'card done'; msg.textContent = '✅ Yes! Line ' + (shown + 1) + ' works. · ¡Sí! La línea ' + (shown + 1) + ' funciona.';
         ta.readOnly = true; next.hidden = false; skip.hidden = true; checkBtn.hidden = true; next.focus();
