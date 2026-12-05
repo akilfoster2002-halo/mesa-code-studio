@@ -69,6 +69,7 @@
 <body>
 <header><a href="/">◀ Classroom</a><h1>✍️ My Own Mad Lib · Mi propio Mad Lib</h1><span id="who"></span></header>
 <main id="main"></main>
+<script src="/js/supports.js"></script>
 <script>
 const KEY = 'mymadlib';
 
@@ -216,7 +217,16 @@ async function student(){
   label();
   main.append(h('section', { class:'card mine' },
     h('h2', {}, '✍️ Make a Mad Lib about anything you want.'),
-    h('div', { class:'es' }, 'Haz un Mad Lib sobre lo que tú quieras.')),
+    h('div', { class:'es' }, 'Haz un Mad Lib sobre lo que tú quieras.'),
+    window.SUP ? SUP.sayBtns('Make a Mad Lib about anything you want.', 'Haz un Mad Lib sobre lo que tú quieras.') : null,
+    window.SUP && SUP.on && SUP.s.steps ? h('ol', {},
+      h('li', {}, 'Pick a topic. · Escoge un tema.'),
+      h('li', {}, 'Ask for 3 or more words with input(). · Pide 3 o más palabras con input().'),
+      h('li', {}, 'Print a story that uses every word. · Imprime un cuento que use cada palabra.'),
+      h('li', {}, 'Press Compile and play it. · Presiona Compilar y juégalo.')) : null,
+    window.SUP && SUP.on && (SUP.s.model || SUP.s.steps) ? h('details', {}, h('summary', {}, '💡 Need a start? · ¿Necesitas ayuda para empezar?'),
+      h('div', { class:'es' }, 'Ideas: school, a trip, a superhero, food, a pet, a game · la escuela, un viaje, un superhéroe, comida, una mascota, un juego'),
+      (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight('word = input("A ____: ")\nprint("Today I saw a " + word + ".")'); return p; })()) : null),
     h('section', { class:'card how' }, h('h2', {}, '📄 my_madlib.py ', saved), editor(ta),
       h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, ta.value) }, '⚙️ Compile · Compilar'), turnBtn), box));
   ta.focus();
@@ -266,7 +276,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else student();
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'mymadlib'); student(); }
 })();
 </script>
 </body>

@@ -160,8 +160,12 @@ function aiBusy(username){
 }
 
 /* --------------------------------------------------------------- static */
+/* testing accommodations: a JSON object per student, set by the teacher; only the student and teachers see it */
+function sup(u){ try { return u && u.supports ? JSON.parse(u.supports) : null; } catch(e){ return null; } }
+/* live activity for the teacher board (memory only): page, last ping, last progress, "I'm stuck" */
+const ACT = new Map();
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8',
-  '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.json':'application/json',
+  '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.json':'application/json', '.pdf':'application/pdf',
   '.ico':'image/x-icon', '.webmanifest':'application/manifest+json' };
 function serveStatic(req, res, pathname){
   // the Classroom is the front page; the block editor (and its #/p/<id> links) is /studio
@@ -177,6 +181,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/quiz' || pathname === '/quiz/') pathname = '/quiz.html';           // Python Quiz (submitted, no score shown)
   if(pathname === '/madlibs' || pathname === '/madlibs/') pathname = '/madlibs.html';    // Input Lab: Mad Libs with input()
   if(pathname === '/mymadlib' || pathname === '/mymadlib/') pathname = '/mymadlib.html';   // My Own Mad Lib: blank editor, low scaffolding
+  if(pathname === '/supports' || pathname === '/supports/') pathname = '/supports.html';   // teacher: accommodations + live board
   if(pathname === '/typing' || pathname === '/typing/') pathname = '/typing.html';      // Code Typing Practice (only some students)
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';
   const file = path.normalize(path.join(PUBLIC, decodeURIComponent(pathname)));
@@ -217,7 +222,7 @@ async function api(req, res, url){
     tries.delete('u:'+username);
     await store.setLogin(u.username);
     auth.setCookie(res, { u:u.username, role:u.role });
-    return send(res, 200, { username:u.username, name:u.name, role:u.role, period:u.period, tutorial:u.tutorial || null, tip:u.helper_tip || null });
+    return send(res, 200, { username:u.username, name:u.name, role:u.role, period:u.period, tutorial:u.tutorial || null, tip:u.helper_tip || null, supports:sup(u) });
   }
   if(p[0] === 'logout' && m === 'POST'){ auth.clearCookie(res); return send(res, 200, { ok:true }); }
 
@@ -244,7 +249,13 @@ async function api(req, res, url){
     await store.setTutorial(user.username, v);
     return send(res, 200, { ok:true });
   }
-  if(p[0] === 'me') return send(res, 200, { username:user.username, name:user.name, role:user.role, period:user.period, tutorial:user.tutorial || null, tip:user.helper_tip || null, locked });
+  if(p[0] === 'activity' && m === 'POST'){
+    const b = await readJSON(req, 2000), now = Date.now(), old = ACT.get(user.username) || {};
+    ACT.set(user.username, { page:String(b.page || '').slice(0, 40), at:now, progress:b.progress || !old.progress || old.page !== b.page ? now : old.progress,
+      stuck:b.stuck === true ? now : b.stuck === false ? null : (old.stuck || null), brk:b.brk ? now : (old.brk || null) });
+    return send(res, 200, { ok:true });
+  }
+  if(p[0] === 'me') return send(res, 200, { username:user.username, name:user.name, role:user.role, period:user.period, tutorial:user.tutorial || null, tip:user.helper_tip || null, supports:sup(user), locked });
 
   /* the Block Helper: the browser sends the question with the project as
      it is on screen (names and scripts only) and the chat so far */
@@ -848,7 +859,7 @@ async function api(req, res, url){
         const d = ls[u.username], lv = (d && d.data && d.data.levels) || {};
         const byChapter = {};
         for(const [id, v] of Object.entries(lv)){ const c = id.split('-')[0]; byChapter[c] = (byChapter[c] || 0) + 1; }
-        return { username:u.username, name:u.name, period:u.period, disabled:!!u.disabled, updated:d ? d.updated : null,
+        return { username:u.username, name:u.name, period:u.period, disabled:!!u.disabled, updated:d ? d.updated : null, supports:sup(u),
           levels:Object.keys(lv).length, stars:Object.values(lv).reduce((n, v) => n + (v.stars || 0), 0), byChapter,
           words: d && d.data && d.data.words ? d.data.words : null,
           html: d && d.data && d.data.html && d.data.html.acts ? d.data.html.acts : {},
@@ -921,6 +932,14 @@ async function api(req, res, url){
       await store.setUserLocked(u.username, !!b.locked);
       return send(res, 200, { ok:true });
     }
+    if(p[1] === 'students' && p[3] === 'supports' && m === 'POST'){
+      const u = await store.getUser(p[2]);
+      if(!u) return send(res, 404, { error:'none' });
+      const b = await readJSON(req, 8000), v = b.supports && typeof b.supports === 'object' ? JSON.stringify(b.supports).slice(0, 4000) : null;
+      await store.setSupports(u.username, v);
+      return send(res, 200, { ok:true });
+    }
+    if(p[1] === 'activity' && m === 'GET') return send(res, 200, Object.fromEntries(ACT));
     if(p[1] === 'students' && p[3] === 'tip' && m === 'POST'){
       const u = await store.getUser(p[2]);
       if(!u) return send(res, 404, { error:'none' });

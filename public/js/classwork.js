@@ -56,6 +56,13 @@
     ] },
     // Python unit: the finished calculator they will build by the end. Starts hidden: the teacher shows it per period.
     { id:'python', icon:'🐍', title:{ en:'Projects: Python', es:'Proyectos: Python' }, items:[
+      // Lecture slides (PDF), newest first. Open shows them in the page; ↗ opens them full screen.
+      { id:'pylec2', kind:'material', at:'2026-12-02T13:00:00Z', icon:'📊', title:{ en:'Lecture: Class 2, Getting Input from the User', es:'Clase 2: Pedir datos al usuario' },
+        href:'/lectures/python-2-input.pdf', frame:'/lectures/python-2-input.pdf', out:true,
+        line:{ en:'input(), float() and the start of the calculator.', es:'input(), float() y el inicio de la calculadora.' } },
+      { id:'pylec1', kind:'material', at:'2026-11-30T13:00:00Z', icon:'📊', title:{ en:'Lecture: Class 1, Variables', es:'Clase 1: Variables' },
+        href:'/lectures/python-1-variables.pdf', frame:'/lectures/python-1-variables.pdf', out:true,
+        line:{ en:'Strings, integers, booleans and print().', es:'Strings, enteros, booleanos y print().' } },
       { id:'pycalc', kind:'material', hidden:true, icon:'🧮', title:{ en:'Python Calculator', es:'Calculadora en Python' }, href:'/python', frame:'/python?embed',
         line:{ en:'The calculator we will build in Python. Run it, then click a topic to see the code for it.', es:'La calculadora que vamos a construir en Python. Córrela y haz clic en un tema para ver su código.' },
         status:() => ({ state:'none', pct:0, text:'' }) },
@@ -77,6 +84,9 @@
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).quiz ? { state:'started', pct:50, text:'📝' } : { state:'none', pct:0, text:'' }; } },
       // Input Lab: a Mad Lib that asks for words with input() and prints a story (the first step to the calculator)
+      { id:'supports', kind:'material', only:[], icon:'🧩', title:{ en:'Supports & live board (teacher)', es:'Apoyos y tablero en vivo (maestro)' },
+        href:'/supports',
+        line:{ en:'Teacher only: who is stuck or idle right now, and each student\'s testing accommodations.', es:'Solo maestro: quién está atascado y los apoyos de cada estudiante.' } },
       { id:'pymadlibex', kind:'material', only:[], icon:'🏢', title:{ en:'MESA Mad Lib (teacher example)', es:'Mad Lib de MESA (ejemplo del maestro)' },
         href:'/madlibs?ex=1',
         line:{ en:'Teacher only: run it on the board and let the class call out the 5 words.', es:'Solo maestro: córrelo en el pizarrón y la clase dice las 5 palabras.' } },

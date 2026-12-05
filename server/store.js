@@ -59,6 +59,7 @@ class FileStore {
   async setLogin(username){ const u = this.db.users[username]; if(u){ u.last_login = now(); this._save(); } }
   async setTutorial(username, v){ const u = this.db.users[username]; if(u){ u.tutorial = v; this._save(); } }
   async setTip(username, v){ const u = this.db.users[username]; if(u){ u.helper_tip = v || null; this._save(); } }
+  async setSupports(username, v){ const u = this.db.users[username]; if(u){ u.supports = v || null; this._save(); } }
   async setDisabled(username, v){ const u = this.db.users[username]; if(u){ u.disabled = !!v; this._save(); } }
   async setLocked(period, v){ for(const u of Object.values(this.db.users)) if(u.role === 'student' && u.period === period) u.locked = !!v; this._save(); }
   async setUserLocked(username, v){ const u = this.db.users[username]; if(u){ u.locked = !!v; this._save(); } }
@@ -319,6 +320,7 @@ class PgStore {
       ALTER TABLE cs_users ADD COLUMN IF NOT EXISTS disabled BOOLEAN NOT NULL DEFAULT false;
       ALTER TABLE cs_users ADD COLUMN IF NOT EXISTS tutorial TEXT;
       ALTER TABLE cs_users ADD COLUMN IF NOT EXISTS helper_tip TEXT;
+      ALTER TABLE cs_users ADD COLUMN IF NOT EXISTS supports TEXT;   -- testing accommodations (JSON), set by the teacher
       ALTER TABLE cs_users ADD COLUMN IF NOT EXISTS locked BOOLEAN NOT NULL DEFAULT false;   -- the teacher stopped edits (a period at a time)   -- a teacher's note, first in the student's Block Helper
       ALTER TABLE cs_projects ADD COLUMN IF NOT EXISTS stats JSONB;
       ALTER TABLE cs_projects ADD COLUMN IF NOT EXISTS edited_by TEXT;
@@ -384,6 +386,7 @@ class PgStore {
   async setLogin(username){ await this.q('UPDATE cs_users SET last_login=now() WHERE username=$1', [username]); }
   async setTutorial(username, v){ await this.q('UPDATE cs_users SET tutorial=$2 WHERE username=$1', [username, v]); }
   async setTip(username, v){ await this.q('UPDATE cs_users SET helper_tip=$2 WHERE username=$1', [username, v || null]); }
+  async setSupports(username, v){ await this.q('UPDATE cs_users SET supports=$2 WHERE username=$1', [username, v || null]); }
   async setDisabled(username, v){ await this.q('UPDATE cs_users SET disabled=$2 WHERE username=$1', [username, !!v]); }
   async setLocked(period, v){ await this.q(`UPDATE cs_users SET locked=$2 WHERE role='student' AND period=$1`, [period, !!v]); }
   async setUserLocked(username, v){ await this.q('UPDATE cs_users SET locked=$2 WHERE username=$1', [username, !!v]); }

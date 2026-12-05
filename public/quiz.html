@@ -66,6 +66,7 @@
 <body>
 <header><a href="/">◀ Classroom</a><h1>🐍 Python Quiz · Examen de Python</h1><span id="who"></span></header>
 <main id="main"></main>
+<script src="/js/supports.js"></script>
 <script>
 /* ---- the questions ---- */
 const MC = [
@@ -142,16 +143,21 @@ function runInto(box, code){
 }
 
 function questionCard(q, n, body){
-  return h('section', { class:'card q' },
-    h('h2', {}, h('span', { class:'num' }, String(n)), q.en, ' ', h('span', { class:'es' }, '· ' + q.es)),
+  const S = window.SUP || {}, esFirst = S.on && S.s.es;
+  const title = esFirst ? [q.es, ' ', h('span', { class:'es' }, '· ' + q.en)] : [q.en, ' ', h('span', { class:'es' }, '· ' + q.es)];
+  const h2 = h('h2', {}, h('span', { class:'num' }, String(n)), ...title);
+  if(S.gloss) S.gloss(h2);
+  return h('section', { class:'card q' }, h2, S.sayBtns ? S.sayBtns(q.en + (q.code ? '. The code says: ' + q.code.replace(/\n/g, '. ') : ''), q.es) : null,
     q.code ? h('pre', { class:'show' }, q.code) : null, body);
 }
+/* revised format: 3 choices instead of 4 (drop the last wrong one) */
+const optsFor = q => (window.SUP && SUP.on && SUP.s.fmt) ? (() => { const wrong = q.opts.filter(o => o[0] !== q.key).pop(); return q.opts.filter(o => o !== wrong); })() : q.opts;
 
 /* one student's quiz: theirs to fill in, or read only (submitted, or the teacher looking) */
 function quizView(a, { readOnly, teacher, onChange }){
   const out = [];
   MC.forEach((q, i) => out.push(questionCard(q, i + 1,
-    h('div', { class:'opts' }, ...q.opts.map(([v, t]) => h('label', { class:teacher && v === q.key ? 'key' : null },
+    h('div', { class:'opts' }, ...(teacher ? q.opts : optsFor(q)).map(([v, t]) => h('label', { class:teacher && v === q.key ? 'key' : null },
       h('input', { type:'radio', name:q.id, value:v, checked:a.mc[q.id] === v, disabled:readOnly,
         onchange:() => { a.mc[q.id] = v; onChange && onChange(); } }),
       h('code', {}, t)))))));
@@ -221,10 +227,11 @@ async function student(me){
               if(confirm(msg)) save(true);
             } }, '📤 Submit · Entregar'));
       dots(); window.scrollTo(0, 0);
+      if(window.SUP){ const q = [...MC, ...CODE][page]; SUP.auto(q.en, q.es); SUP.progress(); }
     }
     main.append(h('div', { class:'card' }, h('b', {}, 'Answer all ' + ALL + ' questions. Press Next to go on. Submit is on the last one.'),
       h('div', { class:'es' }, 'Contesta las ' + ALL + ' preguntas. Presiona Siguiente para seguir. Entregar está en la última.'),
-      h('div', { class:'es' }, 'Questions ' + (MC.length + 1) + '–' + ALL + ': type the code yourself. Press Run to try it. · Escribe el código tú mismo. Presiona Correr para probarlo.')),
+      window.SUP && SUP.chips(), h('div', { class:'es' }, 'Questions ' + (MC.length + 1) + '–' + ALL + ': type the code yourself. Press Run to try it. · Escribe el código tú mismo. Presiona Correr para probarlo.')),
       dotRow, slot, nav, h('div', {}, saved));
     go(page);
   }
@@ -278,7 +285,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else student(me);
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'quiz'); student(me); }
 })();
 </script>
 </body>

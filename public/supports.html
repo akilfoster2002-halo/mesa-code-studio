@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     SUPPORTS (teacher only). Two tabs:
+       Live board: who is working on what, who pressed 🙋 I'm stuck, who has made
+         no progress for 3+ minutes, who is on a break. Refreshes every 10 s.
+       Settings: each student's testing accommodations (saved to their account,
+         used by /js/supports.js on the quiz and the Mad Libs labs).
+     ===================================================================== -->
+<title>Supports</title>
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --blue:#3776ab; --muted:#5b6b8c; --pink:#e0457b; --green:#2fa84f; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; } header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:1200px; margin:0 auto; padding:16px; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .btn{ border:0; border-radius:8px; padding:7px 14px; font:inherit; font-weight:700; cursor:pointer; background:#e6ebf5; color:var(--ink); }
+  .btn.on{ background:var(--blue); color:#fff; }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+  th, td{ text-align:left; padding:7px 10px; border-bottom:1px solid #eef1f7; vertical-align:middle; }
+  th{ font-size:13px; color:var(--muted); } td.c, th.c{ text-align:center; }
+  .muted{ color:var(--muted); font-size:13px; }
+  .flag{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .flag.stuck{ background:#fde3ec; color:#b21e52; } .flag.idle{ background:#fff4d6; color:#8a6400; } .flag.ok{ background:#e8f7ec; color:#1d7a39; } .flag.brk{ background:#e8f0fb; color:#1d4f86; }
+  tr.hot{ background:#fff7fa; }
+  select, input[type=number]{ font:inherit; padding:2px 4px; }
+  input[type=number]{ width:52px; }
+  .has{ font-weight:700; }
+  .card{ background:#fff; border-radius:12px; padding:12px 16px; margin:0 0 12px; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🧩 Supports · Live board</h1><span id="who"></span></header>
+<main id="main"></main>
+<script>
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts }); if(!r.ok) throw new Error(r.status); return r.json(); }
+const PAGES = { quiz:'📝 Python Quiz', madlibs:'🎭 Mad Libs', mymadlib:'✍️ My Own Mad Lib' };
+const IDLE = 3 * 60000;
+/* the settings, in table order */
+const FIELDS = [
+  ['read', 'Read aloud', 'sel', [[0, 'off'], [1, 'once'], [2, 'twice']]],
+  ['auto', 'Auto-read', 'chk'], ['gloss', 'Glossary', 'chk'], ['es', 'Spanish first', 'chk'],
+  ['time', 'Time', 'sel', [[1, '1×'], [1.5, '1.5×'], [2, '2×']]],
+  ['prompt', 'Prompt every (min)', 'num'], ['brk', 'Break every (min)', 'num'], ['brkLen', 'Break length (min)', 'num'],
+  ['fmt', 'Revised format', 'chk'], ['steps', 'Steps', 'chk'], ['model', 'Example first', 'chk']
+];
+
+(async () => {
+  let me; try { me = await api('/me'); } catch(e){}
+  if(!me || me.role !== 'teacher'){ $('main').append(h('div', { class:'card' }, 'Teachers only. ', h('a', { href:'/' }, 'Log in'))); return; }
+  $('who').textContent = me.name || me.username;
+  let rows = (await api('/admin/learn')).filter(r => !r.disabled);
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
+  let period = new URLSearchParams(location.search).get('p') || periods[0], tab = 'live', act = {}, timer;
+  const main = $('main');
+
+  async function refresh(){ try { act = await api('/admin/activity'); } catch(e){} if(tab === 'live') draw(); }
+  function draw(){
+    main.innerHTML = '';
+    main.append(h('div', { class:'tabs' },
+      h('button', { class:'btn' + (tab === 'live' ? ' on' : ''), onclick:() => { tab = 'live'; draw(); } }, '📡 Live board'),
+      h('button', { class:'btn' + (tab === 'set' ? ' on' : ''), onclick:() => { tab = 'set'; draw(); } }, '⚙️ Settings'),
+      h('span', { style:'width:20px' }),
+      ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), onclick:() => { period = p; draw(); } }, 'Period ' + p))));
+    const mine = rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name));
+    if(tab === 'live') live(mine); else settings(mine);
+  }
+  function live(mine){
+    const now = Date.now();
+    const st = r => { const a = act[r.username]; if(!a || now - a.at > 5 * 60000) return { rank:3, a:null };
+      if(a.stuck) return { rank:0, a }; if(a.brk && now - a.brk < 15 * 60000) return { rank:2, a }; if(now - a.progress > IDLE) return { rank:1, a }; return { rank:2, a }; };
+    const list = mine.map(r => ({ r, ...st(r) })).sort((x, y) => x.rank - y.rank || x.r.name.localeCompare(y.r.name));
+    const stuckN = list.filter(x => x.a && x.a.stuck).length, idleN = list.filter(x => x.rank === 1).length;
+    main.append(h('div', { class:'card' }, h('b', {}, '🙋 ' + stuckN + ' stuck · ⏳ ' + idleN + ' no progress for 3+ min'),
+      h('span', { class:'muted' }, ' · updates every 10 seconds. Students with supports are in bold.')));
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'On'), h('th', {}, 'Status'), h('th', {}, 'Supports')),
+      ...list.map(({ r, a, rank }) => {
+        const mins = a ? Math.floor((now - a.progress) / 60000) : null;
+        const flag = !a ? h('span', { class:'muted' }, 'not on a lesson')
+          : a.stuck ? h('span', { class:'flag stuck' }, '🙋 Stuck · ' + Math.floor((now - a.stuck) / 60000) + ' min ago')
+          : a.brk && now - a.brk < 15 * 60000 ? h('span', { class:'flag brk' }, '⏸ On a break')
+          : rank === 1 ? h('span', { class:'flag idle' }, '⏳ No progress for ' + mins + ' min')
+          : h('span', { class:'flag ok' }, '✓ Working');
+        return h('tr', { class:a && (a.stuck || rank === 1) ? 'hot' : null },
+          h('td', { class:r.supports ? 'has' : null }, r.name, h('div', { class:'muted' }, r.username)),
+          h('td', {}, a ? (PAGES[a.page] || a.page) : ''), h('td', {}, flag), h('td', { class:'muted' }, summary(r.supports)));
+      })));
+  }
+  function summary(s){
+    if(!s) return '';
+    const o = [];
+    if(s.read) o.push('🔊' + (s.read > 1 ? '×2' : '')); if(s.gloss) o.push('📖'); if(s.es) o.push('ES first');
+    if(s.time > 1) o.push('⏱' + s.time + '×'); if(s.prompt) o.push('👀' + s.prompt + 'm'); if(s.brk) o.push('⏸' + s.brk + '/' + (s.brkLen || 3));
+    if(s.fmt) o.push('🧩 format'); if(s.steps) o.push('📋 steps'); if(s.model) o.push('💡 example');
+    return o.join(' · ');
+  }
+  function settings(mine){
+    main.append(h('div', { class:'card' }, 'Changes save right away and apply the next time the student opens a quiz or lab. ',
+      h('span', { class:'muted' }, 'Every student always has the 🙋 I\'m stuck button.')));
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), ...FIELDS.map(f => h('th', { class:'c' }, f[1])), h('th', {}, '')),
+      ...mine.map(r => {
+        const s = { ...(r.supports || {}) }, msg = h('span', { class:'muted' });
+        const save = async () => {
+          const clean = Object.fromEntries(Object.entries(s).filter(([k, v]) => v && !(k === 'time' && v === 1)));
+          const v = Object.keys(clean).length ? clean : null;
+          try { await api('/admin/students/' + encodeURIComponent(r.username) + '/supports', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ supports:v }) });
+            r.supports = v; msg.textContent = '✓'; } catch(e){ msg.textContent = '⚠️'; }
+        };
+        return h('tr', {}, h('td', { class:r.supports ? 'has' : null }, r.name, h('div', { class:'muted' }, r.username)),
+          ...FIELDS.map(([k, , type, opts]) => {
+            let el;
+            if(type === 'chk'){ el = h('input', { type:'checkbox', checked:!!s[k] }); el.onchange = () => { s[k] = el.checked; save(); }; }
+            else if(type === 'sel'){ el = h('select', {}, ...opts.map(([v, t]) => h('option', { value:v, selected:(s[k] || (k === 'time' ? 1 : 0)) == v }, t))); el.onchange = () => { s[k] = Number(el.value); save(); }; }
+            else { el = h('input', { type:'number', min:0, max:120, value:s[k] || '' }); el.onchange = () => { s[k] = Number(el.value) || 0; save(); }; }
+            return h('td', { class:'c' }, el);
+          }), h('td', {}, msg));
+      })));
+  }
+  draw(); refresh(); timer = setInterval(refresh, 10000);
+})();
+</script>
+</body>
+</html>

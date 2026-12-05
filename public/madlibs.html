@@ -75,6 +75,7 @@
 <body>
 <header><a href="/">◀ Classroom</a><h1>🎭 Mad Libs Lab · Laboratorio de Mad Libs</h1><span id="who"></span></header>
 <main id="main"></main>
+<script src="/js/supports.js"></script>
 <script>
 const KEY = 'madlib';
 
@@ -336,7 +337,8 @@ async function student(me, opt){
 
     main.append(h('section', { class:'card mine' },
       h('h2', {}, h('span', { class:'num' }, String(shown + 1)), 'Line ' + (shown + 1) + ' of ' + S.length, ' ', h('span', { class:'es' }, '· Línea ' + (shown + 1) + ' de ' + S.length)),
-      h('div', { class:'big' }, s.en), h('div', { class:'es' }, s.es),
+      window.SUP && SUP.on && SUP.s.es ? [SUP.gloss(h('div', { class:'big' }, s.es)), h('div', { class:'es' }, s.en)] : [window.SUP ? SUP.gloss(h('div', { class:'big' }, s.en)) : h('div', { class:'big' }, s.en), h('div', { class:'es' }, s.es)],
+      window.SUP ? SUP.sayBtns(s.en, s.es) : null,
       s.show ? h('div', {}, h('div', { class:'es' }, 'Type this line: · Escribe esta línea:'), (() => { const x = h('pre', { class:'show hl', style:'white-space:pre-wrap;word-break:break-word' }); x.innerHTML = highlight(s.code); return x; })()) : null,
       s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
       editor(ta),
@@ -434,7 +436,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else student(me);
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'madlibs'); student(me); }
 })();
 </script>
 </body>
