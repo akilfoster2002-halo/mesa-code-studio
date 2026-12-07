@@ -628,10 +628,12 @@ async function api(req, res, url){
   }
 
   if(p[0] === 'learn' && !p[1]){
-    if(m === 'GET'){ const d = await store.getLearn(user.username); return send(res, 200, { data:d ? d.data : null }); }
+    if(m === 'GET'){ const d = await store.getLearn(user.username); return send(res, 200, { data:d ? d.data : null, closed:await lockedPy(user) }); }
     if(m === 'PUT'){
       const b = await readJSON(req, 200000);
       for(const k of await lockedSites(user)) if(b.data && b.data.html){ delete b.data.html[k]; delete b.data.html[k + 'In']; }
+      // a closed Python lab: its code and turned-in mark stay as they are
+      for(const k of await lockedPy(user)) if(b.data && b.data.py){ for(const part of ['code', 'in']) if(b.data.py[part]) delete b.data.py[part][k]; }
       const merged = await withLearn(user.username, async () => {
         const old = (await store.getLearn(user.username) || {}).data || {};
         const out = mergeLearn(old, b.data || {}), changed = [];
@@ -983,6 +985,13 @@ async function keepVersion(owner, S, text, t, by){
 
 /* a typed page (My Resume, Website Presentation, Game Website) the teacher has locked for a class:
    its students can open and read it, not change it, turn it in or unsubmit it (Classwork setting `locked`) */
+/* the Python labs a teacher can close per period: Classwork item -> py.code key */
+const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyquiz:'quiz', pyquiz2:'quiz2' };
+async function lockedPy(u){
+  if(!u || u.role !== 'student' || !u.period) return [];
+  const work = (((await store.getClass(String(u.period))) || {}).data || {}).work || {};
+  return Object.entries(PYWORK).filter(([item]) => { const w = work[item] || {}; return w.locked && !(Array.isArray(w.open) && w.open.includes(u.username)); }).map(([, k]) => k);
+}
 async function lockedSites(u){
   if(!u || u.role !== 'student' || !u.period) return [];
   const work = (((await store.getClass(String(u.period))) || {}).data || {}).work || {};

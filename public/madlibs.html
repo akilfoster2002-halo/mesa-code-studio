@@ -261,10 +261,11 @@ function hintFor(typed, want){
 async function student(me, opt){
   opt = opt || {}; const S = opt.steps || STEPS, K = opt.key || KEY, demo = !!opt.demo;
   let data = { code:{}, in:{} };
-  if(!demo){ try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){} }
+  let closed = false;   // the teacher closed this lab for the period: read only
+  if(!demo){ try { const r = await api('/learn'); data = (r.data && r.data.py) || data; closed = (r.closed || []).includes(K); } catch(e){} }
   data.code = data.code || {}; data.in = data.in || {};
   const main = opt.main || $('main'), saved = h('span', { class:'es' });
-  const turnedIn = () => !!data.in[K];
+  const turnedIn = () => !!data.in[K] || closed;
 
   // lines already done: the saved lines that match the steps, in order
   // done[i] = the student's line i, or null if not done yet (lines can be done in any order)
@@ -306,9 +307,9 @@ async function student(me, opt){
         draw();
       };
       main.append(h('section', { class:'card ' + (turnedIn() ? 'done' : 'mine') },
-        h('h2', {}, !demo && turnedIn() ? '✅ Turned in! · ¡Entregado!' : '🎉 You wrote the whole program! · ¡Escribiste todo el programa!'),
+        h('h2', {}, closed && !data.in[K] ? '🔒 Closed · Cerrado' : !demo && turnedIn() ? '✅ Turned in! · ¡Entregado!' : '🎉 You wrote the whole program! · ¡Escribiste todo el programa!'),
         h('div', {}, 'All your lines are in one script. Press Compile to run it' + (demo ? '.' : ', then turn it in.')), h('div', { class:'es' }, 'Todas tus líneas están en un programa. Presiona Compilar' + (demo ? '.' : ' y luego entrégalo.')),
-        demo ? null : h('div', { class:'row' }, turnBtn)), progCard);
+        closed ? h('div', { class:'card login' }, '🔒 This lab is closed. No more changes. · Este laboratorio está cerrado. No más cambios.') : demo ? null : h('div', { class:'row' }, turnBtn)), progCard);
       return;
     }
 

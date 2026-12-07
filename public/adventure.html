@@ -267,10 +267,12 @@ function stepText(s){
     el.append(t.slice(at)); return el; };
   const say = mark(esFirst ? s.es : s.en), sub = mark(esFirst ? s.en : s.es);
   say.className = 'say'; sub.className = 'es';
-  const pieces = s.pieces ? h('div', { class:'pieces' }, h('span', { class:'pl' }, 'Use · Usa'), ...s.pieces.map(x => {
+  // the Use chips and the Hint: only for students with supports (IEP/504) set by the teacher
+  const iep = !!(window.SUP && SUP.on && Object.keys(SUP.s || {}).length);
+  const pieces = iep && s.pieces ? h('div', { class:'pieces' }, h('span', { class:'pl' }, 'Use · Usa'), ...s.pieces.map(x => {
     const c = h('code', { class:'pc hl' }); c.innerHTML = /^[+=<>:]+$|^==$/.test(x) ? '<span class="o">' + esc(x) + '</span>' : highlight(x); return c; })) : null;
-  const tipBox = s.tip ? h('div', { class:'tip', hidden:true }, s.tip, h('div', { class:'es' }, s.tipEs)) : null;
-  const tipBtn = s.tip ? h('button', { class:'btn light small', type:'button', onclick:() => { tipBox.hidden = !tipBox.hidden; } }, '💡 Hint · Pista') : null;
+  const tipBox = iep && s.tip ? h('div', { class:'tip', hidden:true }, s.tip, h('div', { class:'es' }, s.tipEs)) : null;
+  const tipBtn = iep && s.tip ? h('button', { class:'btn light small', type:'button', onclick:() => { tipBox.hidden = !tipBox.hidden; } }, '💡 Hint · Pista') : null;
   // a decision block: one short line per choice, code words marked, the print goes inside
   const markIn = t => { const words2 = [...new Set([...(s.pieces || []), ...(t.match(/"[^"]*"/g) || [])])].sort((x, y) => y.length - x.length);
     const el = h('span', {}); const re = new RegExp('(' + words2.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g'); let at = 0, m;
