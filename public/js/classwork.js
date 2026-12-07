@@ -76,13 +76,21 @@
           const n = (code.match(/<script type="py">([\s\S]*?)<\/script>/) || ['', ''])[1].trim().length;
           return n ? { state:'started', pct:50, text:'🐍' } : { state:'none', pct:0, text:'' }; } },
       // Python Quiz: 10 multiple choice + 10 write-the-code; no score for students, the teacher checks it at /quiz
-      { id:'pyquiz', kind:'assignment', only:['student'], at:'2026-12-02T14:00:00Z', icon:'📝', title:{ en:'Python Quiz', es:'Examen de Python' },
+      { id:'pyquiz', kind:'assignment', at:'2026-12-02T14:00:00Z', icon:'📝', title:{ en:'Python Quiz', es:'Examen de Python' },
         href:'/quiz',
         line:{ en:'10 multiple choice and 10 questions where you write the code. Answer them all, then Submit.',
           es:'10 de opción múltiple y 10 donde escribes el código. Contesta todas y luego Entrega.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).quiz;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).quiz ? { state:'started', pct:50, text:'📝' } : { state:'none', pct:0, text:'' }; } },
+      // Python Quiz 2: if/elif/else, comparisons, casting with int()/float(), functions. Only the Test Student for now.
+      { id:'pyquiz2', kind:'assignment', only:['student'], at:'2026-12-07T14:00:00Z', icon:'📝', title:{ en:'Python Quiz 2', es:'Examen de Python 2' },
+        href:'/quiz2',
+        line:{ en:'Decisions, comparisons, casting and functions: 10 multiple choice and 10 where you write the code.',
+          es:'Decisiones, comparaciones, conversiones y funciones: 10 de opción múltiple y 10 donde escribes el código.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).quiz2;
+          if(at) return { state:'done', pct:100, text:'✓' };
+          return (x.code || {}).quiz2 ? { state:'started', pct:50, text:'📝' } : { state:'none', pct:0, text:'' }; } },
       // Input Lab: a Mad Lib that asks for words with input() and prints a story (the first step to the calculator)
       { id:'supports', kind:'material', only:[], icon:'🧩', title:{ en:'Supports & live board (teacher)', es:'Apoyos y tablero en vivo (maestro)' },
         href:'/supports',
