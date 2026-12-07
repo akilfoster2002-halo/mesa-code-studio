@@ -62,6 +62,8 @@
   .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
   .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
   .say{ font-size:21px; font-weight:600; line-height:1.4; margin:6px 0 2px; }
+  mark.kw{ background:#fff1b8; color:#1d2b4f; font-family:"Ubuntu Mono", ui-monospace, Menlo, monospace; font-weight:700; padding:0 5px; border-radius:5px; box-shadow:inset 0 -2px 0 #ffd43b; }
+  .es mark.kw{ background:#fff7d6; }
   .pieces{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; }
   .pieces .pl{ color:var(--muted); font-size:14px; font-weight:700; margin-right:2px; }
   .pc{ background:var(--panel); color:var(--code); border-radius:8px; padding:4px 10px; font:600 18px/1.4 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre; }
@@ -241,7 +243,17 @@ function hintFor(typed, want){
 /* the step card's words: one short sentence, the pieces as code chips, the hint behind a button */
 function stepText(s){
   const esFirst = window.SUP && SUP.on && SUP.s.es, g = el => window.SUP ? SUP.gloss(el) : el;
-  const say = h('div', { class:'say' }, esFirst ? s.es : s.en), sub = h('div', { class:'es' }, esFirst ? s.en : s.es);
+  // the words to type (from the pieces) are highlighted where the sentence says them
+  const words = [...new Set((s.pieces || []).map(x => x.replace(/^"|"$/g, '').trim()).filter(x => x && x !== ':' && !/^print/.test(x) && x.length < 30))]
+    .sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const mark = t => { const el = h('div', {}); if(!words.length){ el.textContent = t; return el; }
+    const re = new RegExp('(^|[^\\w])(' + words.join('|') + ')(?![\\w])', 'g'), hits = []; let at = 0, m;
+    while((m = re.exec(t))){ const i = m.index + m[1].length; hits.push([i, m[2]]); re.lastIndex = i + m[2].length; }
+    const last = new Map(); hits.forEach(x => last.set(x[1], x));          // a word said twice: only the last one is the code
+    for(const [i, w] of hits.filter(x => last.get(x[1]) === x)){ el.append(t.slice(at, i), h('mark', { class:'kw' }, w)); at = i + w.length; }
+    el.append(t.slice(at)); return el; };
+  const say = mark(esFirst ? s.es : s.en), sub = mark(esFirst ? s.en : s.es);
+  say.className = 'say'; sub.className = 'es';
   const pieces = s.pieces ? h('div', { class:'pieces' }, h('span', { class:'pl' }, 'Use · Usa'), ...s.pieces.map(x => {
     const c = h('code', { class:'pc hl' }); c.innerHTML = /^[+=<>:]+$|^==$/.test(x) ? '<span class="o">' + esc(x) + '</span>' : highlight(x); return c; })) : null;
   const tipBox = s.tip ? h('div', { class:'tip', hidden:true }, s.tip, h('div', { class:'es' }, s.tipEs)) : null;
