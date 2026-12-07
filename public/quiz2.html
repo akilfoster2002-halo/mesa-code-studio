@@ -75,6 +75,8 @@
   .es mark.kw{ background:#fff7d6; }
   mark.kw.str{ background:#e0f5e4; color:#17692f; box-shadow:inset 0 -2px 0 #2fa84f; white-space:pre-wrap; }
   .opts code mark, .opts label .hl{ font-weight:600; }
+  .legend{ display:flex; flex-wrap:wrap; gap:12px; font:600 14px system-ui; margin-top:6px; color:var(--muted); }
+  .legend b{ font:600 15px "Ubuntu Mono", ui-monospace, Menlo, monospace; padding:1px 6px; border-radius:5px; background:var(--panel); }
   .cmp{ width:100%; border-collapse:collapse; font-size:18px; margin-top:6px; }
   .cmp td{ padding:5px 12px; border-top:1px solid #eef1f7; }
   .cmp .op{ color:#c0392b; font:700 20px "Ubuntu Mono",ui-monospace,Menlo,monospace; text-align:center; }
@@ -180,6 +182,12 @@ function markQ(t){
   el.append(t.slice(at)); return el;
 }
 const isCode = t => /[=()":<>]/.test(t) && !/ · /.test(t);
+/* the color key from the Mad Libs lab (plus if/else in purple) */
+function legend(){
+  const k = (cls, t, en) => h('span', {}, h('b', { class:'hl' }, h('span', { class:cls }, t)), ' ' + en);
+  return h('div', { class:'legend' }, k('f', 'print', 'function · función'), k('s', '"text"', 'string'), k('v', 'name', 'variable'),
+    k('n', '5', 'number · número'), k('o', '= == +', 'operator · operador'), k('k', 'if else', 'decision · decisión'));
+}
 function cmpTable(){
   return h('table', { class:'cmp' }, ...[['==', 'is equal to', 'es igual a', 'a == 7', 'True'], ['!=', 'is NOT equal to', 'NO es igual a', 'sign != "+"', 'False'],
     ['>', 'is greater than', 'es mayor que', 'keys > 3', 'True'], ['<', 'is less than', 'es menor que', 'keys < 3', 'False']].map(([o, en, es, ex, r]) =>
@@ -192,7 +200,7 @@ function questionCard(q, n, body){
   const h2 = h('h2', {}, h('span', { class:'num' }, String(n)), ...title);
   if(S.gloss) S.gloss(h2);
   return h('section', { class:'card q' }, h2, S.sayBtns ? S.sayBtns(q.en + (q.code ? '. The code says: ' + q.code.replace(/\n/g, '. ') : ''), q.es) : null,
-    q.code ? (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(q.code); return p; })() : null, body);
+    q.code ? (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(q.code); return p; })() : null, q.code ? legend() : null, body);
 }
 /* revised format: 3 choices instead of 4 (drop the last wrong one) */
 const optsFor = q => (window.SUP && SUP.on && SUP.s.fmt) ? (() => { const wrong = q.opts.filter(o => o[0] !== q.key).pop(); return q.opts.filter(o => o !== wrong); })() : q.opts;
@@ -223,7 +231,7 @@ function quizView(a, { readOnly, teacher, onChange }){
       const line = ta.value.slice(0, ta.selectionStart).split('\n').pop(), pad = line.match(/^ */)[0] + (/:\s*$/.test(line) ? '    ' : '');
       ta.setRangeText('\n' + pad, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
     });
-    out.push(questionCard(q, MC.length + i + 1, [h('div', { class:'ed' }, pre, ta),
+    out.push(questionCard(q, MC.length + i + 1, [h('div', { class:'ed' }, pre, ta), legend(),
       h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, ta.value) }, '▶ Run · Correr')), box]));
   });
   return out;
