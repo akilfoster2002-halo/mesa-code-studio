@@ -78,6 +78,8 @@
   .cmp .op{ color:#c0392b; font:700 20px "Ubuntu Mono",ui-monospace,Menlo,monospace; text-align:center; }
   .cmp .ex{ font-family:"Ubuntu Mono",ui-monospace,Menlo,monospace; }
   .cmp .res{ color:#7b3fc4; font-weight:600; }
+  .choices{ margin:8px 0 6px; padding-left:28px; font-size:19px; font-weight:600; }
+  .choices li{ margin:6px 0; } .choices .in4{ margin-left:28px; font-weight:500; } .choices .es{ font-weight:400; }
   [hidden]{ display:none !important; }
 </style>
 </head>
@@ -202,24 +204,11 @@ const STEPS = [
   {"code": "name = input(\"What is your name? \")", "en": "Now let's meet our player. Ask \"What is your name? \" and keep the answer in a variable called name.", "es": "Ahora conozcamos al jugador. Pregunta \"What is your name? \" y guarda la respuesta en una variable llamada name.", "pieces": ["name", "=", "input( )", "\"What is your name? \""], "tip": "input( ) asks a question and waits for an answer.", "tipEs": "input( ) hace una pregunta y espera la respuesta."},
   {"code": "print(\"Hi \" + name + \"! You are locked inside the school at night.\")", "en": "Say hi to the player! Print \"Hi \", then name, then \"! You are locked inside the school at night.\" Use + to glue the pieces together.", "es": "¡Saluda al jugador! Imprime \"Hi \", luego name, luego \"! You are locked inside the school at night.\" Usa + para pegar las partes.", "pieces": ["print( )", "\"Hi \"", "+", "name", "+", "\"! You are locked inside the school at night.\""], "tip": "Text has quotes. The variable name has no quotes.", "tipEs": "El texto lleva comillas. La variable name no."},
   {"code": "door = input(\"Do you open the left door or the right door? \")", "en": "Here comes the first choice! Ask \"Do you open the left door or the right door? \" and keep the answer in door.", "es": "¡Aquí viene la primera decisión! Pregunta \"Do you open the left door or the right door? \" y guarda la respuesta en door.", "pieces": ["door", "=", "input( )", "\"Do you open the left door or the right door? \""]},
-  {"code": "if door == \"left\":", "en": "Now the computer has to decide. Did the player type \"left\"? We write that with if and ==.", "es": "Ahora la computadora decide. ¿El jugador escribió \"left\"? Eso se escribe con if y ==.", "pieces": ["if", "door", "==", "\"left\"", ":"], "tip": "== means \"is equal to\". One = saves a value; two == compare. An if line ends with :", "tipEs": "== significa \"es igual a\". Un = guarda; dos == comparan. Una línea if termina con :"},
-  {"code": "print(\"You find the cafeteria. The lunch lady is a ghost!\")", "indent": 1, "en": "If they picked left, what happens? Print \"You find the cafeteria. The lunch lady is a ghost!\"", "es": "Si escogieron left, ¿qué pasa? Imprime \"You find the cafeteria. The lunch lady is a ghost!\"", "pieces": ["print( )", "\"You find the cafeteria. The lunch lady is a ghost!\""], "tip": "This line is inside the if, so it is pushed in 4 spaces. We add them for you.", "tipEs": "Esta línea está dentro del if, así que va 4 espacios adentro. Los ponemos por ti."},
-  {"code": "elif door == \"right\":", "en": "What if they typed \"right\"? Ask that with elif. It means or else, if.", "es": "¿Y si escribieron \"right\"? Pregúntalo con elif. Significa si no, si.", "pieces": ["elif", "door", "==", "\"right\"", ":"], "tip": "elif means \"or else, if\". Python checks it only when the if was not true.", "tipEs": "elif significa \"si no, si\". Python lo revisa solo si el if no fue verdad."},
-  {"code": "print(\"You find the gym. The basketballs are bouncing by themselves!\")", "indent": 1, "en": "If they picked right, print \"You find the gym. The basketballs are bouncing by themselves!\"", "es": "Si escogieron right, imprime \"You find the gym. The basketballs are bouncing by themselves!\"", "pieces": ["print( )", "\"You find the gym. The basketballs are bouncing by themselves!\""]},
-  {"code": "else:", "en": "What if they typed something else, like up? else catches every other answer.", "es": "¿Y si escribieron otra cosa, como up? else atrapa todas las otras respuestas.", "pieces": ["else", ":"], "tip": "else catches every other answer. It has no comparison.", "tipEs": "else atrapa cualquier otra respuesta. No tiene comparación."},
-  {"code": "print(\"You stand still. Nothing happens...\")", "indent": 1, "en": "For any other answer, print \"You stand still. Nothing happens...\"", "es": "Para cualquier otra respuesta, imprime \"You stand still. Nothing happens...\"", "pieces": ["print( )", "\"You stand still. Nothing happens...\""]},
+  {"code": "if door == \"left\":\n    print(\"You find the cafeteria. The lunch lady is a ghost!\")\nelif door == \"right\":\n    print(\"You find the gym. The basketballs are bouncing by themselves!\")\nelse:\n    print(\"You stand still. Nothing happens...\")", "block": true, "en": "Now the computer decides which room they find. Write one if, one elif, and one else:", "es": "Ahora la computadora decide qué cuarto encuentran. Escribe un if, un elif y un else:", "pieces": ["if", "elif", "else", "==", "\"left\"", "\"right\"", ":"], "tip": "Use if, then elif, then else. Each one ends with a colon : and the print under it goes 4 spaces in. Press Enter after a colon and the spaces are added for you.", "tipEs": "Usa if, luego elif, luego else. Cada uno termina con dos puntos : y el print de abajo va 4 espacios adentro. Presiona Enter después de los dos puntos y los espacios se ponen solos.", "list": [["if door == \"left\": print \"You find the cafeteria. The lunch lady is a ghost!\"", "si door == \"left\": imprime \"You find the cafeteria. The lunch lady is a ghost!\""], ["elif door == \"right\": print \"You find the gym. The basketballs are bouncing by themselves!\"", "elif door == \"right\": imprime \"You find the gym. The basketballs are bouncing by themselves!\""], ["else: print \"You stand still. Nothing happens...\"", "else: imprime \"You stand still. Nothing happens...\""]]},
   {"code": "keys = int(input(\"How many keys are in your pocket? \"))", "en": "Second choice! This time the answer is a number. Ask \"How many keys are in your pocket? \", keep it in keys, and wrap it in int( ) so Python knows it's a number.", "es": "¡Segunda decisión! Esta vez la respuesta es un número. Pregunta \"How many keys are in your pocket? \", guárdalo en keys y ponlo dentro de int( ) para que Python sepa que es número.", "pieces": ["keys", "=", "int( )", "input( )", "\"How many keys are in your pocket? \""], "tip": "Put input( ) inside int( ). int turns the answer into a whole number. It ends with )).", "tipEs": "Pon input( ) dentro de int( ). int convierte la respuesta en número entero. Termina con ))."},
-  {"code": "if keys > 3:", "en": "Do they have more than 3 keys? Use > to check.", "es": "¿Tienen más de 3 llaves? Usa > para revisar.", "pieces": ["if", "keys", ">", "3", ":"], "tip": "> means \"greater than\". Numbers have no quotes.", "tipEs": "> significa \"mayor que\". Los números no llevan comillas."},
-  {"code": "print(\"You unlock the front door and escape. You win!\")", "indent": 1, "en": "More than 3 keys? They escape! Print \"You unlock the front door and escape. You win!\"", "es": "¿Más de 3 llaves? ¡Se escapan! Imprime \"You unlock the front door and escape. You win!\"", "pieces": ["print( )", "\"You unlock the front door and escape. You win!\""]},
-  {"code": "elif keys == 3:", "en": "What if they have exactly 3? Check with elif and ==.", "es": "¿Y si tienen exactamente 3? Revisa con elif y ==.", "pieces": ["elif", "keys", "==", "3", ":"]},
-  {"code": "print(\"You climb out a window. That was close!\")", "indent": 1, "en": "Exactly 3 keys? Print \"You climb out a window. That was close!\"", "es": "¿Exactamente 3 llaves? Imprime \"You climb out a window. That was close!\"", "pieces": ["print( )", "\"You climb out a window. That was close!\""]},
-  {"code": "else:", "en": "Any other number means fewer than 3 keys. Use else.", "es": "Cualquier otro número es menos de 3 llaves. Usa else.", "pieces": ["else", ":"]},
-  {"code": "print(\"Not enough keys. You are stuck until morning!\")", "indent": 1, "en": "Not enough keys. Print \"Not enough keys. You are stuck until morning!\"", "es": "No hay suficientes llaves. Imprime \"Not enough keys. You are stuck until morning!\"", "pieces": ["print( )", "\"Not enough keys. You are stuck until morning!\""]},
+  {"code": "if keys > 3:\n    print(\"You unlock the front door and escape. You win!\")\nelif keys == 3:\n    print(\"You climb out a window. That was close!\")\nelse:\n    print(\"Not enough keys. You are stuck until morning!\")", "block": true, "en": "Do they escape? Check the number of keys:", "es": "¿Se escapan? Revisa el número de llaves:", "pieces": ["if", "elif", "else", ">", "==", ":"], "tip": "Numbers have no quotes: keys > 3, keys == 3. Same shape as before: if, elif, else, each print 4 spaces in.", "tipEs": "Los números no llevan comillas: keys > 3, keys == 3. La misma forma: if, elif, else, cada print 4 espacios adentro.", "list": [["if keys > 3: print \"You unlock the front door and escape. You win!\"", "si keys > 3: imprime \"You unlock the front door and escape. You win!\""], ["elif keys == 3: print \"You climb out a window. That was close!\"", "elif keys == 3: imprime \"You climb out a window. That was close!\""], ["else: print \"Not enough keys. You are stuck until morning!\"", "else: imprime \"Not enough keys. You are stuck until morning!\""]]},
   {"code": "answer = input(\"A ghost asks: do you want to stay? \")", "en": "One more choice! A ghost appears. Ask \"A ghost asks: do you want to stay? \" and keep the answer in answer.", "es": "¡Una decisión más! Aparece un fantasma. Pregunta \"A ghost asks: do you want to stay? \" y guarda la respuesta en answer.", "pieces": ["answer", "=", "input", "\"A ghost asks: do you want to stay? \""]},
-  {"code": "if answer != \"yes\":", "en": "This time we check the opposite. Did they NOT say \"yes\"? We write that with if and !=.", "es": "Esta vez revisamos lo contrario. ¿NO dijeron \"yes\"? Eso se escribe con if y !=.", "pieces": ["if", "answer", "!=", "\"yes\"", ":"], "tip": "!= means \"is NOT equal to\". answer != \"yes\" is True for no, maybe, or anything that is not yes.", "tipEs": "!= significa \"NO es igual a\". answer != \"yes\" es True para no, maybe o cualquier cosa que no sea yes."},
-  {"code": "print(\"You run home. Good choice!\")", "indent": 1, "en": "Anything but yes? Print \"You run home. Good choice!\"", "es": "¿Cualquier cosa menos yes? Imprime \"You run home. Good choice!\"", "pieces": ["print", "\"You run home. Good choice!\""]},
-  {"code": "else:", "en": "The only answer left is yes. Use else.", "es": "La única respuesta que queda es yes. Usa else.", "pieces": ["else", ":"]},
-  {"code": "print(\"You stay forever. Spooky!\")", "indent": 1, "en": "They said yes! Print \"You stay forever. Spooky!\"", "es": "¡Dijeron yes! Imprime \"You stay forever. Spooky!\"", "pieces": ["print", "\"You stay forever. Spooky!\""]},
+  {"code": "if answer != \"yes\":\n    print(\"You run home. Good choice!\")\nelse:\n    print(\"You stay forever. Spooky!\")", "block": true, "en": "This time, check the opposite with !=:", "es": "Esta vez revisa lo contrario con !=:", "pieces": ["if", "else", "!=", "\"yes\"", ":"], "tip": "!= means \"is NOT equal to\". Only two choices here, so just if and else.", "tipEs": "!= significa \"NO es igual a\". Aquí solo hay dos opciones, así que solo if y else.", "list": [["if answer != \"yes\": print \"You run home. Good choice!\"", "si answer != \"yes\": imprime \"You run home. Good choice!\""], ["else: print \"You stay forever. Spooky!\"", "else: imprime \"You stay forever. Spooky!\""]]},
   {"code": "print(\"The End.\")", "en": "Last line! Print \"The End.\" It starts at the left edge, because it happens no matter what.", "es": "¡Última línea! Imprime \"The End.\" Empieza en el borde izquierdo porque pasa sin importar qué.", "pieces": ["print( )", "\"The End.\""], "tip": "This line is not inside an else, so it starts at the left edge.", "tipEs": "Esta línea no está dentro del else, así que empieza en el borde izquierdo."}
 ];
 const FULL = STEPS.map(s => '    '.repeat(s.indent || 0) + s.code).join('\n') + '\n';
@@ -234,7 +223,20 @@ function norm(line){
   return out.replace(/'/g, '"');
 }
 const same = (a, b) => norm(a) === norm(b);
-const fits = (line, st) => st.any ? st.any.test(norm(line)) : same(line, st.code);
+const lines = t => String(t).split('\n').filter(x => x.trim());
+const ind = x => /^\s/.test(x);
+const fitsBlock = (text, st) => { const a = lines(text), b = lines(st.code); return a.length === b.length && a.every((x, i) => same(x, b[i]) && ind(x) === ind(b[i])); };
+const fits = (line, st) => st.block ? fitsBlock(line, st) : st.any ? st.any.test(norm(line)) : same(line, st.code);
+/* a block's hint: the first line that is wrong */
+function blockHint(text, st){
+  const a = lines(text), b = lines(st.code);
+  for(let i = 0; i < b.length; i++){
+    if(!a[i]) return ['Keep going: the next line is missing (' + (b.length - a.length) + ' more).', 'Sigue: falta la siguiente línea (faltan ' + (b.length - a.length) + ').'];
+    if(!same(a[i], b[i])){ const [en, es] = hintFor(a[i], b[i]); return ['Line ' + (i + 1) + ': ' + en, 'Línea ' + (i + 1) + ': ' + es]; }
+    if(ind(a[i]) !== ind(b[i])) return ind(b[i]) ? ['Line ' + (i + 1) + ' goes inside: put 4 spaces in front.', 'La línea ' + (i + 1) + ' va adentro: pon 4 espacios al inicio.'] : ['Line ' + (i + 1) + ' starts at the left edge: no spaces in front.', 'La línea ' + (i + 1) + ' empieza en el borde: sin espacios al inicio.'];
+  }
+  return ['There are extra lines at the end.', 'Sobran líneas al final.'];
+}
 /* what to fix: the first place the line goes wrong */
 function hintFor(typed, want){
   const a = norm(typed), b = norm(want);
@@ -269,7 +271,15 @@ function stepText(s){
     const c = h('code', { class:'pc hl' }); c.innerHTML = /^[+=<>:]+$|^==$/.test(x) ? '<span class="o">' + esc(x) + '</span>' : highlight(x); return c; })) : null;
   const tipBox = s.tip ? h('div', { class:'tip', hidden:true }, s.tip, h('div', { class:'es' }, s.tipEs)) : null;
   const tipBtn = s.tip ? h('button', { class:'btn light small', type:'button', onclick:() => { tipBox.hidden = !tipBox.hidden; } }, '💡 Hint · Pista') : null;
-  return [g(say), sub, window.SUP ? SUP.sayBtns(s.en, s.es) : null, pieces, s.indent ? h('div', { class:'inside' }, '↳ inside · adentro (4 spaces added · 4 espacios puestos)') : null, tipBtn, tipBox];
+  // a decision block: one short line per choice, code words marked, the print goes inside
+  const markIn = t => { const words2 = [...new Set([...(s.pieces || []), ...(t.match(/"[^"]*"/g) || [])])].sort((x, y) => y.length - x.length);
+    const el = h('span', {}); const re = new RegExp('(' + words2.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g'); let at = 0, m;
+    while((m = re.exec(t))){ if(/^\w/.test(m[0]) && /\w/.test(t[m.index - 1] || '')) continue; el.append(t.slice(at, m.index), h('mark', { class:'kw' + (m[0][0] === '"' ? ' str' : '') }, m[0])); at = m.index + m[0].length; }
+    el.append(t.slice(at)); return el; };
+  const list = s.list ? h('ol', { class:'choices' }, ...s.list.map(([en, es]) => { const [a, b] = esFirst ? [es, en] : [en, es];
+    const [head, body] = a.split(/: (?=print|imprime)/); const li = h('li', {}, markIn(head + ':'), h('div', { class:'in4' }, '↳ ', markIn(body)), h('div', { class:'es' }, b)); return li; })) : null;
+  const sayAll = s.list ? [s.en + ' ' + s.list.map(x => x[0]).join('. '), s.es + ' ' + s.list.map(x => x[1]).join('. ')] : [s.en, s.es];
+  return [g(say), sub, list, window.SUP ? SUP.sayBtns(sayAll[0], sayAll[1]) : null, pieces, s.indent ? h('div', { class:'inside' }, '↳ inside · adentro (4 spaces added · 4 espacios puestos)') : null, tipBtn, tipBox];
 }
 async function student(me, opt){
   opt = opt || {}; const S = opt.steps || STEPS, K = opt.key || KEY, demo = !!opt.demo;
@@ -282,7 +292,14 @@ async function student(me, opt){
   // lines already done: the saved lines that match the steps, in order
   // done[i] = the student's line i, or null if not done yet (lines can be done in any order)
   const done = S.map(() => null);
-  for(const line of String(data.code[K] || '').split('\n')){ if(!line.trim()) continue; const i = S.findIndex((st, j) => !done[j] && fits(line, st)); if(i >= 0) done[i] = line.trim(); }
+  { const L = String(data.code[K] || '').split('\n').filter(x => x.trim());
+    for(let p = 0; p < L.length; ){
+      let hit = -1, n = 1;
+      for(let j = 0; j < S.length && hit < 0; j++){ if(done[j]) continue;
+        n = S[j].block ? lines(S[j].code).length : 1; const chunk = L.slice(p, p + n).join('\n');
+        if(S[j].block ? fitsBlock(chunk, S[j]) : fits(L[p], S[j])) hit = j; }
+      if(hit >= 0){ done[hit] = S[hit].block ? L.slice(p, p + n).join('\n') : L[p].trim(); p += n; } else p++;
+    } }
   const count = () => done.filter(Boolean).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
   let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
 
@@ -292,7 +309,7 @@ async function student(me, opt){
       data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
     catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
   }
-  const program = () => done.map((x, i) => x ? '    '.repeat(S[i].indent || 0) + x : null).filter(x => x != null).join('\n') + (count() ? '\n' : '');
+  const program = () => done.map((x, i) => x ? (S[i].block ? x : '    '.repeat(S[i].indent || 0) + x) : null).filter(x => x != null).join('\n') + (count() ? '\n' : '');
 
   function draw(){
     main.innerHTML = '';
@@ -314,7 +331,7 @@ async function student(me, opt){
     const box = h('div', {});
     const so = h('pre', { class:'show hl' }); so.innerHTML = count() ? highlight(program()) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
     const progCard = h('section', { class:'card how' },
-      h('h2', {}, '📄 ' + (opt.file || 'adventure.py') + ' ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' lines · líneas')), so,
+      h('h2', {}, '📄 ' + (opt.file || 'adventure.py') + ' ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' steps · pasos')), so,
       finished ? h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, program()) }, '⚙️ Compile · Compilar'), saved) : h('div', { class:'row' }, saved), box);
 
     if(finished){
@@ -333,31 +350,46 @@ async function student(me, opt){
     }
 
     const s = S[shown], isDone = !!done[shown];
-    const ta = h('textarea', { class:'one', rows:'1', spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:(s.indent ? '    (inside: 4 spaces added for you) ' : '') + 'Type line ' + (shown + 1) + ' here · Escribe la línea ' + (shown + 1) + ' aquí' });
+    const nL = s.block ? lines(s.code).length : 1;
+    const ta = h('textarea', { class:'one', rows:String(s.block ? nL + 1 : 1), spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:s.block ? 'Type all ' + nL + ' lines here. Enter = new line · Escribe las ' + nL + ' líneas aquí. Enter = línea nueva' : (s.indent ? '    (inside: 4 spaces added for you) ' : '') + 'Type line ' + (shown + 1) + ' here · Escribe la línea ' + (shown + 1) + ' aquí' });
     ta.value = isDone ? done[shown] : '';
     ta.readOnly = isDone || turnedIn();
     const msg = h('div', {});
     const goOn = () => { const after = done.findIndex((x, j) => !x && j > shown); shown = after >= 0 ? after : firstOpen(); draw(); };
-    const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next line · Siguiente ▶');
+    const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next step · Siguiente ▶');
     const skip = h('button', { class:'btn light', type:'button', hidden:isDone || shown >= S.length - 1 && count() >= S.length - 1, onclick:() => { shown = Math.min(S.length - 1, shown + 1); draw(); } }, '⏭ Skip for now · Saltar por ahora');
     async function check(){
       if(isDone) return;
       if(fits(ta.value, s)){
-        done[shown] = ta.value.trim();
+        done[shown] = s.block ? lines(ta.value).join('\n') : ta.value.trim();
         msg.className = 'card done'; msg.textContent = '✅ Yes! Line ' + (shown + 1) + ' works. · ¡Sí! La línea ' + (shown + 1) + ' funciona.';
         ta.readOnly = true; next.hidden = false; skip.hidden = true; checkBtn.hidden = true; next.focus();
         await put({ code:{ [K]:program() } });
       } else {
-        const [en, es] = hintFor(ta.value, s.code);
+        const [en, es] = s.block ? blockHint(ta.value, s) : hintFor(ta.value, s.code);
         msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
       }
     }
     const checkBtn = h('button', { class:'btn run', type:'button', hidden:isDone, onclick:check }, '✔ Check · Revisar');
-    ta.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); check(); } });
+    ta.addEventListener('keydown', e => {
+      if(e.key !== 'Enter') return;
+      e.preventDefault();
+      if(!s.block || e.ctrlKey || e.metaKey) return check();
+      // a block: Enter = new line, 4 spaces in after a colon, same spaces otherwise
+      const before = ta.value.slice(0, ta.selectionStart), line = before.split('\n').pop();
+      const pad = (line.match(/^ */)[0]) + (/:\s*$/.test(line) ? '    ' : '');
+      ta.setRangeText('\n' + pad, ta.selectionStart, ta.selectionEnd, 'end'); ta.rows = Math.max(nL + 1, ta.value.split('\n').length + 1);
+      ta.dispatchEvent(new Event('input'));
+    });
+    if(s.block) ta.addEventListener('keydown', e => {   // Backspace at the indent removes all 4 spaces
+      if(e.key !== 'Backspace' || ta.selectionStart !== ta.selectionEnd) return;
+      const line = ta.value.slice(0, ta.selectionStart).split('\n').pop();
+      if(/^ {4,}$/.test(line)){ e.preventDefault(); ta.setRangeText('', ta.selectionStart - 4, ta.selectionStart, 'end'); ta.dispatchEvent(new Event('input')); }
+    });
     ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
 
     main.append(h('section', { class:'card mine' },
-      h('h2', {}, h('span', { class:'num' }, String(shown + 1)), 'Line ' + (shown + 1) + ' of ' + S.length, ' ', h('span', { class:'es' }, '· Línea ' + (shown + 1) + ' de ' + S.length)),
+      h('h2', {}, h('span', { class:'num' }, String(shown + 1)), (s.block ? '🔀 Decision block · Step ' : 'Step ') + (shown + 1) + ' of ' + S.length, ' ', h('span', { class:'es' }, '· Paso ' + (shown + 1) + ' de ' + S.length)),
       ...stepText(s),
       editor(ta),
       h('div', { class:'row' }, checkBtn, next, skip),
