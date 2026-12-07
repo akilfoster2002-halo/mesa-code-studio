@@ -84,7 +84,7 @@
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).quiz ? { state:'started', pct:50, text:'📝' } : { state:'none', pct:0, text:'' }; } },
       // Python Quiz 2: if/elif/else, comparisons, casting with int()/float(), functions. Only the Test Student for now.
-      { id:'pyquiz2', kind:'assignment', only:['student'], at:'2026-12-07T14:00:00Z', icon:'📝', title:{ en:'Python Quiz 2', es:'Examen de Python 2' },
+      { id:'pyquiz2', kind:'assignment', only:['student', 'student2'], at:'2026-12-07T14:00:00Z', icon:'📝', title:{ en:'Python Quiz 2', es:'Examen de Python 2' },
         href:'/quiz2',
         line:{ en:'Decisions, comparisons, casting and functions: 10 multiple choice and 10 where you write the code.',
           es:'Decisiones, comparaciones, conversiones y funciones: 10 de opción múltiple y 10 donde escribes el código.' },
