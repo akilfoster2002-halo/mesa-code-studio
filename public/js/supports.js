@@ -58,7 +58,7 @@ body.sup-fmt main{font-size:20px}body.sup-fmt .card h2{font-size:24px}body.sup-f
     speechSynthesis.cancel();
     const es = lang === 'es';
     /* say code the way a person would: no "quote" sounds, == as "double equals" */
-    const clean = String(text).replace(/==/g, es ? ' doble igual ' : ' double equals ').replace(/["“”]/g, '')
+    const clean = String(text).replace(/!=/g, es ? ' no es igual a ' : ' is not equal to ').replace(/==/g, es ? ' doble igual ' : ' double equals ').replace(/["“”]/g, '')
       .replace(/\(\)/g, '').replace(/:/g, es ? ' dos puntos ' : ' colon ').replace(/\s+/g, ' ');
     const u = new SpeechSynthesisUtterance(clean); u.lang = es ? 'es-US' : 'en-US'; u.rate = .95;
     const v = pickVoice(es); if(v) u.voice = v;

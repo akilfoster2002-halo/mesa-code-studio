@@ -58,6 +58,7 @@
   ];
   C.DECIDE = [
     ['if … is equal to …', 'if door == "left":', 'two equal signs == compare; end with a colon :', 'dos signos == comparan; termina con :'],
+    ['is NOT equal to', 'if answer != "yes":', '!= means not equal; True when they are different', '!= significa no es igual; True cuando son diferentes'],
     ['is greater than / less than', 'keys > 3      keys < 3', '> bigger · < smaller', '> mayor · < menor'],
     ['another choice (elif)', 'elif door == "right":', 'checked only if the if before was not true', 'solo se revisa si el if de antes no fue verdad'],
     ['anything else', 'else:', 'no comparison, just a colon', 'sin comparación, solo dos puntos'],

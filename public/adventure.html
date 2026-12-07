@@ -73,6 +73,11 @@
   .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
   .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
   .card.done, .card.login{ margin:10px 0 0; }
+  .cmp{ width:100%; border-collapse:collapse; font-size:19px; }
+  .cmp td{ padding:6px 12px; border-top:1px solid #eef1f7; }
+  .cmp .op{ color:#c0392b; font:700 20px "Ubuntu Mono",ui-monospace,Menlo,monospace; text-align:center; }
+  .cmp .ex{ font-family:"Ubuntu Mono",ui-monospace,Menlo,monospace; }
+  .cmp .res{ color:#7b3fc4; font-weight:600; }
   [hidden]{ display:none !important; }
 </style>
 </head>
@@ -210,6 +215,11 @@ const STEPS = [
   {"code": "print(\"You climb out a window. That was close!\")", "indent": 1, "en": "Exactly 3 keys? Print \"You climb out a window. That was close!\"", "es": "¿Exactamente 3 llaves? Imprime \"You climb out a window. That was close!\"", "pieces": ["print( )", "\"You climb out a window. That was close!\""]},
   {"code": "else:", "en": "Any other number means fewer than 3 keys. Use else.", "es": "Cualquier otro número es menos de 3 llaves. Usa else.", "pieces": ["else", ":"]},
   {"code": "print(\"Not enough keys. You are stuck until morning!\")", "indent": 1, "en": "Not enough keys. Print \"Not enough keys. You are stuck until morning!\"", "es": "No hay suficientes llaves. Imprime \"Not enough keys. You are stuck until morning!\"", "pieces": ["print( )", "\"Not enough keys. You are stuck until morning!\""]},
+  {"code": "answer = input(\"A ghost asks: do you want to stay? \")", "en": "One more choice! A ghost appears. Ask \"A ghost asks: do you want to stay? \" and keep the answer in answer.", "es": "¡Una decisión más! Aparece un fantasma. Pregunta \"A ghost asks: do you want to stay? \" y guarda la respuesta en answer.", "pieces": ["answer", "=", "input", "\"A ghost asks: do you want to stay? \""]},
+  {"code": "if answer != \"yes\":", "en": "This time we check the opposite. Did they NOT say \"yes\"? We write that with if and !=.", "es": "Esta vez revisamos lo contrario. ¿NO dijeron \"yes\"? Eso se escribe con if y !=.", "pieces": ["if", "answer", "!=", "\"yes\"", ":"], "tip": "!= means \"is NOT equal to\". answer != \"yes\" is True for no, maybe, or anything that is not yes.", "tipEs": "!= significa \"NO es igual a\". answer != \"yes\" es True para no, maybe o cualquier cosa que no sea yes."},
+  {"code": "print(\"You run home. Good choice!\")", "indent": 1, "en": "Anything but yes? Print \"You run home. Good choice!\"", "es": "¿Cualquier cosa menos yes? Imprime \"You run home. Good choice!\"", "pieces": ["print", "\"You run home. Good choice!\""]},
+  {"code": "else:", "en": "The only answer left is yes. Use else.", "es": "La única respuesta que queda es yes. Usa else.", "pieces": ["else", ":"]},
+  {"code": "print(\"You stay forever. Spooky!\")", "indent": 1, "en": "They said yes! Print \"You stay forever. Spooky!\"", "es": "¡Dijeron yes! Imprime \"You stay forever. Spooky!\"", "pieces": ["print", "\"You stay forever. Spooky!\""]},
   {"code": "print(\"The End.\")", "en": "Last line! Print \"The End.\" It starts at the left edge, because it happens no matter what.", "es": "¡Última línea! Imprime \"The End.\" Empieza en el borde izquierdo porque pasa sin importar qué.", "pieces": ["print( )", "\"The End.\""], "tip": "This line is not inside an else, so it starts at the left edge.", "tipEs": "Esta línea no está dentro del else, así que empieza en el borde izquierdo."}
 ];
 const FULL = STEPS.map(s => '    '.repeat(s.indent || 0) + s.code).join('\n') + '\n';
@@ -292,6 +302,13 @@ async function student(me, opt){
       class:'dot' + (done[i] ? ' fill' : '') + (i === shown ? ' now' : ''),
       title:'Line ' + (i + 1), onclick:() => { shown = i; draw(); } }, String(i + 1))),
       h('button', { type:'button', class:'dot' + (finished ? ' now' : ''), disabled:count() < S.length, title:'Run it', onclick:() => { shown = S.length; draw(); } }, '🎉')));
+
+    // comparison table: the symbols this lab uses
+    main.append(h('section', { class:'card' }, h('h2', {}, '⚖️ Comparisons · Comparaciones'),
+      h('table', { class:'cmp' }, ...[['==', 'is equal to', 'es igual a', 'a == 7', 'True'], ['!=', 'is NOT equal to', 'NO es igual a', 'sign != "+"', 'False'],
+        ['>', 'is greater than', 'es mayor que', 'keys > 3', 'True'], ['<', 'is less than', 'es menor que', 'keys < 3', 'False']].map(([o, en, es, ex, r]) =>
+        h('tr', {}, h('td', { class:'op' }, o), h('td', {}, en, h('div', { class:'es' }, es)), h('td', { class:'ex' }, ex), h('td', { class:'res' }, r)))),
+      h('div', { class:'es' }, 'Examples when a is 7, sign is "+", and keys is 5 · Ejemplos cuando a es 7, sign es "+" y keys es 5')));
 
     // the program so far
     const box = h('div', {});
