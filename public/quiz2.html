@@ -99,8 +99,8 @@ const MC = [
     opts:[['a','True'], ['b','False'], ['c','left'], ['d','Error']], key:'a' },
   { id:'q4', en:'input() always gives back text. Which line turns the answer into a number with a decimal?', es:'input() siempre da texto. ¿Qué línea convierte la respuesta en un número con decimal?',
     opts:[['a','price = input("Price? ")'], ['b','price = str(input("Price? "))'], ['c','price = float(input("Price? "))'], ['d','price = "float"']], key:'c' },
-  { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'keys = 3\nif keys > 3:\n    print("win")\nelif keys == 3:\n    print("close")\nelse:\n    print("stuck")',
-    opts:[['a','win'], ['b','close'], ['c','stuck'], ['d','win close']], key:'b' },
+  { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'keys = 3\nif keys > 3:\n    print("win")\nelse:\n    print("stuck")',
+    opts:[['a','win'], ['b','stuck'], ['c','win stuck'], ['d','3']], key:'b' },
   { id:'q6', en:'What is missing at the end of this line?', es:'¿Qué falta al final de esta línea?', code:'if door == "left"',
     opts:[['a','A colon :  · Dos puntos :'], ['b','A period . · Un punto .'], ['c','A ) · Un )'], ['d','Nothing · Nada']], key:'a' },
   { id:'q7', en:'What does this print?', es:'¿Qué imprime esto?', code:'x = "5"\nprint(x + x)',
@@ -116,7 +116,7 @@ const CODE = [
   { id:'q11', en:'Make a variable score that is 85. If score is greater than 70, print "Pass". Otherwise, print "Try again".', es:'Haz una variable score que sea 85. Si score es mayor que 70, imprime "Pass". Si no, imprime "Try again".' },
   { id:'q12', en:'Make a variable color that is "red". If color is equal to "red", print "Stop".', es:'Haz una variable color que sea "red". Si color es igual a "red", imprime "Stop".' },
   { id:'q13', en:'Make a variable answer that is "no". If answer is NOT equal to "yes", print "Bye".', es:'Haz una variable answer que sea "no". Si answer NO es igual a "yes", imprime "Bye".' },
-  { id:'q14', en:'Make a variable temp that is 50. If temp is greater than 80, print "Hot". elif temp is less than 60, print "Cold". else print "Nice".', es:'Haz una variable temp que sea 50. Si temp es mayor que 80, imprime "Hot". elif temp es menor que 60, imprime "Cold". else imprime "Nice".' },
+  { id:'q14', en:'Make a variable temp that is 50. If temp is greater than 80, print "Hot". else print "Cold".', es:'Haz una variable temp que sea 50. Si temp es mayor que 80, imprime "Hot". else imprime "Cold".' },
   { id:'q15', en:'Ask "How old are you? " with input(), cast the answer with int(), and keep it in age. Then print age + 1.', es:'Pregunta "How old are you? " con input(), convierte la respuesta con int() y guárdala en age. Luego imprime age + 1.' }
 ];
 const KEY = 'quiz2', ALL = MC.length + CODE.length;
