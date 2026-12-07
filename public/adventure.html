@@ -71,6 +71,7 @@
 <header><a href="/">◀ Classroom</a><h1>🗺️ Choose Your Own Adventure · Elige tu propia aventura</h1><span id="who"></span></header>
 <main id="main"></main>
 <script src="/js/supports.js"></script>
+<script src="/js/cheatsheet.js"></script>
 <script>
 const KEY = 'adventure';
 
@@ -392,7 +393,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'adventure'); student(me); }
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'adventure'); CHEAT.show([...CHEAT.BASIC.filter(r => !/float|str\(/.test(r[1])), ['a whole number (int)', 'int(input("…"))', 'turns the answer into an integer you can compare', 'convierte la respuesta en entero para comparar'], ...CHEAT.DECIDE]);  student(me); }
 })();
 </script>
 </body>

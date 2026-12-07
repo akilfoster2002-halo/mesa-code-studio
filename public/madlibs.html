@@ -76,6 +76,7 @@
 <header><a href="/">◀ Classroom</a><h1>🎭 Mad Libs Lab · Laboratorio de Mad Libs</h1><span id="who"></span></header>
 <main id="main"></main>
 <script src="/js/supports.js"></script>
+<script src="/js/cheatsheet.js"></script>
 <script>
 const KEY = 'madlib';
 
@@ -436,7 +437,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'madlibs'); student(me); }
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'madlibs'); CHEAT.show(CHEAT.BASIC);  student(me); }
 })();
 </script>
 </body>
