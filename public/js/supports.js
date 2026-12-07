@@ -61,7 +61,7 @@ body.sup-fmt main{font-size:20px}body.sup-fmt .card h2{font-size:24px}body.sup-f
   }
   S.say = speak;
   S.sayBtns = (en, es) => {
-    if(!S.on || !S.s.read) return null;
+    if(!S.on) return null;   /* every student can listen; read:2 adds "again" */
     const mk = (t, lang, label) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sup-say'; b.textContent = '🔊 ' + label;
       let n = 0; b.onclick = e => { e.stopPropagation(); speak(t, lang); n++; if(S.s.read >= 2 && n === 1) b.textContent = '🔁 ' + label; }; return b; };
     const w = document.createElement('span');
