@@ -104,6 +104,13 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).mymadlib;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).mymadlib ? { state:'started', pct:50, text:'✍️' } : { state:'none', pct:0, text:'' }; } },
+      // Choose Your Own Adventure: if / elif / else with == and > (strings and integers), one line per screen
+      { id:'pyadventure', kind:'assignment', at:'2026-12-07T14:00:00Z', icon:'🗺️', title:{ en:'Choose Your Own Adventure', es:'Elige tu propia aventura' },
+        href:'/adventure',
+        line:{ en:'Code a story where the player\'s answers choose what happens: if, elif, else.', es:'Programa un cuento donde las respuestas del jugador deciden qué pasa: if, elif, else.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).adventure;
+          if(at) return { state:'done', pct:100, text:'✓' };
+          return (x.code || {}).adventure ? { state:'started', pct:50, text:'🗺️' } : { state:'none', pct:0, text:'' }; } },
       // Code Typing Practice: copy Python line by line (about 30 minutes, no problem solving). Only for the students listed in "only".
       { id:'pytype', kind:'material', only:['nickolasr'], icon:'⌨️', title:{ en:'Code Typing Practice', es:'Práctica de escribir código' },
         href:'/typing',

@@ -181,6 +181,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/quiz' || pathname === '/quiz/') pathname = '/quiz.html';           // Python Quiz (submitted, no score shown)
   if(pathname === '/madlibs' || pathname === '/madlibs/') pathname = '/madlibs.html';    // Input Lab: Mad Libs with input()
   if(pathname === '/mymadlib' || pathname === '/mymadlib/') pathname = '/mymadlib.html';   // My Own Mad Lib: blank editor, low scaffolding
+  if(pathname === '/adventure' || pathname === '/adventure/') pathname = '/adventure.html';   // Choose Your Own Adventure: if / elif / else
   if(pathname === '/supports' || pathname === '/supports/') pathname = '/supports.html';   // teacher: accommodations + live board
   if(pathname === '/typing' || pathname === '/typing/') pathname = '/typing.html';      // Code Typing Practice (only some students)
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';

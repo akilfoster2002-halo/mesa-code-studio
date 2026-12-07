@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     CHOOSE YOUR OWN ADVENTURE LAB. Students learn if / elif / else and comparisons
+     (== for words, > and == for numbers) by coding a short adventure story, one line
+     per screen, then Compile and play it. Lines inside an if are indented 4 spaces
+     for them (the step has indent:1). Saved as py.code.adventure / py.in.adventure.
+     ===================================================================== -->
+<title>Choose Your Own Adventure Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; --pink:#e0457b; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:900px; margin:0 auto; padding:16px; }
+  .es{ color:var(--muted); font-size:15px; }
+  .card{ background:#fff; border-radius:12px; padding:14px 18px; margin:0 0 14px; border-left:6px solid var(--yellow); }
+  .card h2{ margin:0 0 6px; font-size:20px; }
+  .card.play{ border-left-color:var(--pink); } .card.how{ border-left-color:var(--blue); } .card.mine{ border-left-color:var(--green); } .card.bonus{ border-left-color:#f0a020; }
+  pre, code, textarea{ font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; }
+  code.k{ background:#eef4fb; padding:1px 6px; border-radius:5px; }
+  /* the editor: a see-through textarea on top of a colored copy of the code */
+  .ed{ position:relative; margin-top:8px; border-radius:8px; background:var(--panel); }
+  .ed textarea, .ed pre.hl{ margin:0; border:0; padding:10px 12px; font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace;
+    tab-size:4; white-space:pre; overflow-wrap:normal; letter-spacing:0; }
+  .ed textarea{ position:relative; z-index:1; display:block; width:100%; min-height:260px; resize:vertical; border-radius:8px;
+    background:transparent; color:transparent; caret-color:#fff; overflow:auto; }
+  .ed textarea::selection{ background:rgba(120,160,255,.35); color:transparent; }
+  .ed pre.hl{ position:absolute; inset:0; overflow:hidden; color:var(--code); pointer-events:none; }
+  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; font-style:italic; }
+  .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
+  .legend{ display:flex; flex-wrap:wrap; gap:12px; font:600 14px system-ui; margin-top:6px; color:var(--muted); }
+  .legend b{ font:600 15px "Ubuntu Mono", ui-monospace, Menlo, monospace; padding:1px 6px; border-radius:5px; background:var(--panel); }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); } .btn.go{ background:var(--blue); } .btn.light{ background:#e6ebf5; color:var(--ink); }
+  iframe.out{ width:100%; height:240px; border:2px solid #dde3ef; border-radius:8px; background:#111722; margin-top:8px; }
+  .checks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chk{ border-radius:20px; padding:4px 12px; font-size:15px; font-weight:700; background:#eef1f7; color:var(--muted); }
+  .chk.ok{ background:#e8f7ec; color:#1d7a39; }
+  .done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
+  .login{ border-left-color:#c33; }
+  details summary{ cursor:pointer; font-weight:700; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs .btn{ background:#e6ebf5; color:var(--ink); } .tabs .btn.on{ background:var(--blue); color:#fff; }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; }
+  td.c{ text-align:center; } tr.pick{ cursor:pointer; } tr.pick:hover{ background:#f4f8fd; }
+  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  .muted{ color:var(--muted); }
+  .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .dot{ width:36px; height:36px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
+  .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
+  .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
+  .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
+  .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
+  .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
+  .card.done, .card.login{ margin:10px 0 0; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🗺️ Choose Your Own Adventure · Elige tu propia aventura</h1><span id="who"></span></header>
+<main id="main"></main>
+<script src="/js/supports.js"></script>
+<script>
+const KEY = 'adventure';
+
+/* ---- helpers ---- */
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
+  if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
+  if(!r.ok) throw new Error(r.statusText); return r.json(); }
+
+/* how many input() calls, and is each answer used in a print */
+function checks(src){
+  return {
+    ifs:(src.match(/^\s*if\b/gm) || []).length, elifs:(src.match(/^\s*elif\b/gm) || []).length, elses:(src.match(/^\s*else\s*:/gm) || []).length,
+    inputs:(src.match(/\binput\s*\(/g) || []).length, int:/int\s*\(\s*input\s*\(/.test(src)
+  };
+}
+
+/* ---- the terminal: Python in a sandboxed frame, input() asks in a box ---- */
+const RUNNER = `<style>
+body{margin:0;background:#111722;color:#e8ecf5;font:600 16px/1.5 ui-monospace,Menlo,monospace}
+#t{padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px solid #ffd43b;outline:0;padding:0 4px;min-width:12ch}
+.w{color:#8a97b3;font-family:system-ui}.e{color:#ff8a8a}.a{color:#ffd43b}.again{margin-top:8px;font:700 14px system-ui;background:#2fa84f;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style><div id="t"><span class="w">⏳ Python is starting… · Python está empezando…</span></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
+<script>(async () => {
+  const t = document.getElementById('t');
+  const code = window.name ? decodeURIComponent(window.name) : '';
+  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; return; }
+  const PRE = 'import builtins, sys\\nclass NeedInput(BaseException): pass\\n_i = [0]\\n' +
+    'def _input(prompt=""):\\n    sys.stdout.write(str(prompt)); sys.stdout.flush()\\n' +
+    '    if _i[0] < len(_answers):\\n        a = _answers[_i[0]]; _i[0] += 1\\n        sys.stdout.write("\\\\x00" + a + "\\\\x01\\\\n"); sys.stdout.flush(); return a\\n' +
+    '    raise NeedInput(str(prompt))\\nbuiltins.input = _input\\n';
+  const answers = [];
+  let out = '';
+  py.setStdout({ raw:c => { out += String.fromCharCode(c); } });
+  py.setStderr({ raw:c => { out += String.fromCharCode(c); } });
+  function paint(){
+    t.innerHTML = '';
+    out.split(/(\\x00[^\\x01]*\\x01)/).forEach(part => {
+      if(part.startsWith('\\x00')){ const s = document.createElement('span'); s.className = 'a'; s.textContent = part.slice(1, -1); t.append(s); }
+      else t.append(document.createTextNode(part));
+    });
+  }
+  async function run(){
+    out = '';
+    const g = py.toPy({ _answers:answers });
+    let waiting = false, err = '';
+    try { await py.runPythonAsync(PRE, { globals:g }); await py.runPythonAsync(code, { globals:g }); }
+    catch(e){ const m = String(e.message || e); if(m.includes('NeedInput')) waiting = true; else err = m.trim().split('\\n').pop(); }
+    g.destroy();
+    paint();
+    if(waiting){
+      const box = document.createElement('input'); box.autocomplete = 'off'; box.spellcheck = false; t.append(box); box.focus();
+      box.addEventListener('keydown', e => { if(e.key === 'Enter'){ answers.push(box.value); run(); } });
+    } else {
+      if(err){ const d = document.createElement('div'); d.className = 'e'; d.textContent = '🐞 ' + err; t.append(d); }
+      else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; t.append(d); }
+      const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Play again · Otra vez';
+      b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
+    }
+    t.scrollIntoView({ block:'end' });
+  }
+  run();
+})();</` + `script>`;
+function runInto(box, code){
+  box.innerHTML = '';
+  const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Terminal' });
+  f.name = encodeURIComponent(code);
+  f.srcdoc = RUNNER; box.append(f);
+}
+
+/* color coding: strings green, functions blue, variables yellow, numbers orange, = + pink */
+const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type']);
+const KWS = new Set(['if','elif','else','while','for','in','and','or','not','True','False','None','def','return','import','from','try','except']);
+function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function highlight(src){
+  return src.replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([=+\-*/<>!]+)|([^#"'\w=+\-*/<>!]+)/g,
+    (m, c, str, num, word, op, other) => {
+      if(c) return '<span class="c">' + esc(c) + '</span>';
+      if(str) return '<span class="s">' + esc(str) + '</span>';
+      if(num) return '<span class="n">' + num + '</span>';
+      if(word) return '<span class="' + (FUNCS.has(word) ? 'f' : KWS.has(word) ? 'k' : 'v') + '">' + word + '</span>';
+      if(op) return '<span class="o">' + esc(op) + '</span>';
+      return esc(other);
+    }) + '\n';
+}
+function editor(ta){
+  const pre = h('pre', { class:'hl', 'aria-hidden':'true' });
+  const paint = () => { pre.innerHTML = highlight(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  ta.addEventListener('input', paint); ta.addEventListener('scroll', paint);
+  new ResizeObserver(paint).observe(ta);
+  paint();
+  return h('div', {}, h('div', { class:'ed' }, pre, ta),
+    h('div', { class:'legend' }, h('span', {}, h('b', { class:'hl' }, h('span', { class:'f' }, 'print')), ' function · función'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'s' }, '"text"')), ' string'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'v' }, 'name')), ' variable'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'n' }, '5')), ' number · número'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'o' }, '= +')), ' operator · operador')));
+}
+
+/* ---- the student: one line of code per screen ---- */
+const STEPS = [
+  { code:'print("=== The Haunted School ===")',
+    en:'Print the title: === The Haunted School ===', es:'Imprime el título: === The Haunted School ===',
+    tip:'print( "text" ) shows text on the screen.', tipEs:'print( "texto" ) muestra texto en la pantalla.' },
+  { code:'name = input("What is your name? ")',
+    en:'Make a variable called name. Use input() to ask "What is your name? ".', es:'Crea una variable llamada name. Usa input() para preguntar "What is your name? ".' },
+  { code:'print("Hi " + name + "! You are locked inside the school at night.")',
+    en:'Print "Hi ", then name, then "! You are locked inside the school at night.". Join them with +.', es:'Imprime "Hi ", luego name, luego "! You are locked inside the school at night.". Únelos con +.' },
+  { code:'door = input("Do you open the left door or the right door? ")',
+    en:'Your first choice! Make a variable called door. Use input() to ask "Do you open the left door or the right door? ".', es:'¡Tu primera decisión! Crea una variable llamada door. Usa input() para preguntar "Do you open the left door or the right door? ".' },
+  { code:'if door == "left":',
+    en:'Start a choice: if door is equal to "left". Use == to compare, and end the line with a colon :', es:'Empieza una decisión: if door es igual a "left". Usa == para comparar y termina la línea con dos puntos :',
+    tip:'= puts a value in a box. == asks "are these the same?". An if line always ends with :', tipEs:'= guarda un valor. == pregunta "¿son iguales?". Una línea if siempre termina con :' },
+  { code:'print("You find the cafeteria. The lunch lady is a ghost!")', indent:1,
+    en:'This happens if they picked left. Print "You find the cafeteria. The lunch lady is a ghost!"', es:'Esto pasa si escogieron left. Imprime "You find the cafeteria. The lunch lady is a ghost!"',
+    tip:'Lines inside an if are pushed in 4 spaces. We add the spaces for you.', tipEs:'Las líneas dentro de un if van 4 espacios adentro. Nosotros ponemos los espacios.' },
+  { code:'elif door == "right":',
+    en:'Another choice: elif door is equal to "right". End it with a colon :', es:'Otra opción: elif door es igual a "right". Termina con dos puntos :',
+    tip:'elif means "else if": Python only checks it when the if before was not true.', tipEs:'elif significa "si no, si": Python solo lo revisa cuando el if de antes no fue verdad.' },
+  { code:'print("You find the gym. The basketballs are bouncing by themselves!")', indent:1,
+    en:'This happens if they picked right. Print "You find the gym. The basketballs are bouncing by themselves!"', es:'Esto pasa si escogieron right. Imprime "You find the gym. The basketballs are bouncing by themselves!"' },
+  { code:'else:',
+    en:'Anything else they typed: write else with a colon :', es:'Cualquier otra cosa que escribieron: escribe else con dos puntos :',
+    tip:'else has no comparison. It catches every other answer.', tipEs:'else no tiene comparación. Atrapa todas las otras respuestas.' },
+  { code:'print("You stand still. Nothing happens...")', indent:1,
+    en:'Print "You stand still. Nothing happens..."', es:'Imprime "You stand still. Nothing happens..."' },
+  { code:'keys = int(input("How many keys are in your pocket? "))',
+    en:'Now a number! Make a variable called keys. Use input() to ask "How many keys are in your pocket? ", and put it inside int() so the answer is a whole number.', es:'¡Ahora un número! Crea una variable llamada keys. Usa input() para preguntar "How many keys are in your pocket? " y ponlo dentro de int() para que la respuesta sea un número entero.',
+    tip:'input() always gives text. int( ) turns it into an integer so you can compare it. It ends with two )).', tipEs:'input() siempre da texto. int( ) lo convierte en entero para poder compararlo. Termina con dos )).' },
+  { code:'if keys > 3:',
+    en:'If keys is greater than 3. Use > and end with a colon :', es:'Si keys es mayor que 3. Usa > y termina con dos puntos :',
+    tip:'> greater than · < less than · == equal to. Numbers have no quotes.', tipEs:'> mayor que · < menor que · == igual a. Los números no llevan comillas.' },
+  { code:'print("You unlock the front door and escape. You win!")', indent:1,
+    en:'Print "You unlock the front door and escape. You win!"', es:'Imprime "You unlock the front door and escape. You win!"' },
+  { code:'elif keys == 3:',
+    en:'elif keys is equal to 3. End with a colon :', es:'elif keys es igual a 3. Termina con dos puntos :' },
+  { code:'print("You climb out a window. That was close!")', indent:1,
+    en:'Print "You climb out a window. That was close!"', es:'Imprime "You climb out a window. That was close!"' },
+  { code:'else:',
+    en:'Fewer than 3 keys: write else with a colon :', es:'Menos de 3 llaves: escribe else con dos puntos :' },
+  { code:'print("Not enough keys. You are stuck until morning!")', indent:1,
+    en:'Print "Not enough keys. You are stuck until morning!"', es:'Imprime "Not enough keys. You are stuck until morning!"' },
+  { code:'print("The End.")',
+    en:'Back to the left edge (not inside the else). Print "The End."', es:'De vuelta al borde izquierdo (fuera del else). Imprime "The End."' }
+];
+const FULL = STEPS.map(s => '    '.repeat(s.indent || 0) + s.code).join('\n') + '\n';
+/* same line? spaces outside the quotes don't matter; everything else does */
+function norm(line){
+  let out = '', q = null;
+  for(const ch of line.trim()){
+    if(q){ out += ch; if(ch === q) q = null; }
+    else if(ch === '"' || ch === "'"){ q = ch; out += '"'; }
+    else if(!/\s/.test(ch)) out += ch;
+  }
+  return out.replace(/'/g, '"');
+}
+const same = (a, b) => norm(a) === norm(b);
+const fits = (line, st) => st.any ? st.any.test(norm(line)) : same(line, st.code);
+/* what to fix: the first place the line goes wrong */
+function hintFor(typed, want){
+  const a = norm(typed), b = norm(want);
+  if(!a) return ['Type the line first.', 'Primero escribe la línea.'];
+  const open = s => (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length;
+  if(/:$/.test(want) && !/:\s*$/.test(typed)) return ['This line ends with a colon :', 'Esta línea termina con dos puntos :'];
+  if(/==/.test(want) && !/==/.test(typed) && /=/.test(typed)) return ['To compare, use two equal signs ==', 'Para comparar usa dos signos de igual =='];
+  if((typed.match(/"/g) || []).length % 2) return ['A quote " is missing.', 'Falta una comilla ".'];
+  if(open(typed) > 0) return ['A ) is missing at the end.', 'Falta un ) al final.'];
+  if(open(typed) < 0) return ['There is an extra ).', 'Sobra un ).'];
+  let i = 0; while(i < a.length && a[i] === b[i]) i++;
+  const got = a.slice(i, i + 12), exp = b.slice(i, i + 12);
+  if(/^[A-Z]/.test(got) && got.toLowerCase().startsWith(exp.slice(0, 3).toLowerCase())) return ['Python cares about capital letters. Check: ' + got.split(/\W/)[0], 'Python distingue mayúsculas. Revisa: ' + got.split(/\W/)[0]];
+  return ['Almost! Look right here: …' + (a.slice(Math.max(0, i - 6), i + 8) || a.slice(-10)) + '…', '¡Casi! Mira aquí: …' + (a.slice(Math.max(0, i - 6), i + 8) || a.slice(-10)) + '…'];
+}
+
+async function student(me, opt){
+  opt = opt || {}; const S = opt.steps || STEPS, K = opt.key || KEY, demo = !!opt.demo;
+  let data = { code:{}, in:{} };
+  if(!demo){ try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){} }
+  data.code = data.code || {}; data.in = data.in || {};
+  const main = opt.main || $('main'), saved = h('span', { class:'es' });
+  const turnedIn = () => !!data.in[K];
+
+  // lines already done: the saved lines that match the steps, in order
+  // done[i] = the student's line i, or null if not done yet (lines can be done in any order)
+  const done = S.map(() => null);
+  for(const line of String(data.code[K] || '').split('\n')){ if(!line.trim()) continue; const i = S.findIndex((st, j) => !done[j] && fits(line, st)); if(i >= 0) done[i] = line.trim(); }
+  const count = () => done.filter(Boolean).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
+  let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
+
+  async function put(py){
+    if(demo){ return true; }
+    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
+      data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
+    catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
+  }
+  const program = () => done.map((x, i) => x ? '    '.repeat(S[i].indent || 0) + x : null).filter(x => x != null).join('\n') + (count() ? '\n' : '');
+
+  function draw(){
+    main.innerHTML = '';
+    const finished = shown >= S.length;
+    // progress dots
+    main.append(h('div', { class:'dots' }, ...S.map((_, i) => h('button', { type:'button',
+      class:'dot' + (done[i] ? ' fill' : '') + (i === shown ? ' now' : ''),
+      title:'Line ' + (i + 1), onclick:() => { shown = i; draw(); } }, String(i + 1))),
+      h('button', { type:'button', class:'dot' + (finished ? ' now' : ''), disabled:count() < S.length, title:'Run it', onclick:() => { shown = S.length; draw(); } }, '🎉')));
+
+    // the program so far
+    const box = h('div', {});
+    const so = h('pre', { class:'show hl' }); so.innerHTML = count() ? highlight(program()) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
+    const progCard = h('section', { class:'card how' },
+      h('h2', {}, '📄 ' + (opt.file || 'adventure.py') + ' ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' lines · líneas')), so,
+      finished ? h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, program()) }, '⚙️ Compile · Compilar'), saved) : h('div', { class:'row' }, saved), box);
+
+    if(finished){
+      const turnBtn = h('button', { class:'btn go', type:'button' }, turnedIn() ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar');
+      turnBtn.onclick = async () => {
+        if(turnedIn()){ await put({ in:{ [K]:false } }); draw(); return; }
+        if(!confirm('Turn in your adventure? · ¿Entregar tu aventura?')) return;
+        if(await put({ code:{ [K]:program() } })) await put({ in:{ [K]:true } });
+        draw();
+      };
+      main.append(h('section', { class:'card ' + (turnedIn() ? 'done' : 'mine') },
+        h('h2', {}, !demo && turnedIn() ? '✅ Turned in! · ¡Entregado!' : '🎉 You wrote the whole program! · ¡Escribiste todo el programa!'),
+        h('div', {}, 'All your lines are in one script. Press Compile to run it' + (demo ? '.' : ', then turn it in.')), h('div', { class:'es' }, 'Todas tus líneas están en un programa. Presiona Compilar' + (demo ? '.' : ' y luego entrégalo.')),
+        demo ? null : h('div', { class:'row' }, turnBtn)), progCard);
+      return;
+    }
+
+    const s = S[shown], isDone = !!done[shown];
+    const ta = h('textarea', { class:'one', rows:'1', spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:(s.indent ? '    (inside: 4 spaces added for you) ' : '') + 'Type line ' + (shown + 1) + ' here · Escribe la línea ' + (shown + 1) + ' aquí' });
+    ta.value = isDone ? done[shown] : '';
+    ta.readOnly = isDone || turnedIn();
+    const msg = h('div', {});
+    const goOn = () => { const after = done.findIndex((x, j) => !x && j > shown); shown = after >= 0 ? after : firstOpen(); draw(); };
+    const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next line · Siguiente ▶');
+    const skip = h('button', { class:'btn light', type:'button', hidden:isDone || shown >= S.length - 1 && count() >= S.length - 1, onclick:() => { shown = Math.min(S.length - 1, shown + 1); draw(); } }, '⏭ Skip for now · Saltar por ahora');
+    async function check(){
+      if(isDone) return;
+      if(fits(ta.value, s)){
+        done[shown] = ta.value.trim();
+        msg.className = 'card done'; msg.textContent = '✅ Yes! Line ' + (shown + 1) + ' works. · ¡Sí! La línea ' + (shown + 1) + ' funciona.';
+        ta.readOnly = true; next.hidden = false; skip.hidden = true; checkBtn.hidden = true; next.focus();
+        await put({ code:{ [K]:program() } });
+      } else {
+        const [en, es] = hintFor(ta.value, s.code);
+        msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
+      }
+    }
+    const checkBtn = h('button', { class:'btn run', type:'button', hidden:isDone, onclick:check }, '✔ Check · Revisar');
+    ta.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); check(); } });
+    ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
+
+    main.append(h('section', { class:'card mine' },
+      h('h2', {}, h('span', { class:'num' }, String(shown + 1)), 'Line ' + (shown + 1) + ' of ' + S.length, ' ', h('span', { class:'es' }, '· Línea ' + (shown + 1) + ' de ' + S.length)),
+      window.SUP && SUP.on && SUP.s.es ? [SUP.gloss(h('div', { class:'big' }, s.es)), h('div', { class:'es' }, s.en)] : [window.SUP ? SUP.gloss(h('div', { class:'big' }, s.en)) : h('div', { class:'big' }, s.en), h('div', { class:'es' }, s.es)],
+      window.SUP ? SUP.sayBtns(s.en, s.es) : null,
+      s.show ? h('div', {}, h('div', { class:'es' }, 'Type this line: · Escribe esta línea:'), (() => { const x = h('pre', { class:'show hl', style:'white-space:pre-wrap;word-break:break-word' }); x.innerHTML = highlight(s.code); return x; })()) : null,
+      s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
+      editor(ta),
+      h('div', { class:'row' }, checkBtn, next, skip),
+      msg), progCard);
+    if(!ta.readOnly) ta.focus();
+  }
+  draw();
+}
+
+
+/* ---- the teacher: every student's adventure, by period ---- */
+async function teacher(){
+  const main = $('main');
+  let rows = [];
+  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
+  let period = new URLSearchParams(location.search).get('p') || periods[0];
+  const of = r => { const py = r.py || {}; const src = (py.code || {})[KEY]; return { src, at:(py.in || {})[KEY] || null, c:src ? checks(src) : null }; };
+
+  function list(){
+    main.innerHTML = '';
+    const mine = rows.filter(r => r.period === period).sort((x, y) => x.name.localeCompare(y.name));
+    main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
+    main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · click a student to see and play their adventure')));
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), h('th', { class:'c' }, 'if'), h('th', { class:'c' }, 'elif'), h('th', { class:'c' }, 'else'), h('th', { class:'c' }, 'int()')),
+      ...mine.map(r => { const x = of(r);
+        return h('tr', { class:'pick', onclick:() => one(r) },
+          h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)),
+          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.src ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
+          h('td', { class:'c' }, x.c ? String(x.c.ifs) : '—'), h('td', { class:'c' }, x.c ? String(x.c.elifs) : '—'),
+          h('td', { class:'c' }, x.c ? String(x.c.elses) : '—'), h('td', { class:'c' }, x.c && x.c.int ? '✓' : ''));
+      })));
+  }
+  function one(r){
+    const x = of(r), box = h('div', {});
+    main.innerHTML = '';
+    main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)));
+    main.append(h('section', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username),
+      x.at ? 'Turned in ' + x.at.slice(0, 10) : x.src ? 'Not turned in yet (still working)' : 'Has not started',
+      x.src ? [(() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(x.src); return p; })(), h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, x.src) }, '▶ Run'))] : null, box));
+    window.scrollTo(0, 0);
+  }
+  list();
+}
+
+(async () => {
+  let me = null;
+  try { me = await api('/me'); me = me && (me.user || me); } catch(e){}
+  if(!me || !me.username){
+    $('main').append(h('div', { class:'card login' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
+    return;
+  }
+  $('who').textContent = me.name || me.username;
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'adventure'); student(me); }
+})();
+</script>
+</body>
+</html>
