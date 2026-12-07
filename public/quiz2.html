@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- =====================================================================
-     PYTHON QUIZ — 10 multiple choice + 10 "write the code" questions.
+     PYTHON QUIZ — 10 multiple choice + 5 "write the code" questions.
      No right/wrong is shown to students: they answer, then Submit.
      Saved with the Learn progress (/api/learn, key py, like /pyshop):
      py.code.quiz is the answers as JSON { mc:{q1:'a'}, code:{q6:'…'} },
@@ -61,6 +61,25 @@
   .dot{ width:34px; height:34px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
   .dot.fill{ background:var(--blue); border-color:var(--blue); color:#fff; }
   .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; }
+  /* color coding, the same as the Choose Your Own Adventure lab */
+  .ed{ position:relative; margin-top:8px; border-radius:8px; background:var(--panel); }
+  .ed textarea, .ed pre.hl{ margin:0; border:0; padding:10px 12px; font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; tab-size:4; white-space:pre; overflow-wrap:normal; letter-spacing:0; }
+  .ed textarea{ position:relative; z-index:1; display:block; width:100%; min-height:150px; resize:vertical; border-radius:8px; background:transparent; color:transparent; caret-color:#fff; overflow:auto; }
+  .ed textarea::placeholder{ color:#7f8aa3; }
+  .ed textarea::selection{ background:rgba(120,160,255,.35); color:transparent; }
+  .ed pre.hl{ position:absolute; inset:0; overflow:hidden; color:var(--code); pointer-events:none; }
+  pre.show.hl{ font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre; }
+  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; font-style:italic; }
+  .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
+  mark.kw{ background:#fff1b8; color:#1d2b4f; font-family:"Ubuntu Mono", ui-monospace, Menlo, monospace; font-weight:700; padding:0 5px; border-radius:5px; box-shadow:inset 0 -2px 0 #ffd43b; }
+  .es mark.kw{ background:#fff7d6; }
+  mark.kw.str{ background:#e0f5e4; color:#17692f; box-shadow:inset 0 -2px 0 #2fa84f; white-space:pre-wrap; }
+  .opts code mark, .opts label .hl{ font-weight:600; }
+  .cmp{ width:100%; border-collapse:collapse; font-size:18px; margin-top:6px; }
+  .cmp td{ padding:5px 12px; border-top:1px solid #eef1f7; }
+  .cmp .op{ color:#c0392b; font:700 20px "Ubuntu Mono",ui-monospace,Menlo,monospace; text-align:center; }
+  .cmp .ex{ font-family:"Ubuntu Mono",ui-monospace,Menlo,monospace; }
+  .cmp .res{ color:#7b3fc4; font-weight:600; }
 </style>
 </head>
 <body>
@@ -72,22 +91,22 @@
 const MC = [
   { id:'q1', en:'What does this print?', es:'¿Qué imprime esto?', code:'age = 12\nif age > 10:\n    print("big")\nelse:\n    print("small")',
     opts:[['a','big'], ['b','small'], ['c','big small'], ['d','Nothing · Nada']], key:'a' },
-  { id:'q2', en:'Which one means "is equal to"?', es:'¿Cuál significa "es igual a"?',
-    opts:[['a','='], ['b','=='], ['c','!='], ['d','>']], key:'b' },
-  { id:'q3', en:'What does this print?', es:'¿Qué imprime esto?', code:'sign = "+"\nprint(sign != "+")',
-    opts:[['a','True'], ['b','False'], ['c','+'], ['d','Error']], key:'b' },
+  { id:'q2', en:'What does this print?', es:'¿Qué imprime esto?', code:'x = 4\nprint(x == 4)',
+    opts:[['a','True'], ['b','False'], ['c','4'], ['d','x == 4']], key:'a' },
+  { id:'q3', en:'What does this print?', es:'¿Qué imprime esto?', code:'door = "left"\nprint(door != "right")',
+    opts:[['a','True'], ['b','False'], ['c','left'], ['d','Error']], key:'a' },
   { id:'q4', en:'input() always gives back text. Which line turns the answer into a number with a decimal?', es:'input() siempre da texto. ¿Qué línea convierte la respuesta en un número con decimal?',
     opts:[['a','price = input("Price? ")'], ['b','price = str(input("Price? "))'], ['c','price = float(input("Price? "))'], ['d','price = "float"']], key:'c' },
   { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'keys = 3\nif keys > 3:\n    print("win")\nelif keys == 3:\n    print("close")\nelse:\n    print("stuck")',
     opts:[['a','win'], ['b','close'], ['c','stuck'], ['d','win close']], key:'b' },
   { id:'q6', en:'What is missing at the end of this line?', es:'¿Qué falta al final de esta línea?', code:'if door == "left"',
     opts:[['a','A colon :  · Dos puntos :'], ['b','A period . · Un punto .'], ['c','A ) · Un )'], ['d','Nothing · Nada']], key:'a' },
-  { id:'q7', en:'What does this print?', es:'¿Qué imprime esto?', code:'def greet(name):\n    print("Hi " + name)\n\ngreet("Leo")',
-    opts:[['a','Hi name'], ['b','Hi Leo'], ['c','greet("Leo")'], ['d','Nothing · Nada']], key:'b' },
-  { id:'q8', en:'What does this print?', es:'¿Qué imprime esto?', code:'def triple(n):\n    return n * 3\n\nprint(triple(4))',
-    opts:[['a','4'], ['b','7'], ['c','12'], ['d','444']], key:'c' },
-  { id:'q9', en:'Which line makes a function called cheer?', es:'¿Qué línea hace una función llamada cheer?',
-    opts:[['a','cheer()'], ['b','def cheer():'], ['c','function cheer'], ['d','print(cheer)']], key:'b' },
+  { id:'q7', en:'What does this print?', es:'¿Qué imprime esto?', code:'x = "5"\nprint(x + x)',
+    opts:[['a','10'], ['b','55'], ['c','x + x'], ['d','Error']], key:'b' },
+  { id:'q8', en:'Which line asks for a whole number?', es:'¿Qué línea pide un número entero?',
+    opts:[['a','n = input("How many? ")'], ['b','n = int(input("How many? "))'], ['c','n = "int"'], ['d','int = input("How many? ")']], key:'b' },
+  { id:'q9', en:'What does this print?', es:'¿Qué imprime esto?', code:'print(5 < 3)',
+    opts:[['a','True'], ['b','False'], ['c','5 < 3'], ['d','3']], key:'b' },
   { id:'q10', en:'What does this print?', es:'¿Qué imprime esto?', code:'print(int("7") + 3)',
     opts:[['a','73'], ['b','10'], ['c','7 + 3'], ['d','Error']], key:'b' }
 ];
@@ -96,12 +115,7 @@ const CODE = [
   { id:'q12', en:'Make a variable color that is "red". If color is equal to "red", print "Stop".', es:'Haz una variable color que sea "red". Si color es igual a "red", imprime "Stop".' },
   { id:'q13', en:'Make a variable answer that is "no". If answer is NOT equal to "yes", print "Bye".', es:'Haz una variable answer que sea "no". Si answer NO es igual a "yes", imprime "Bye".' },
   { id:'q14', en:'Make a variable temp that is 50. If temp is greater than 80, print "Hot". elif temp is less than 60, print "Cold". else print "Nice".', es:'Haz una variable temp que sea 50. Si temp es mayor que 80, imprime "Hot". elif temp es menor que 60, imprime "Cold". else imprime "Nice".' },
-  { id:'q15', en:'Ask "How old are you? " with input(), cast the answer with int(), and keep it in age. Then print age + 1.', es:'Pregunta "How old are you? " con input(), convierte la respuesta con int() y guárdala en age. Luego imprime age + 1.' },
-  { id:'q16', en:'Ask "What is the price? " with input(), cast it with float(), and keep it in price. Print price.', es:'Pregunta "What is the price? " con input(), conviértela con float() y guárdala en price. Imprime price.' },
-  { id:'q17', en:'Make a function called hello with no inputs that prints "Hello!". Then call it 2 times.', es:'Haz una función llamada hello sin entradas que imprima "Hello!". Luego llámala 2 veces.' },
-  { id:'q18', en:'Make a function called welcome that takes name and prints "Welcome, " + name. Call it with your name.', es:'Haz una función llamada welcome que recibe name e imprime "Welcome, " + name. Llámala con tu nombre.' },
-  { id:'q19', en:'Make a function called double that takes n and returns n * 2. Then print double(6).', es:'Haz una función llamada double que recibe n y devuelve n * 2. Luego imprime double(6).' },
-  { id:'q20', en:'Make a function called is_even that takes n and returns n % 2 == 0. Print is_even(4).', es:'Haz una función llamada is_even que recibe n y devuelve n % 2 == 0. Imprime is_even(4).' }
+  { id:'q15', en:'Ask "How old are you? " with input(), cast the answer with int(), and keep it in age. Then print age + 1.', es:'Pregunta "How old are you? " con input(), convierte la respuesta con int() y guárdala en age. Luego imprime age + 1.' }
 ];
 const KEY = 'quiz2', ALL = MC.length + CODE.length;
 
@@ -144,13 +158,41 @@ function runInto(box, code){
   f.srcdoc = RUNNER; box.append(f);
 }
 
+/* ---- color coding (same as the Adventure lab) ---- */
+const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type']);
+const KWS = new Set(['if','elif','else','while','for','in','and','or','not','True','False','None','def','return']);
+function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function highlight(src){
+  return src.replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([=+\-*/<>!%]+)|([^#"'\w=+\-*/<>!%]+)/g,
+    (m, c, str, num, word, op, other) => {
+      if(c) return '<span class="c">' + esc(c) + '</span>';
+      if(str) return '<span class="s">' + esc(str) + '</span>';
+      if(num) return '<span class="n">' + num + '</span>';
+      if(word) return '<span class="' + (FUNCS.has(word) ? 'f' : KWS.has(word) ? 'k' : 'v') + '">' + word + '</span>';
+      if(op) return '<span class="o">' + esc(op) + '</span>';
+      return esc(other);
+    }) + '\n';
+}
+/* question words: code words yellow, "quoted text" green */
+function markQ(t){
+  const el = h('span', {}), re = /"[^"]*"|\b(?:if|elif|else|int\(\)|float\(\)|input\(\)|True|False)\b|==|!=|(?<= )[<>](?= )/g; let at = 0, m;
+  while((m = re.exec(t))){ el.append(t.slice(at, m.index), h('mark', { class:'kw' + (m[0][0] === '"' ? ' str' : '') }, m[0])); at = m.index + m[0].length; }
+  el.append(t.slice(at)); return el;
+}
+const isCode = t => /[=()":<>]/.test(t) && !/ · /.test(t);
+function cmpTable(){
+  return h('table', { class:'cmp' }, ...[['==', 'is equal to', 'es igual a', 'a == 7', 'True'], ['!=', 'is NOT equal to', 'NO es igual a', 'sign != "+"', 'False'],
+    ['>', 'is greater than', 'es mayor que', 'keys > 3', 'True'], ['<', 'is less than', 'es menor que', 'keys < 3', 'False']].map(([o, en, es, ex, r]) =>
+    h('tr', {}, h('td', { class:'op' }, o), h('td', {}, en, h('div', { class:'es' }, es)), h('td', { class:'ex' }, ex), h('td', { class:'res' }, r))));
+}
+
 function questionCard(q, n, body){
   const S = window.SUP || {}, esFirst = S.on && S.s.es;
-  const title = esFirst ? [q.es, ' ', h('span', { class:'es' }, '· ' + q.en)] : [q.en, ' ', h('span', { class:'es' }, '· ' + q.es)];
+  const title = esFirst ? [markQ(q.es), ' ', h('span', { class:'es' }, '· ', markQ(q.en))] : [markQ(q.en), ' ', h('span', { class:'es' }, '· ', markQ(q.es))];
   const h2 = h('h2', {}, h('span', { class:'num' }, String(n)), ...title);
   if(S.gloss) S.gloss(h2);
   return h('section', { class:'card q' }, h2, S.sayBtns ? S.sayBtns(q.en + (q.code ? '. The code says: ' + q.code.replace(/\n/g, '. ') : ''), q.es) : null,
-    q.code ? h('pre', { class:'show' }, q.code) : null, body);
+    q.code ? (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(q.code); return p; })() : null, body);
 }
 /* revised format: 3 choices instead of 4 (drop the last wrong one) */
 const optsFor = q => (window.SUP && SUP.on && SUP.s.fmt) ? (() => { const wrong = q.opts.filter(o => o[0] !== q.key).pop(); return q.opts.filter(o => o !== wrong); })() : q.opts;
@@ -162,7 +204,7 @@ function quizView(a, { readOnly, teacher, onChange }){
     h('div', { class:'opts' }, ...(teacher ? q.opts : optsFor(q)).map(([v, t]) => h('label', { class:teacher && v === q.key ? 'key' : null },
       h('input', { type:'radio', name:q.id, value:v, checked:a.mc[q.id] === v, disabled:readOnly,
         onchange:() => { a.mc[q.id] = v; onChange && onChange(); } }),
-      h('code', {}, t)))))));
+      isCode(t) ? (() => { const c = h('code', { class:'hl' }); c.innerHTML = highlight(t).trim(); return c; })() : h('code', {}, t)))))));
   CODE.forEach((q, i) => {
     const box = h('div', {});
     const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', readonly:readOnly, placeholder:readOnly ? '' : 'Type your Python here · Escribe tu Python aquí' });
@@ -173,7 +215,15 @@ function quizView(a, { readOnly, teacher, onChange }){
       ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
     });
     if(!teacher) ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
-    out.push(questionCard(q, MC.length + i + 1, [ta,
+    const pre = h('pre', { class:'hl', 'aria-hidden':'true' });
+    const paint = () => { pre.innerHTML = highlight(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+    ta.addEventListener('input', paint); ta.addEventListener('scroll', paint); paint();
+    ta.addEventListener('keydown', e => {      // Enter after a colon = 4 spaces in
+      if(e.key !== 'Enter' || ta.readOnly) return; e.preventDefault();
+      const line = ta.value.slice(0, ta.selectionStart).split('\n').pop(), pad = line.match(/^ */)[0] + (/:\s*$/.test(line) ? '    ' : '');
+      ta.setRangeText('\n' + pad, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
+    });
+    out.push(questionCard(q, MC.length + i + 1, [h('div', { class:'ed' }, pre, ta),
       h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, ta.value) }, '▶ Run · Correr')), box]));
   });
   return out;
@@ -233,7 +283,8 @@ async function student(me){
     }
     main.append(h('div', { class:'card' }, h('b', {}, 'Answer all ' + ALL + ' questions. Press Next to go on. Submit is on the last one.'),
       h('div', { class:'es' }, 'Contesta las ' + ALL + ' preguntas. Presiona Siguiente para seguir. Entregar está en la última.'),
-      window.SUP && SUP.chips(), h('div', { class:'es' }, 'Questions ' + (MC.length + 1) + '–' + ALL + ': type the code yourself. Press Run to try it. · Escribe el código tú mismo. Presiona Correr para probarlo.')),
+      window.SUP && SUP.chips(), h('div', { style:'margin-top:8px;font-weight:700' }, '⚖️ Comparisons · Comparaciones'), cmpTable(),
+      h('div', { class:'es' }, 'Questions ' + (MC.length + 1) + '–' + ALL + ': type the code yourself. Press Run to try it. · Escribe el código tú mismo. Presiona Correr para probarlo.')),
       dotRow, slot, nav, h('div', {}, saved));
     go(page);
   }
