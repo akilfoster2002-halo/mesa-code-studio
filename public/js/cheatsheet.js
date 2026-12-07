@@ -41,6 +41,8 @@
     ['call it / use it', 'f()      f("Maya")', 'back at the left edge, the name with ( )', 'en el borde izquierdo, el nombre con ( )'],
     ['call it 3 times', 'f()\nf()\nf()', 'one call per line', 'una llamada por línea'],
     ['print the answer', 'print(f(5))', 'call it inside print( ) to show what it returns', 'llámala dentro de print( ) para ver lo que devuelve'],
+    ['a number with a decimal (float)', 'float(input("Price? "))', 'cast the answer from text to a decimal number', 'convierte la respuesta de texto a número decimal'],
+    ['a whole number (int)', 'int(input("How many? "))', 'cast the answer from text to a whole number', 'convierte la respuesta de texto a número entero'],
     ['times / divided by', 'n * 3      a / b', '* multiplies, / divides', '* multiplica, / divide']
   ];
   /* the rows both labs share */

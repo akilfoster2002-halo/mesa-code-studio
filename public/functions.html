@@ -194,13 +194,13 @@ const PROGS = [
     ['print(total)', 'Print the answer we kept.', 'Imprime la respuesta que guardamos.'],
     ['print(add(10, 5))', 'You can also print the answer right away.', 'También puedes imprimir la respuesta directamente.'] ] },
   { t:'🧮 4. Functions working together', es:'4. Funciones trabajando juntas', lines:[
-    ['def double(n):', 'double takes a number n.', 'double recibe un número n.'],
-    ['    return n * 2', 'It gives back n times 2.', 'Devuelve n por 2.'],
+    ['def half(n):', 'half takes a number n.', 'half recibe un número n.'],
+    ['    return n / 2', 'It gives back n divided by 2.', 'Devuelve n dividido entre 2.'],
     ['def is_big(n):', 'A second function: is_big takes a number n.', 'Una segunda función: is_big recibe un número n.'],
     ['    return n > 10', 'It gives back True if n is bigger than 10, or False if not.', 'Devuelve True si n es mayor que 10, o False si no.'],
-    ['number = 7', 'A normal variable.', 'Una variable normal.'],
-    ['print(double(number))', 'double(7) gives 14. Print it.', 'double(7) da 14. Imprímelo.'],
-    ['print(is_big(double(number)))', 'The answer of one function goes into another: is_big(14) is True.', 'La respuesta de una función entra en otra: is_big(14) es True.'] ] }
+    ['price = float(input("What is the price? "))', 'input() always gives text. float() casts it into a number with a decimal, like 9.5.', 'input() siempre da texto. float() lo convierte en un número con decimal, como 9.5.'],
+    ['print(half(price))', 'half of the price. If you type 30, it shows 15.0.', 'la mitad del precio. Si escribes 30, muestra 15.0.'],
+    ['print(is_big(half(price)))', 'The answer of one function goes into another: is_big(15.0) is True.', 'La respuesta de una función entra en otra: is_big(15.0) es True.'] ] }
 ];
 /* Part 2: write your own. Each check is a regex on the code (spaces don't matter much). */
 const TASKS = [
@@ -216,10 +216,11 @@ const TASKS = [
     es:'Haz una función llamada triple que recibe n y devuelve n por 3. Luego imprime triple(5). Debe mostrar 15.',
     checks:[ [/^def\s+triple\s*\(\s*\w+\s*\)\s*:/m, 'def triple(n):', 'def triple(n):'], [/^[ \t]+return\s+\w+\s*\*\s*3\b|^[ \t]+return\s+3\s*\*\s*\w+/m, 'return n * 3', 'return n * 3'],
       [/print\s*\(\s*triple\s*\(\s*5\s*\)\s*\)/, 'print(triple(5))', 'print(triple(5))'] ] },
-  { id:'t8', icon:'🍕', t:'8. split(bill, people)', en:'Pizza costs money! Make a function called split that takes bill and people and returns bill divided by people. Then print split(30, 3).',
-    es:'¡La pizza cuesta! Haz una función llamada split que recibe bill y people y devuelve bill dividido entre people. Luego imprime split(30, 3).',
+  { id:'t8', icon:'🍕', t:'8. split(bill, people)', en:'Pizza costs money! Make a function called split that takes bill and people and returns bill divided by people. Ask for the bill with float(input()) and the people with int(input()). Then print split(bill, people).',
+    es:'¡La pizza cuesta! Haz una función llamada split que recibe bill y people y devuelve bill dividido entre people. Pide el bill con float(input()) y la gente con int(input()). Luego imprime split(bill, people).',
     checks:[ [/^def\s+split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def split with 2 inputs', 'def split con 2 entradas'], [/^[ \t]+return\s+\w+\s*\/\s*\w+/m, 'return bill / people', 'return bill / people'],
-      [/print\s*\(\s*split\s*\(\s*30\s*,\s*3\s*\)\s*\)/, 'print(split(30, 3))', 'print(split(30, 3))'] ] }
+      [/float\s*\(\s*input\s*\(/, 'float(input()) for the bill', 'float(input()) para el bill'], [/int\s*\(\s*input\s*\(/, 'int(input()) for the people', 'int(input()) para la gente'],
+      [/print\s*\(\s*split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*\)/, 'print(split(bill, people))', 'print(split(bill, people))'] ] }
 ];
 const TOTAL = PROGS.reduce((n, p) => n + p.lines.length, 0);
 const lineAt = k => { for(let p = 0; p < PROGS.length; p++){ if(k < PROGS[p].lines.length) return { p, l:k }; k -= PROGS[p].lines.length; } return null; };
