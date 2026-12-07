@@ -70,6 +70,7 @@
 <header><a href="/">◀ Classroom</a><h1>🧩 Functions Lab · Laboratorio de funciones</h1><span id="who"></span></header>
 <main id="main"></main>
 <script src="/js/supports.js"></script>
+<script src="/js/cheatsheet.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 function h(tag, attrs, ...kids){
@@ -397,7 +398,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'functions'); student(); }
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'functions'); CHEAT.show(CHEAT.FUNCS); student(); }
 })();
 </script>
 </body>
