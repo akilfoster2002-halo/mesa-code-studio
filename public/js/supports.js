@@ -56,9 +56,22 @@ body.sup-fmt main{font-size:20px}body.sup-fmt .card h2{font-size:24px}body.sup-f
   function speak(text, lang){
     if(!window.speechSynthesis) return;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'es' ? 'es-US' : 'en-US'; u.rate = .9;
+    const es = lang === 'es';
+    /* say code the way a person would: no "quote" sounds, == as "double equals" */
+    const clean = String(text).replace(/==/g, es ? ' doble igual ' : ' double equals ').replace(/["“”]/g, '')
+      .replace(/\(\)/g, '').replace(/:/g, es ? ' dos puntos ' : ' colon ').replace(/\s+/g, ' ');
+    const u = new SpeechSynthesisUtterance(clean); u.lang = es ? 'es-US' : 'en-US'; u.rate = .95;
+    const v = pickVoice(es); if(v) u.voice = v;
     speechSynthesis.speak(u);
   }
+  /* the most natural voice this computer has: Google / Natural / Enhanced / Premium voices first */
+  function pickVoice(es){
+    const all = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith(es ? 'es' : 'en'));
+    const score = v => (/natural|neural|premium|enhanced/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 3 : 0)
+      + (/samantha|ava|allison|aria|jenny|paulina|monica|sabina/i.test(v.name) ? 2 : 0) + (/(us|mx)$/i.test(v.lang) ? 1 : 0);
+    return all.sort((a, b) => score(b) - score(a))[0] || null;
+  }
+  if(window.speechSynthesis) speechSynthesis.getVoices();   // voices load late in Chrome
   S.say = speak;
   S.sayBtns = (en, es) => {
     if(!S.on) return null;   /* every student can listen; read:2 adds "again" */
