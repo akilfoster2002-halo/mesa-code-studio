@@ -61,6 +61,12 @@
   .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
   .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
   .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
+  .say{ font-size:24px; font-weight:700; margin:6px 0 2px; }
+  .pieces{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; }
+  .pieces .pl{ color:var(--muted); font-size:14px; font-weight:700; margin-right:2px; }
+  .pc{ background:var(--panel); color:var(--code); border-radius:8px; padding:4px 10px; font:600 18px/1.4 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre; }
+  .inside{ color:var(--muted); font-size:14px; font-weight:600; margin-top:4px; }
+  .btn.small{ padding:4px 12px; font-size:14px; margin-top:8px; }
   .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
   .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
   .card.done, .card.login{ margin:10px 0 0; }
@@ -184,49 +190,24 @@ function editor(ta){
 
 /* ---- the student: one line of code per screen ---- */
 const STEPS = [
-  { code:'print("=== The Haunted School ===")',
-    en:'Print the title: === The Haunted School ===', es:'Imprime el título: === The Haunted School ===',
-    tip:'print( "text" ) shows text on the screen.', tipEs:'print( "texto" ) muestra texto en la pantalla.' },
-  { code:'name = input("What is your name? ")',
-    en:'Make a variable called name. Use input() to ask "What is your name? ".', es:'Crea una variable llamada name. Usa input() para preguntar "What is your name? ".' },
-  { code:'print("Hi " + name + "! You are locked inside the school at night.")',
-    en:'Print "Hi ", then name, then "! You are locked inside the school at night.". Join them with +.', es:'Imprime "Hi ", luego name, luego "! You are locked inside the school at night.". Únelos con +.' },
-  { code:'door = input("Do you open the left door or the right door? ")',
-    en:'Your first choice! Make a variable called door. Use input() to ask "Do you open the left door or the right door? ".', es:'¡Tu primera decisión! Crea una variable llamada door. Usa input() para preguntar "Do you open the left door or the right door? ".' },
-  { code:'if door == "left":',
-    en:'Start a choice: if door is equal to "left". Use == to compare, and end the line with a colon :', es:'Empieza una decisión: if door es igual a "left". Usa == para comparar y termina la línea con dos puntos :',
-    tip:'= puts a value in a box. == asks "are these the same?". An if line always ends with :', tipEs:'= guarda un valor. == pregunta "¿son iguales?". Una línea if siempre termina con :' },
-  { code:'print("You find the cafeteria. The lunch lady is a ghost!")', indent:1,
-    en:'This happens if they picked left. Print "You find the cafeteria. The lunch lady is a ghost!"', es:'Esto pasa si escogieron left. Imprime "You find the cafeteria. The lunch lady is a ghost!"',
-    tip:'Lines inside an if are pushed in 4 spaces. We add the spaces for you.', tipEs:'Las líneas dentro de un if van 4 espacios adentro. Nosotros ponemos los espacios.' },
-  { code:'elif door == "right":',
-    en:'Another choice: elif door is equal to "right". End it with a colon :', es:'Otra opción: elif door es igual a "right". Termina con dos puntos :',
-    tip:'elif means "else if": Python only checks it when the if before was not true.', tipEs:'elif significa "si no, si": Python solo lo revisa cuando el if de antes no fue verdad.' },
-  { code:'print("You find the gym. The basketballs are bouncing by themselves!")', indent:1,
-    en:'This happens if they picked right. Print "You find the gym. The basketballs are bouncing by themselves!"', es:'Esto pasa si escogieron right. Imprime "You find the gym. The basketballs are bouncing by themselves!"' },
-  { code:'else:',
-    en:'Anything else they typed: write else with a colon :', es:'Cualquier otra cosa que escribieron: escribe else con dos puntos :',
-    tip:'else has no comparison. It catches every other answer.', tipEs:'else no tiene comparación. Atrapa todas las otras respuestas.' },
-  { code:'print("You stand still. Nothing happens...")', indent:1,
-    en:'Print "You stand still. Nothing happens..."', es:'Imprime "You stand still. Nothing happens..."' },
-  { code:'keys = int(input("How many keys are in your pocket? "))',
-    en:'Now a number! Make a variable called keys. Use input() to ask "How many keys are in your pocket? ", and put it inside int() so the answer is a whole number.', es:'¡Ahora un número! Crea una variable llamada keys. Usa input() para preguntar "How many keys are in your pocket? " y ponlo dentro de int() para que la respuesta sea un número entero.',
-    tip:'input() always gives text. int( ) turns it into an integer so you can compare it. It ends with two )).', tipEs:'input() siempre da texto. int( ) lo convierte en entero para poder compararlo. Termina con dos )).' },
-  { code:'if keys > 3:',
-    en:'If keys is greater than 3. Use > and end with a colon :', es:'Si keys es mayor que 3. Usa > y termina con dos puntos :',
-    tip:'> greater than · < less than · == equal to. Numbers have no quotes.', tipEs:'> mayor que · < menor que · == igual a. Los números no llevan comillas.' },
-  { code:'print("You unlock the front door and escape. You win!")', indent:1,
-    en:'Print "You unlock the front door and escape. You win!"', es:'Imprime "You unlock the front door and escape. You win!"' },
-  { code:'elif keys == 3:',
-    en:'elif keys is equal to 3. End with a colon :', es:'elif keys es igual a 3. Termina con dos puntos :' },
-  { code:'print("You climb out a window. That was close!")', indent:1,
-    en:'Print "You climb out a window. That was close!"', es:'Imprime "You climb out a window. That was close!"' },
-  { code:'else:',
-    en:'Fewer than 3 keys: write else with a colon :', es:'Menos de 3 llaves: escribe else con dos puntos :' },
-  { code:'print("Not enough keys. You are stuck until morning!")', indent:1,
-    en:'Print "Not enough keys. You are stuck until morning!"', es:'Imprime "Not enough keys. You are stuck until morning!"' },
-  { code:'print("The End.")',
-    en:'Back to the left edge (not inside the else). Print "The End."', es:'De vuelta al borde izquierdo (fuera del else). Imprime "The End."' }
+  {"code": "print(\"=== The Haunted School ===\")", "en": "Print the title.", "es": "Imprime el título.", "pieces": ["print( )", "\"=== The Haunted School ===\""]},
+  {"code": "name = input(\"What is your name? \")", "en": "Ask the player's name. Save it in name.", "es": "Pregunta el nombre. Guárdalo en name.", "pieces": ["name", "=", "input( )", "\"What is your name? \""], "tip": "input( ) asks a question and waits for an answer.", "tipEs": "input( ) hace una pregunta y espera la respuesta."},
+  {"code": "print(\"Hi \" + name + \"! You are locked inside the school at night.\")", "en": "Say hi. Join the pieces with +.", "es": "Saluda. Une las partes con +.", "pieces": ["print( )", "\"Hi \"", "+", "name", "+", "\"! You are locked inside the school at night.\""], "tip": "Text has quotes. The variable name has no quotes.", "tipEs": "El texto lleva comillas. La variable name no."},
+  {"code": "door = input(\"Do you open the left door or the right door? \")", "en": "Ask which door. Save it in door.", "es": "Pregunta qué puerta. Guárdala en door.", "pieces": ["door", "=", "input( )", "\"Do you open the left door or the right door? \""]},
+  {"code": "if door == \"left\":", "en": "Check: did they pick left?", "es": "Revisa: ¿escogieron left?", "pieces": ["if", "door", "==", "\"left\"", ":"], "tip": "== means \"is equal to\". One = saves a value; two == compare. An if line ends with :", "tipEs": "== significa \"es igual a\". Un = guarda; dos == comparan. Una línea if termina con :"},
+  {"code": "print(\"You find the cafeteria. The lunch lady is a ghost!\")", "indent": 1, "en": "If yes, print this.", "es": "Si sí, imprime esto.", "pieces": ["print( )", "\"You find the cafeteria. The lunch lady is a ghost!\""], "tip": "This line is inside the if, so it is pushed in 4 spaces. We add them for you.", "tipEs": "Esta línea está dentro del if, así que va 4 espacios adentro. Los ponemos por ti."},
+  {"code": "elif door == \"right\":", "en": "Or: did they pick right?", "es": "O: ¿escogieron right?", "pieces": ["elif", "door", "==", "\"right\"", ":"], "tip": "elif means \"or else, if\". Python checks it only when the if was not true.", "tipEs": "elif significa \"si no, si\". Python lo revisa solo si el if no fue verdad."},
+  {"code": "print(\"You find the gym. The basketballs are bouncing by themselves!\")", "indent": 1, "en": "If yes, print this.", "es": "Si sí, imprime esto.", "pieces": ["print( )", "\"You find the gym. The basketballs are bouncing by themselves!\""]},
+  {"code": "else:", "en": "Any other answer.", "es": "Cualquier otra respuesta.", "pieces": ["else", ":"], "tip": "else catches every other answer. It has no comparison.", "tipEs": "else atrapa cualquier otra respuesta. No tiene comparación."},
+  {"code": "print(\"You stand still. Nothing happens...\")", "indent": 1, "en": "Then print this.", "es": "Entonces imprime esto.", "pieces": ["print( )", "\"You stand still. Nothing happens...\""]},
+  {"code": "keys = int(input(\"How many keys are in your pocket? \"))", "en": "Ask how many keys. Make it a number.", "es": "Pregunta cuántas llaves. Hazlo número.", "pieces": ["keys", "=", "int( )", "input( )", "\"How many keys are in your pocket? \""], "tip": "Put input( ) inside int( ). int turns the answer into a whole number. It ends with )).", "tipEs": "Pon input( ) dentro de int( ). int convierte la respuesta en número entero. Termina con ))."},
+  {"code": "if keys > 3:", "en": "Check: more than 3 keys?", "es": "Revisa: ¿más de 3 llaves?", "pieces": ["if", "keys", ">", "3", ":"], "tip": "> means \"greater than\". Numbers have no quotes.", "tipEs": "> significa \"mayor que\". Los números no llevan comillas."},
+  {"code": "print(\"You unlock the front door and escape. You win!\")", "indent": 1, "en": "If yes, print this.", "es": "Si sí, imprime esto.", "pieces": ["print( )", "\"You unlock the front door and escape. You win!\""]},
+  {"code": "elif keys == 3:", "en": "Or: exactly 3 keys?", "es": "O: ¿exactamente 3 llaves?", "pieces": ["elif", "keys", "==", "3", ":"]},
+  {"code": "print(\"You climb out a window. That was close!\")", "indent": 1, "en": "If yes, print this.", "es": "Si sí, imprime esto.", "pieces": ["print( )", "\"You climb out a window. That was close!\""]},
+  {"code": "else:", "en": "Any other number.", "es": "Cualquier otro número.", "pieces": ["else", ":"]},
+  {"code": "print(\"Not enough keys. You are stuck until morning!\")", "indent": 1, "en": "Then print this.", "es": "Entonces imprime esto.", "pieces": ["print( )", "\"Not enough keys. You are stuck until morning!\""]},
+  {"code": "print(\"The End.\")", "en": "Print the ending.", "es": "Imprime el final.", "pieces": ["print( )", "\"The End.\""], "tip": "This line is not inside an else, so it starts at the left edge.", "tipEs": "Esta línea no está dentro del else, así que empieza en el borde izquierdo."}
 ];
 const FULL = STEPS.map(s => '    '.repeat(s.indent || 0) + s.code).join('\n') + '\n';
 /* same line? spaces outside the quotes don't matter; everything else does */
@@ -257,6 +238,16 @@ function hintFor(typed, want){
   return ['Almost! Look right here: …' + (a.slice(Math.max(0, i - 6), i + 8) || a.slice(-10)) + '…', '¡Casi! Mira aquí: …' + (a.slice(Math.max(0, i - 6), i + 8) || a.slice(-10)) + '…'];
 }
 
+/* the step card's words: one short sentence, the pieces as code chips, the hint behind a button */
+function stepText(s){
+  const esFirst = window.SUP && SUP.on && SUP.s.es, g = el => window.SUP ? SUP.gloss(el) : el;
+  const say = h('div', { class:'say' }, esFirst ? s.es : s.en), sub = h('div', { class:'es' }, esFirst ? s.en : s.es);
+  const pieces = s.pieces ? h('div', { class:'pieces' }, h('span', { class:'pl' }, 'Use · Usa'), ...s.pieces.map(x => {
+    const c = h('code', { class:'pc hl' }); c.innerHTML = /^[+=<>:]+$|^==$/.test(x) ? '<span class="o">' + esc(x) + '</span>' : highlight(x); return c; })) : null;
+  const tipBox = s.tip ? h('div', { class:'tip', hidden:true }, s.tip, h('div', { class:'es' }, s.tipEs)) : null;
+  const tipBtn = s.tip ? h('button', { class:'btn light small', type:'button', onclick:() => { tipBox.hidden = !tipBox.hidden; } }, '💡 Hint · Pista') : null;
+  return [g(say), sub, window.SUP ? SUP.sayBtns(s.en, s.es) : null, pieces, s.indent ? h('div', { class:'inside' }, '↳ inside · adentro (4 spaces added · 4 espacios puestos)') : null, tipBtn, tipBox];
+}
 async function student(me, opt){
   opt = opt || {}; const S = opt.steps || STEPS, K = opt.key || KEY, demo = !!opt.demo;
   let data = { code:{}, in:{} };
@@ -337,10 +328,7 @@ async function student(me, opt){
 
     main.append(h('section', { class:'card mine' },
       h('h2', {}, h('span', { class:'num' }, String(shown + 1)), 'Line ' + (shown + 1) + ' of ' + S.length, ' ', h('span', { class:'es' }, '· Línea ' + (shown + 1) + ' de ' + S.length)),
-      window.SUP && SUP.on && SUP.s.es ? [SUP.gloss(h('div', { class:'big' }, s.es)), h('div', { class:'es' }, s.en)] : [window.SUP ? SUP.gloss(h('div', { class:'big' }, s.en)) : h('div', { class:'big' }, s.en), h('div', { class:'es' }, s.es)],
-      window.SUP ? SUP.sayBtns(s.en, s.es) : null,
-      s.show ? h('div', {}, h('div', { class:'es' }, 'Type this line: · Escribe esta línea:'), (() => { const x = h('pre', { class:'show hl', style:'white-space:pre-wrap;word-break:break-word' }); x.innerHTML = highlight(s.code); return x; })()) : null,
-      s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
+      ...stepText(s),
       editor(ta),
       h('div', { class:'row' }, checkBtn, next, skip),
       msg), progCard);
