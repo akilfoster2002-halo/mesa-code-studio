@@ -119,8 +119,8 @@ const MC = [
 ];
 /* 11–15: write the code, one for each idea */
 const CODE = [
-  { id:'q11', en:'Variables: make a variable called `pet` and make it contain the string "dog". Make a variable called `age` and make it contain the integer 5. Make a variable called `happy` and make it contain the boolean True. Then print all three.',
-    es:'Variables: haz una variable llamada `pet` que contenga el texto "dog". Haz una variable llamada `age` que contenga el entero 5. Haz una variable llamada `happy` que contenga el booleano True. Luego imprime las tres.' },
+  { id:'q11', en:'Variables:\n1. Make a variable called `pet` and make it contain the string "dog".\n2. Make a variable called `age` and make it contain the integer 5.\n3. Make a variable called `happy` and make it contain the boolean True.\n4. Print all three.',
+    es:'Variables:\n1. Haz una variable llamada `pet` que contenga el texto "dog".\n2. Haz una variable llamada `age` que contenga el entero 5.\n3. Haz una variable llamada `happy` que contenga el booleano True.\n4. Imprime las tres.' },
   { id:'q12', en:'print(): make a variable food that is "pizza". Print "I like" and food on the same line.', es:'print(): haz una variable food que sea "pizza". Imprime "I like" y food en la misma línea.' },
   { id:'q13', en:'input(): ask "What is your name? " with input() and keep it in name. Then print "Hi" and name.', es:'input(): pregunta "What is your name? " con input() y guárdalo en name. Luego imprime "Hi" y name.' },
   { id:'q14', en:'if / else: make a variable score that is 85. If score is greater than 70, print "Pass". Otherwise, print "Try again".', es:'if / else: haz una variable score que sea 85. Si score es mayor que 70, imprime "Pass". Si no, imprime "Try again".' },
@@ -203,7 +203,7 @@ function cmpTable(){
 
 function questionCard(q, n, body){
   const S = window.SUP || {}, esFirst = S.on && S.s.es;
-  const title = esFirst ? [markQ(q.es), ' ', h('span', { class:'es' }, '· ', markQ(q.en))] : [markQ(q.en), ' ', h('span', { class:'es' }, '· ', markQ(q.es))];
+  const title = q.en.includes('\n') ? [h('div', { style:'white-space:pre-line' }, markQ(q.en)), h('div', { class:'es', style:'white-space:pre-line;margin-top:6px' }, markQ(q.es))] : esFirst ? [markQ(q.es), ' ', h('span', { class:'es' }, '· ', markQ(q.en))] : [markQ(q.en), ' ', h('span', { class:'es' }, '· ', markQ(q.es))];
   const h2 = h('h2', {}, h('span', { class:'num' }, String(n)), ...title);
   if(S.gloss) S.gloss(h2);
   return h('section', { class:'card q' }, h2, S.sayBtns ? S.sayBtns(q.en.replace(/`/g, '') + (q.code ? '. The code says: ' + q.code.replace(/\n/g, '. ') : ''), q.es.replace(/`/g, '')) : null,
