@@ -73,6 +73,7 @@
   .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
   mark.kw{ background:#fff1b8; color:#1d2b4f; font-family:"Ubuntu Mono", ui-monospace, Menlo, monospace; font-weight:700; padding:0 5px; border-radius:5px; box-shadow:inset 0 -2px 0 #ffd43b; }
   .es mark.kw{ background:#fff7d6; }
+  mark.kw.var{ background:#1d2b4f; color:#ffd43b; box-shadow:none; }
   mark.kw.str{ background:#e0f5e4; color:#17692f; box-shadow:inset 0 -2px 0 #2fa84f; white-space:pre-wrap; }
   .opts code mark, .opts label .hl{ font-weight:600; }
   .opts label .hl{ background:#1d2b4f; color:#e6edf7; padding:3px 10px; border-radius:6px; font:600 17px/1.4 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
@@ -118,7 +119,8 @@ const MC = [
 ];
 /* 11–15: write the code, one for each idea */
 const CODE = [
-  { id:'q11', en:'Variables: make pet the string "dog", age the integer 5, and happy the boolean True. Then print all three.', es:'Variables: haz pet el texto "dog", age el entero 5 y happy el booleano True. Luego imprime los tres.' },
+  { id:'q11', en:'Variables: make a variable called `pet` and make it contain the string "dog". Make a variable called `age` and make it contain the integer 5. Make a variable called `happy` and make it contain the boolean True. Then print all three.',
+    es:'Variables: haz una variable llamada `pet` que contenga el texto "dog". Haz una variable llamada `age` que contenga el entero 5. Haz una variable llamada `happy` que contenga el booleano True. Luego imprime las tres.' },
   { id:'q12', en:'print(): make a variable food that is "pizza". Print "I like" and food on the same line.', es:'print(): haz una variable food que sea "pizza". Imprime "I like" y food en la misma línea.' },
   { id:'q13', en:'input(): ask "What is your name? " with input() and keep it in name. Then print "Hi" and name.', es:'input(): pregunta "What is your name? " con input() y guárdalo en name. Luego imprime "Hi" y name.' },
   { id:'q14', en:'if / else: make a variable score that is 85. If score is greater than 70, print "Pass". Otherwise, print "Try again".', es:'if / else: haz una variable score que sea 85. Si score es mayor que 70, imprime "Pass". Si no, imprime "Try again".' },
@@ -182,8 +184,8 @@ function highlight(src){
 }
 /* question words: code words yellow, "quoted text" green */
 function markQ(t){
-  const el = h('span', {}), re = /"[^"]*"|\b(?:if|elif|else|int\(\)|float\(\)|input\(\)|True|False)\b|==|!=|(?<= )[<>](?= )/g; let at = 0, m;
-  while((m = re.exec(t))){ el.append(t.slice(at, m.index), h('mark', { class:'kw' + (m[0][0] === '"' ? ' str' : '') }, m[0])); at = m.index + m[0].length; }
+  const el = h('span', {}), re = /`[^`]+`|"[^"]*"|\b(?:if|elif|else|int\(\)|float\(\)|input\(\)|True|False)\b|==|!=|(?<= )[<>](?= )/g; let at = 0, m;
+  while((m = re.exec(t))){ el.append(t.slice(at, m.index), m[0][0] === '`' ? h('mark', { class:'kw var' }, m[0].slice(1, -1)) : h('mark', { class:'kw' + (m[0][0] === '"' ? ' str' : '') }, m[0])); at = m.index + m[0].length; }
   el.append(t.slice(at)); return el;
 }
 const isCode = t => /[=()":<>]/.test(t) && !/ · /.test(t);
@@ -204,7 +206,7 @@ function questionCard(q, n, body){
   const title = esFirst ? [markQ(q.es), ' ', h('span', { class:'es' }, '· ', markQ(q.en))] : [markQ(q.en), ' ', h('span', { class:'es' }, '· ', markQ(q.es))];
   const h2 = h('h2', {}, h('span', { class:'num' }, String(n)), ...title);
   if(S.gloss) S.gloss(h2);
-  return h('section', { class:'card q' }, h2, S.sayBtns ? S.sayBtns(q.en + (q.code ? '. The code says: ' + q.code.replace(/\n/g, '. ') : ''), q.es) : null,
+  return h('section', { class:'card q' }, h2, S.sayBtns ? S.sayBtns(q.en.replace(/`/g, '') + (q.code ? '. The code says: ' + q.code.replace(/\n/g, '. ') : ''), q.es.replace(/`/g, '')) : null,
     q.code ? (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(q.code); return p; })() : null, q.code ? legend() : null, body);
 }
 /* revised format: 3 choices instead of 4 (drop the last wrong one) */
