@@ -134,7 +134,7 @@
   // a teacher's own assignment carries its due date; a built-in one has the class's setting, or its own default (`due` in classwork.js)
   const setting = it => it.custom ? { due:it.custom.due } : (room && room.work[it.id]) || { ...(it.due ? { due:it.due } : {}), ...(it.hidden ? { hidden:true } : {}) };
   // it.only: an item for just these students (the teacher sees it, with their names)
-  const visible = it => me.role === 'teacher' || (!setting(it).hidden && (!it.only || it.only.includes(me.username)));
+  const visible = it => me.role === 'teacher' || ((!setting(it).hidden || (it.peek || []).includes(me.username)) && (!it.only || it.only.includes(me.username)));
   // a teacher's assignment given to some students only: their names (none = the whole class)
   const forNames = a => a && Array.isArray(a.to) && a.to.length ? a.to.map(u => ((room.students || []).find(k => k.username === u) || { name:u }).name) : null;
   const isFor = (a, username) => !a || !Array.isArray(a.to) || !a.to.length || a.to.includes(username);

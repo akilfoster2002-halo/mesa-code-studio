@@ -120,7 +120,7 @@
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).adventure ? { state:'started', pct:50, text:'🗺️' } : { state:'none', pct:0, text:'' }; } },
       // Functions Lab: type 4 example programs (def, parameters, return), then write 4 functions with checklists
-      { id:'pyfunctions', kind:'assignment', hidden:true, at:'2026-12-10T14:00:00Z', icon:'🧩', title:{ en:'Functions Lab', es:'Laboratorio de funciones' },
+      { id:'pyfunctions', kind:'assignment', hidden:true, peek:['student2'], at:'2026-12-10T14:00:00Z', icon:'🧩', title:{ en:'Functions Lab', es:'Laboratorio de funciones' },
         href:'/functions',
         line:{ en:'Type 4 example functions, then write 4 of your own.', es:'Escribe 4 funciones de ejemplo y luego 4 tuyas.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).functions;
