@@ -42,6 +42,7 @@
 .sup-cover{position:fixed;inset:0;z-index:80;background:rgba(29,43,79,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 26px system-ui;gap:16px;text-align:center}
 .sup-cover button{border:0;border-radius:10px;padding:10px 20px;font:700 18px system-ui;background:#ffd43b;color:#1d2b4f;cursor:pointer}
 body.sup-fmt main{font-size:20px}body.sup-fmt .card h2{font-size:24px}body.sup-fmt pre,body.sup-fmt textarea,body.sup-fmt code{font-size:19px!important}
+.sup-read{margin:6px 0;padding:8px 12px;border-radius:10px;background:#f4f7fc;font:500 18px/1.7 system-ui;color:#1d2b4f}.sup-read span{border-radius:4px;padding:1px 2px;transition:background .1s}.sup-read span.on{background:#ffd43b}.sup-say.talking{background:#ffd43b!important;color:#1d2b4f!important}
 .sup-chip{display:inline-block;border-radius:20px;padding:2px 10px;font:700 13px system-ui;background:#e8f0fb;color:#1d4f86;margin:2px}`;
 
   let lastPing = 0;
@@ -53,15 +54,38 @@ body.sup-fmt main{font-size:20px}body.sup-fmt .card h2{font-size:24px}body.sup-f
   S.progress = () => { const now = Date.now(); if(now - lastPing > 15000){ lastPing = now; ping({ progress:true }); } };
 
   /* read aloud: one button per language; read twice = the button says "again" after the first time */
-  function speak(text, lang){
+  /* speak; if a box is given, show the words there and light up each word as it is read */
+  let talking = null;   // { btn, box, timer }
+  function hush(){
+    if(window.speechSynthesis) speechSynthesis.cancel();
+    if(talking){ clearInterval(talking.timer); if(talking.box) talking.box.querySelectorAll('.on').forEach(x => x.classList.remove('on')); if(talking.btn) talking.btn.classList.remove('talking'); talking = null; }
+  }
+  function speak(text, lang, btn, box){
     if(!window.speechSynthesis) return;
-    speechSynthesis.cancel();
+    hush();
     const es = lang === 'es';
     /* say code the way a person would: no "quote" sounds, == as "double equals" */
     const clean = String(text).replace(/!=/g, es ? ' no es igual a ' : ' is not equal to ').replace(/==/g, es ? ' doble igual ' : ' double equals ').replace(/["“”]/g, '')
-      .replace(/\(\)/g, '').replace(/:/g, es ? ' dos puntos ' : ' colon ').replace(/\s+/g, ' ');
+      .replace(/\(\)/g, '').replace(/:/g, es ? ' dos puntos ' : ' colon ').replace(/\s+/g, ' ').trim();
     const u = new SpeechSynthesisUtterance(clean); u.lang = es ? 'es-US' : 'en-US'; u.rate = .95;
     const v = pickVoice(es); if(v) u.voice = v;
+    const me = talking = { btn, box, timer:0 };
+    if(btn) btn.classList.add('talking');
+    let spans = [], starts = [];
+    if(box){
+      box.textContent = ''; box.hidden = false;
+      let at = 0;
+      clean.split(' ').forEach((wd, i) => { const sp = document.createElement('span'); sp.textContent = wd; spans.push(sp); starts.push(at); at += wd.length + 1; box.append(sp, ' '); });
+    }
+    let cur = -1, heard = false;
+    const light = i => { if(i === cur || !spans[i]) return; if(spans[cur]) spans[cur].classList.remove('on'); cur = i; spans[i].classList.add('on'); };
+    u.onboundary = e => { if(e.name && e.name !== 'word') return; heard = true; clearInterval(me.timer);
+      let i = 0; while(i + 1 < starts.length && starts[i + 1] <= e.charIndex) i++; light(i); };
+    /* some voices never send word events: then step through the words on a clock */
+    u.onstart = () => { if(!spans.length) return; light(0);
+      setTimeout(() => { if(heard || talking !== me) return; let i = 0, left = 0;
+        me.timer = setInterval(() => { if(--left > 0) return; light(i); left = Math.max(3, Math.round(spans[i].textContent.length * .75)); if(++i >= spans.length) clearInterval(me.timer); }, 100); }, 500); };
+    u.onend = u.onerror = () => { if(talking === me) hush(); };
     speechSynthesis.speak(u);
   }
   /* the most natural voice this computer has: Google / Natural / Enhanced / Premium voices first */
@@ -76,10 +100,13 @@ body.sup-fmt main{font-size:20px}body.sup-fmt .card h2{font-size:24px}body.sup-f
   S.sayBtns = (en, es) => {
     if(!S.on) return null;   /* every student can listen; read:2 adds "again" */
     const mk = (t, lang, label) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sup-say'; b.textContent = '🔊 ' + label;
-      let n = 0; b.onclick = e => { e.stopPropagation(); speak(t, lang); n++; if(S.s.read >= 2 && n === 1) b.textContent = '🔁 ' + label; }; return b; };
-    const w = document.createElement('span');
+      let n = 0; b.onclick = e => { e.stopPropagation();
+        if(talking && talking.btn === b){ hush(); return; }   /* tap again = stop */
+        speak(t, lang, b, box); n++; if(S.s.read >= 2 && n === 1) b.textContent = '🔁 ' + label; }; return b; };
+    const w = document.createElement('span'), box = document.createElement('div'); box.className = 'sup-read'; box.hidden = true;
     const order = S.s.es ? [[es, 'es', 'ES'], [en, 'en', 'EN']] : [[en, 'en', 'EN'], [es, 'es', 'ES']];
     order.forEach(([t, l, lab]) => t && w.append(mk(t, l, lab)));
+    w.append(box);
     return w;
   };
   /* auto read: the page calls this when a question opens */
