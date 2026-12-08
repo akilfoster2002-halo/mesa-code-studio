@@ -126,6 +126,13 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).functions;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).functions ? { state:'started', pct:50, text:'🧩' } : { state:'none', pct:0, text:'' }; } },
+      // Graphing Calculator: a Python project in plain-English steps (matplotlib draws the graph). Only for the students in "only".
+      { id:'pygraph', kind:'assignment', only:['tommyh'], at:'2026-12-08T14:00:00Z', icon:'📈', title:{ en:'Graphing Calculator in Python', es:'Calculadora gráfica en Python' },
+        href:'/graphing',
+        line:{ en:'Build a calculator that prints a line\'s table and draws its graph, step by step.', es:'Construye una calculadora que imprime la tabla de una línea y dibuja su gráfica, paso a paso.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).graphing;
+          if(at) return { state:'done', pct:100, text:'✓' };
+          return (x.code || {}).graphing ? { state:'started', pct:50, text:'📈' } : { state:'none', pct:0, text:'' }; } },
       // Code Typing Practice: copy Python line by line (about 30 minutes, no problem solving). Only for the students listed in "only".
       { id:'pytype', kind:'material', only:['nickolasr'], icon:'⌨️', title:{ en:'Code Typing Practice', es:'Práctica de escribir código' },
         href:'/typing',

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     GRAPHING CALCULATOR — one student's project (Classwork item pygraph, "only").
+     Plain-English steps, a blank Python editor, and a runner that also draws
+     matplotlib graphs. Each step ticks itself when the code has it.
+     Saved as py.code.graphing, turned in as py.in.graphing.
+     ===================================================================== -->
+<title>Graphing Calculator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; --pink:#e0457b; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:900px; margin:0 auto; padding:16px; }
+  .es{ color:var(--muted); font-size:15px; }
+  .card{ background:#fff; border-radius:12px; padding:14px 18px; margin:0 0 14px; border-left:6px solid var(--yellow); }
+  .card h2{ margin:0 0 6px; font-size:20px; }
+  .card.play{ border-left-color:var(--pink); } .card.how{ border-left-color:var(--blue); } .card.mine{ border-left-color:var(--green); } .card.bonus{ border-left-color:#f0a020; }
+  pre, code, textarea{ font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; }
+  code.k{ background:#eef4fb; padding:1px 6px; border-radius:5px; }
+  /* the editor: a see-through textarea on top of a colored copy of the code */
+  .ed{ position:relative; margin-top:8px; border-radius:8px; background:var(--panel); }
+  .ed textarea, .ed pre.hl{ margin:0; border:0; padding:10px 12px; font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace;
+    tab-size:4; white-space:pre; overflow-wrap:normal; letter-spacing:0; }
+  .ed textarea{ position:relative; z-index:1; display:block; width:100%; min-height:260px; resize:vertical; border-radius:8px;
+    background:transparent; color:transparent; caret-color:#fff; overflow:auto; }
+  .ed textarea::selection{ background:rgba(120,160,255,.35); color:transparent; }
+  .ed pre.hl{ position:absolute; inset:0; overflow:hidden; color:var(--code); pointer-events:none; }
+  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; font-style:italic; }
+  .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
+  .legend{ display:flex; flex-wrap:wrap; gap:12px; font:600 14px system-ui; margin-top:6px; color:var(--muted); }
+  .legend b{ font:600 15px "Ubuntu Mono", ui-monospace, Menlo, monospace; padding:1px 6px; border-radius:5px; background:var(--panel); }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); } .btn.go{ background:var(--blue); } .btn.light{ background:#e6ebf5; color:var(--ink); }
+  iframe.out{ width:100%; height:560px; border:2px solid #dde3ef; border-radius:8px; background:#111722; margin-top:8px; }
+  .checks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chk{ border-radius:20px; padding:4px 12px; font-size:15px; font-weight:700; background:#eef1f7; color:var(--muted); }
+  .chk.ok{ background:#e8f7ec; color:#1d7a39; }
+  .done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
+  .login{ border-left-color:#c33; }
+  details summary{ cursor:pointer; font-weight:700; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs .btn{ background:#e6ebf5; color:var(--ink); } .tabs .btn.on{ background:var(--blue); color:#fff; }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; }
+  td.c{ text-align:center; } tr.pick{ cursor:pointer; } tr.pick:hover{ background:#f4f8fd; }
+  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  .muted{ color:var(--muted); }
+  .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .dot{ width:36px; height:36px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
+  .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
+  .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
+  .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
+  .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
+  .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
+  .card.done, .card.login{ margin:10px 0 0; }
+  .steps{ margin:6px 0 0; padding:0; list-style:none; counter-reset:st; }
+  .steps li{ counter-increment:st; display:flex; gap:10px; align-items:flex-start; padding:9px 4px; border-top:1px solid #eef1f7; }
+  .steps li::before{ content:counter(st); flex:0 0 30px; height:30px; line-height:30px; text-align:center; border-radius:50%; background:#e6ebf5; color:var(--ink); font-weight:700; }
+  .steps li.ok::before{ content:'✓'; background:var(--green); color:#fff; }
+  .steps li.ok .t{ color:var(--muted); }
+  .steps .t b{ display:block; } .steps .bonus::before{ background:#f0a020; color:#fff; }
+  .bar{ height:10px; border-radius:6px; background:#eef1f7; overflow:hidden; margin:6px 0 2px; } .bar div{ height:100%; background:var(--green); }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>📈 Graphing Calculator in Python</h1><span id="who"></span></header>
+<main id="main"></main>
+<script src="/js/supports.js"></script>
+<script>
+const KEY = 'graphing';
+
+/* ---- helpers ---- */
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
+  if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
+  if(!r.ok) throw new Error(r.statusText); return r.json(); }
+
+/* the project, one step at a time: what to do in plain English, and how to tell it is there */
+const STEPS = [
+  ['Ask for the slope', 'Ask the user for the slope of a line (call it m). Turn their answer into a decimal number.', src => /float\s*\(\s*input\s*\(/.test(src)],
+  ['Ask for the y-intercept', 'Ask the user for the y-intercept (call it b) the same way.', src => (src.match(/float\s*\(\s*input\s*\(/g) || []).length >= 2],
+  ['Show the equation', 'Print the equation back to the user, so if they typed 2 and 1 it says y = 2.0x + 1.0', src => /print\s*\([^\n]*y\s*=/.test(src)],
+  ['Make the x values', 'Make a list of x values that goes from -10 to 10.', src => /range\s*\(\s*-\s*10/.test(src) || /\[\s*-\s*10\s*,/.test(src)],
+  ['Work out every y', 'Make an empty list for the y values. Then go through every x, work out y = m times x plus b, and add it to the list.', src => /for\s+\w+\s+in\b/.test(src) && /\.append\s*\(/.test(src)],
+  ['Print a table', 'Print a table that shows each x next to its y, one pair per line.', src => /for\s+[\s\S]*\n\s+print\s*\(/.test(src)],
+  ['Bring in the graphing tool', 'Bring in the graphing library: matplotlib.pyplot, and call it plt.', src => /import\s+matplotlib\.pyplot\s+as\s+plt/.test(src)],
+  ['Draw the line', 'Draw the line on a graph using your list of x values and your list of y values.', src => /plt\.plot\s*\(/.test(src)],
+  ['Add the axes and grid', 'Draw the x-axis and the y-axis as lines through 0, and turn on the grid so it looks like graph paper.', src => /axhline|axvline/.test(src) && /plt\.grid\s*\(/.test(src)],
+  ['Label it', 'Give the graph a title that shows the equation, and label the x axis and the y axis.', src => /plt\.title\s*\(/.test(src) && /plt\.xlabel\s*\(/.test(src) && /plt\.ylabel\s*\(/.test(src)],
+  ['Show the graph', 'Show the graph. Press Run and type in a slope and a y-intercept to test it.', src => /plt\.show\s*\(/.test(src)],
+  ['Bonus: a parabola', 'Let the user choose "line" or "parabola". If they choose parabola, ask for a, b and c and graph y = ax² + bx + c instead.', src => /parabola/i.test(src) && /\bif\b/.test(src) && /\*\*\s*2|\w\s*\*\s*\w+\s*\*\s*\w/.test(src), true],
+  ['Bonus: two lines', 'Ask for a second line and draw both on the same graph in different colors, with a legend that says which is which.', src => (src.match(/plt\.plot\s*\(/g) || []).length >= 2 && /plt\.legend\s*\(/.test(src), true]
+];
+const ticks = src => STEPS.map(st => !!st[2](src || ''));
+
+/* ---- the terminal: Python in a sandboxed frame, input() asks in a box ---- */
+const RUNNER = `<style>
+body{margin:0;background:#111722;color:#e8ecf5;font:600 16px/1.5 ui-monospace,Menlo,monospace}
+#t{padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px solid #ffd43b;outline:0;padding:0 4px;min-width:12ch}
+.w{color:#8a97b3;font-family:system-ui}.e{color:#ff8a8a}.a{color:#ffd43b}.again{margin-top:8px;font:700 14px system-ui;background:#2fa84f;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style><div id="t"><span class="w">⏳ Python is starting… · Python está empezando…</span></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
+<script>(async () => {
+  const t = document.getElementById('t');
+  const code = window.name ? decodeURIComponent(window.name) : '';
+  const usesPlot = /matplotlib/.test(code);
+  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; return; }
+  const PRE = 'import builtins, sys\\nclass NeedInput(BaseException): pass\\n_i = [0]\\n' +
+    'def _input(prompt=""):\\n    sys.stdout.write(str(prompt)); sys.stdout.flush()\\n' +
+    '    if _i[0] < len(_answers):\\n        a = _answers[_i[0]]; _i[0] += 1\\n        sys.stdout.write("\\\\x00" + a + "\\\\x01\\\\n"); sys.stdout.flush(); return a\\n' +
+    '    raise NeedInput(str(prompt))\\nbuiltins.input = _input\\n' +
+    'import warnings\\nwarnings.filterwarnings("ignore")\\n' + (usesPlot ? 'import matplotlib\\nmatplotlib.use("Agg")\\n' : '');
+  const answers = [];
+  let out = '', imgs = [];
+  if(usesPlot){ t.innerHTML = '<span class="w">⏳ Loading the graphing tool…</span>'; try { await py.loadPackage('matplotlib'); } catch(e){} }
+  const GRAB = 'import sys\\n_imgs = []\\nif "matplotlib.pyplot" in sys.modules:\\n    import matplotlib.pyplot as _p, io as _io, base64 as _b\\n' +
+    '    for _n in _p.get_fignums():\\n        _f = _io.BytesIO(); _p.figure(_n).savefig(_f, format="png", dpi=90, bbox_inches="tight"); _imgs.append(_b.b64encode(_f.getvalue()).decode())\\n    _p.close("all")\\n';
+  py.setStdout({ raw:c => { out += String.fromCharCode(c); } });
+  py.setStderr({ raw:c => { out += String.fromCharCode(c); } });
+  function paint(){
+    t.innerHTML = '';
+    out.split(/(\\x00[^\\x01]*\\x01)/).forEach(part => {
+      if(part.startsWith('\\x00')){ const s = document.createElement('span'); s.className = 'a'; s.textContent = part.slice(1, -1); t.append(s); }
+      else t.append(document.createTextNode(part));
+    });
+  }
+  async function run(){
+    out = '';
+    const g = py.toPy({ _answers:answers });
+    let waiting = false, err = '';
+    imgs = [];
+    try { await py.runPythonAsync(PRE, { globals:g }); await py.runPythonAsync(code, { globals:g }); }
+    catch(e){ const m = String(e.message || e); if(m.includes('NeedInput')) waiting = true; else err = m.trim().split('\\n').pop(); }
+    if(!waiting && usesPlot){ try { await py.runPythonAsync(GRAB, { globals:g }); imgs = g.get('_imgs').toJs(); } catch(e){} }
+    g.destroy();
+    paint();
+    if(waiting){
+      const box = document.createElement('input'); box.autocomplete = 'off'; box.spellcheck = false; t.append(box); box.focus();
+      box.addEventListener('keydown', e => { if(e.key === 'Enter'){ answers.push(box.value); run(); } });
+    } else {
+      if(err){ const d = document.createElement('div'); d.className = 'e'; d.textContent = '🐞 ' + err; t.append(d); }
+      for(const b64 of imgs){ const im = document.createElement('img'); im.src = 'data:image/png;base64,' + b64; im.style.cssText = 'display:block;max-width:100%;background:#fff;border-radius:8px;margin:8px 0'; t.append(im); }
+      if(!err && !out.trim() && !imgs.length){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed yet)'; t.append(d); }
+      const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Run again';
+      b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
+    }
+    t.scrollIntoView({ block:'end' });
+  }
+  run();
+})();</` + `script>`;
+function runInto(box, code){
+  box.innerHTML = '';
+  const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Terminal' });
+  f.name = encodeURIComponent(code);
+  f.srcdoc = RUNNER; box.append(f);
+}
+
+/* color coding: strings green, functions blue, variables yellow, numbers orange, = + pink */
+const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type','range','list','append']);
+const KWS = new Set(['import','as','if','elif','else','while','for','in','and','or','not','True','False','None','def','return','import','from','try','except']);
+function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function highlight(src){
+  return src.replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([=+\-*/<>!]+)|([^#"'\w=+\-*/<>!]+)/g,
+    (m, c, str, num, word, op, other) => {
+      if(c) return '<span class="c">' + esc(c) + '</span>';
+      if(str) return '<span class="s">' + esc(str) + '</span>';
+      if(num) return '<span class="n">' + num + '</span>';
+      if(word) return '<span class="' + (FUNCS.has(word) ? 'f' : KWS.has(word) ? 'k' : 'v') + '">' + word + '</span>';
+      if(op) return '<span class="o">' + esc(op) + '</span>';
+      return esc(other);
+    }) + '\n';
+}
+function editor(ta){
+  const pre = h('pre', { class:'hl', 'aria-hidden':'true' });
+  const paint = () => { pre.innerHTML = highlight(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  ta.addEventListener('input', paint); ta.addEventListener('scroll', paint);
+  new ResizeObserver(paint).observe(ta);
+  paint();
+  return h('div', {}, h('div', { class:'ed' }, pre, ta),
+    h('div', { class:'legend' }, h('span', {}, h('b', { class:'hl' }, h('span', { class:'f' }, 'print')), ' function · función'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'s' }, '"text"')), ' string'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'v' }, 'name')), ' variable'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'n' }, '5')), ' number · número'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'o' }, '= +')), ' operator · operador')));
+}
+
+
+/* ---- the student: a blank editor and one short task ---- */
+async function student(){
+  const main = $('main');
+  let data = { code:{}, in:{} };
+  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){}
+  data.code = data.code || {}; data.in = data.in || {};
+  const saved = h('span', { class:'es' });
+  const turnedIn = () => !!data.in[KEY];
+  async function put(py){
+    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
+      data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
+    catch(e){ saved.textContent = '⚠️ Not saved yet · Sin guardar'; return false; }
+  }
+  const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:'# your graphing calculator' });
+  ta.value = data.code[KEY] || '';
+  let timer; ta.addEventListener('input', () => { saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(() => put({ code:{ [KEY]:ta.value } }), 800); });
+  ta.addEventListener('keydown', e => { if(e.key === 'Tab'){ e.preventDefault(); ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } });
+  const box = h('div', {});
+  const turnBtn = h('button', { class:'btn go', type:'button' });
+  const label = () => { turnBtn.textContent = turnedIn() ? '↩ Unsubmit' : '📤 Turn in'; };
+  turnBtn.onclick = async () => {
+    if(turnedIn()){ await put({ in:{ [KEY]:false } }); label(); return; }
+    if(!ta.value.trim()) return;
+    if(!confirm('Turn in your graphing calculator?')) return;
+    if(await put({ code:{ [KEY]:ta.value } })) await put({ in:{ [KEY]:true } });
+    label();
+  };
+  label();
+  // the steps tick themselves as the code grows
+  const ol = h('ol', { class:'steps' }), bar = h('div', {}), count = h('b', {});
+  const items = STEPS.map(([title, say, , bonus]) => { const li = h('li', { class:bonus ? 'bonus' : null }, h('div', { class:'t' }, h('b', {}, title), say)); ol.append(li); return li; });
+  const paintSteps = () => { const t = ticks(ta.value), core = STEPS.filter(x => !x[3]).length, done = t.filter((x, i) => x && !STEPS[i][3]).length;
+    t.forEach((x, i) => items[i].classList.toggle('ok', x)); bar.style.width = Math.round(100 * done / core) + '%'; count.textContent = done + ' of ' + core + ' steps'; };
+  ta.addEventListener('input', paintSteps); paintSteps();
+  main.append(h('section', { class:'card mine' },
+    h('h2', {}, '📈 Build a graphing calculator in Python'),
+    h('div', {}, 'The user types in a line, your program prints its table and draws its graph. Do the steps in order; each one turns green when your code has it.'),
+    window.SUP ? SUP.sayBtns('Build a graphing calculator in Python. ' + STEPS.map((x, i) => 'Step ' + (i + 1) + '. ' + x[1]).join(' '), '') : null,
+    h('div', { class:'bar' }, bar), count, ol),
+    h('section', { class:'card how' }, h('h2', {}, '📄 graphing_calculator.py ', saved), editor(ta),
+      h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, ta.value) }, '▶ Run'), turnBtn), box));
+  ta.addEventListener('keydown', e => {   // Enter after a colon: 4 spaces in
+    if(e.key !== 'Enter') return; e.preventDefault();
+    const line = ta.value.slice(0, ta.selectionStart).split('\n').pop(), pad = line.match(/^ */)[0] + (/:\s*$/.test(line) ? '    ' : '');
+    ta.setRangeText('\n' + pad, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
+  });
+  ta.focus();
+}
+
+/* ---- the teacher: each student's calculator, by period ---- */
+async function teacher(){
+  const main = $('main');
+  let rows = [];
+  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
+  let period = new URLSearchParams(location.search).get('p') || periods[0];
+  const of = r => { const py = r.py || {}; const src = (py.code || {})[KEY]; return { src, at:(py.in || {})[KEY] || null, t:src ? ticks(src) : null }; };
+  function list(){
+    main.innerHTML = '';
+    const mine = rows.filter(r => r.period === period).sort((x, y) => x.name.localeCompare(y.name));
+    main.append(h('section', { class:'card' }, h('h2', {}, '📈 Graphing Calculator'), h('div', {}, 'Only the students it is assigned to. ' + STEPS.length + ' plain-English steps (the last 2 are bonus) that tick themselves; a blank editor; Run draws the graph.')));
+    main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
+    const who = mine.filter(r => of(r).src);
+    main.append(h('p', {}, h('b', {}, who.filter(r => of(r).at).length + ' of ' + who.length + ' turned in'), h('span', { class:'muted' }, ' · click a student to see and run their calculator')));
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), h('th', { class:'c' }, 'Steps'), h('th', { class:'c' }, 'Bonus')),
+      ...who.map(r => { const x = of(r);
+        return h('tr', { class:'pick', onclick:() => one(r) },
+          h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)),
+          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.src ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
+          h('td', { class:'c' }, x.t ? x.t.filter((v, i) => v && !STEPS[i][3]).length + ' / ' + STEPS.filter(s => !s[3]).length : '—'),
+          h('td', { class:'c' }, x.t ? x.t.filter((v, i) => v && STEPS[i][3]).length + ' / 2' : '—'));
+      })));
+  }
+  function one(r){
+    const x = of(r), box = h('div', {});
+    main.innerHTML = '';
+    main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)));
+    main.append(h('section', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username),
+      x.at ? 'Turned in ' + x.at.slice(0, 10) : x.src ? 'Not turned in yet (still working)' : 'Has not started',
+      x.src ? [(() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(x.src); return p; })(), h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, x.src) }, '▶ Run'))] : null, box));
+    window.scrollTo(0, 0);
+  }
+  list();
+}
+
+(async () => {
+  let me = null;
+  try { me = await api('/me'); me = me && (me.user || me); } catch(e){}
+  if(!me || !me.username){
+    $('main').append(h('div', { class:'card login' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
+    return;
+  }
+  $('who').textContent = me.name || me.username;
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'graphing'); student(); }
+})();
+</script>
+</body>
+</html>

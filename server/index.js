@@ -179,7 +179,8 @@ function serveStatic(req, res, pathname){
   if(pathname === '/python' || pathname === '/python/') pathname = '/python.html';
   if(pathname === '/pyshop' || pathname === '/pyshop/') pathname = '/pyshop.html';     // Snack Shop (Python + HTML)
   if(pathname === '/quiz' || pathname === '/quiz/') pathname = '/quiz.html';
-  if(pathname === '/quiz2' || pathname === '/quiz2/') pathname = '/quiz2.html';   // Python Quiz 2           // Python Quiz (submitted, no score shown)
+  if(pathname === '/quiz2' || pathname === '/quiz2/') pathname = '/quiz2.html';
+  if(pathname === '/graphing' || pathname === '/graphing/') pathname = '/graphing.html';   // Graphing Calculator (one student's project)   // Python Quiz 2           // Python Quiz (submitted, no score shown)
   if(pathname === '/madlibs' || pathname === '/madlibs/') pathname = '/madlibs.html';    // Input Lab: Mad Libs with input()
   if(pathname === '/mymadlib' || pathname === '/mymadlib/') pathname = '/mymadlib.html';   // My Own Mad Lib: blank editor, low scaffolding
   if(pathname === '/adventure' || pathname === '/adventure/') pathname = '/adventure.html';   // Choose Your Own Adventure: if / elif / else
@@ -986,7 +987,7 @@ async function keepVersion(owner, S, text, t, by){
 /* a typed page (My Resume, Website Presentation, Game Website) the teacher has locked for a class:
    its students can open and read it, not change it, turn it in or unsubmit it (Classwork setting `locked`) */
 /* the Python labs a teacher can close per period: Classwork item -> py.code key */
-const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyquiz:'quiz', pyquiz2:'quiz2' };
+const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing' };
 async function lockedPy(u){
   if(!u || u.role !== 'student' || !u.period) return [];
   const work = (((await store.getClass(String(u.period))) || {}).data || {}).work || {};
