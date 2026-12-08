@@ -104,7 +104,7 @@ const FIELDS = [
   function summary(s){
     if(!s) return '';
     const o = [];
-    if(s.read) o.push('🔊' + (s.read > 1 ? '×2' : '')); if(s.gloss) o.push('📖'); if(s.es) o.push('ES first');
+    if(s.read) o.push('🔊' + (s.read > 1 ? '×2' : '')); if(s.gloss) o.push('📖'); 
     if(s.time > 1) o.push('⏱' + s.time + '×'); if(s.prompt) o.push('👀' + s.prompt + 'm'); if(s.brk) o.push('⏸' + s.brk + '/' + (s.brkLen || 3));
     if(s.fmt) o.push('🧩 format'); if(s.steps) o.push('📋 steps'); if(s.model) o.push('💡 example');
     return o.join(' · ');
