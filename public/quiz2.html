@@ -91,33 +91,37 @@
 <script>
 /* ---- the questions ---- */
 const MC = [
-  { id:'q1', en:'What does this print?', es:'¿Qué imprime esto?', code:'age = 12\nif age > 10:\n    print("big")\nelse:\n    print("small")',
-    opts:[['a','big'], ['b','small'], ['c','big small'], ['d','Nothing · Nada']], key:'a' },
-  { id:'q2', en:'What does this print?', es:'¿Qué imprime esto?', code:'x = 4\nprint(x == 4)',
-    opts:[['a','True'], ['b','False'], ['c','4'], ['d','x == 4']], key:'a' },
-  { id:'q3', en:'What does this print?', es:'¿Qué imprime esto?', code:'door = "left"\nprint(door != "right")',
-    opts:[['a','True'], ['b','False'], ['c','left'], ['d','Error']], key:'a' },
-  { id:'q4', en:'input() always gives back text. Which line turns the answer into a number with a decimal?', es:'input() siempre da texto. ¿Qué línea convierte la respuesta en un número con decimal?',
-    opts:[['a','price = input("Price? ")'], ['b','price = str(input("Price? "))'], ['c','price = float(input("Price? "))'], ['d','price = "float"']], key:'c' },
-  { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'keys = 3\nif keys > 3:\n    print("win")\nelse:\n    print("stuck")',
+  /* 1–3: variables and data types (string, integer, boolean) */
+  { id:'q1', en:'Which line makes a variable called name that holds the text Maya?', es:'¿Qué línea hace una variable llamada name que guarda el texto Maya?',
+    opts:[['a','name = "Maya"'], ['b','"Maya" = name'], ['c','name == "Maya"'], ['d','name = Maya']], key:'a' },
+  { id:'q2', en:'What data type is the value in this variable?', es:'¿Qué tipo de dato es el valor en esta variable?', code:'lives = 3',
+    opts:[['a','String (text) · Texto'], ['b','Integer (whole number) · Número entero'], ['c','Boolean (True / False) · Booleano'], ['d','Nothing · Nada']], key:'b' },
+  { id:'q3', en:'Which one is a boolean?', es:'¿Cuál es un booleano?',
+    opts:[['a','"True"'], ['b','1'], ['c','True'], ['d','"yes"']], key:'c' },
+  /* 4–7: print() and input() */
+  { id:'q4', en:'What does this print?', es:'¿Qué imprime esto?', code:'name = "Sam"\nprint("Hi", name)',
+    opts:[['a','Hi Sam'], ['b','Hi name'], ['c','"Hi" Sam'], ['d','Error']], key:'a' },
+  { id:'q5', en:'What does this print?', es:'¿Qué imprime esto?', code:'print("3" + "4")',
+    opts:[['a','34'], ['b','7'], ['c','3 + 4'], ['d','Error']], key:'a' },
+  { id:'q6', en:'Which line asks the user for their name and keeps the answer?', es:'¿Qué línea le pide su nombre al usuario y guarda la respuesta?',
+    opts:[['a','name = input("What is your name? ")'], ['b','input = name'], ['c','print(input)'], ['d','name = "input"']], key:'a' },
+  { id:'q7', en:'What data type does input() always give back?', es:'¿Qué tipo de dato siempre da input()?',
+    opts:[['a','String (text) · Texto'], ['b','Integer · Número entero'], ['c','Boolean · Booleano'], ['d','Nothing · Nada']], key:'a' },
+  /* 8–10: comparisons, if / else, casting */
+  { id:'q8', en:'What does this print?', es:'¿Qué imprime esto?', code:'keys = 3\nif keys > 3:\n    print("win")\nelse:\n    print("stuck")',
     opts:[['a','win'], ['b','stuck'], ['c','win stuck'], ['d','3']], key:'b' },
-  { id:'q6', en:'What is missing at the end of this line?', es:'¿Qué falta al final de esta línea?', code:'if door == "left"',
-    opts:[['a','A colon :  · Dos puntos :'], ['b','A period . · Un punto .'], ['c','A ) · Un )'], ['d','Nothing · Nada']], key:'a' },
-  { id:'q7', en:'What does this print?', es:'¿Qué imprime esto?', code:'x = "5"\nprint(x + x)',
-    opts:[['a','10'], ['b','55'], ['c','x + x'], ['d','Error']], key:'b' },
-  { id:'q8', en:'Which line asks for a whole number?', es:'¿Qué línea pide un número entero?',
-    opts:[['a','n = input("How many? ")'], ['b','n = int(input("How many? "))'], ['c','n = "int"'], ['d','int = input("How many? ")']], key:'b' },
-  { id:'q9', en:'What does this print?', es:'¿Qué imprime esto?', code:'print(5 < 3)',
-    opts:[['a','True'], ['b','False'], ['c','5 < 3'], ['d','3']], key:'b' },
+  { id:'q9', en:'What does this print?', es:'¿Qué imprime esto?', code:'door = "left"\nprint(door != "right")',
+    opts:[['a','True'], ['b','False'], ['c','left'], ['d','Error']], key:'a' },
   { id:'q10', en:'What does this print?', es:'¿Qué imprime esto?', code:'print(int("7") + 3)',
     opts:[['a','73'], ['b','10'], ['c','7 + 3'], ['d','Error']], key:'b' }
 ];
+/* 11–15: write the code, one for each idea */
 const CODE = [
-  { id:'q11', en:'Make a variable score that is 85. If score is greater than 70, print "Pass". Otherwise, print "Try again".', es:'Haz una variable score que sea 85. Si score es mayor que 70, imprime "Pass". Si no, imprime "Try again".' },
-  { id:'q12', en:'Make a variable color that is "red". If color is equal to "red", print "Stop".', es:'Haz una variable color que sea "red". Si color es igual a "red", imprime "Stop".' },
-  { id:'q13', en:'Make a variable answer that is "no". If answer is NOT equal to "yes", print "Bye".', es:'Haz una variable answer que sea "no". Si answer NO es igual a "yes", imprime "Bye".' },
-  { id:'q14', en:'Make a variable temp that is 50. If temp is greater than 80, print "Hot". else print "Cold".', es:'Haz una variable temp que sea 50. Si temp es mayor que 80, imprime "Hot". else imprime "Cold".' },
-  { id:'q15', en:'Ask "How old are you? " with input(), cast the answer with int(), and keep it in age. Then print age + 1.', es:'Pregunta "How old are you? " con input(), convierte la respuesta con int() y guárdala en age. Luego imprime age + 1.' }
+  { id:'q11', en:'Variables: make pet the string "dog", age the integer 5, and happy the boolean True. Then print all three.', es:'Variables: haz pet el texto "dog", age el entero 5 y happy el booleano True. Luego imprime los tres.' },
+  { id:'q12', en:'print(): make a variable food that is "pizza". Print "I like" and food on the same line.', es:'print(): haz una variable food que sea "pizza". Imprime "I like" y food en la misma línea.' },
+  { id:'q13', en:'input(): ask "What is your name? " with input() and keep it in name. Then print "Hi" and name.', es:'input(): pregunta "What is your name? " con input() y guárdalo en name. Luego imprime "Hi" y name.' },
+  { id:'q14', en:'if / else: make a variable score that is 85. If score is greater than 70, print "Pass". Otherwise, print "Try again".', es:'if / else: haz una variable score que sea 85. Si score es mayor que 70, imprime "Pass". Si no, imprime "Try again".' },
+  { id:'q15', en:'Casting: ask "How old are you? " with input(), cast the answer with int(), and keep it in age. Then print age + 1.', es:'Casting: pregunta "How old are you? " con input(), convierte la respuesta con int() y guárdala en age. Luego imprime age + 1.' }
 ];
 const KEY = 'quiz2', ALL = MC.length + CODE.length;
 
