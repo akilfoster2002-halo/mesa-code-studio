@@ -163,7 +163,7 @@ body.sup-fmt main{font-size:20px}body.sup-fmt .card h2{font-size:24px}body.sup-f
   }
 
   S.init = (me, page) => {
-    S.page = page; S.s = { ...((me && me.supports) || {}) }; delete S.s.es; delete S.s.auto;   /* English is always the main text (Spanish under it); nothing plays until the student taps 🔊 */ S.on = !!(me && me.role !== 'teacher');
+    S.page = page; S.s = { ...((me && me.supports) || {}) }; delete S.s.es; delete S.s.auto; delete S.s.brk; delete S.s.brkLen;   /* English is always the main text (Spanish under it); nothing plays until the student taps 🔊 */ S.on = !!(me && me.role !== 'teacher');
     if(!S.on) return;
     const st = document.createElement('style'); st.textContent = css; document.head.append(st);
     if(S.s.fmt) document.body.classList.add('sup-fmt');
