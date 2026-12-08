@@ -64,18 +64,21 @@ body.sup-fmt main{font-size:20px}body.sup-fmt .card h2{font-size:24px}body.sup-f
     if(!window.speechSynthesis) return;
     hush();
     const es = lang === 'es';
-    /* say code the way a person would: no "quote" sounds, == as "double equals" */
-    const clean = String(text).replace(/!=/g, es ? ' no es igual a ' : ' is not equal to ').replace(/==/g, es ? ' doble igual ' : ' double equals ').replace(/["“”]/g, '')
+    /* show the real text (with its : and ==), but say code the way a person would: "colon", "double equals", no "quote" sounds */
+    const say = w => w.replace(/!=/g, es ? ' no es igual a ' : ' is not equal to ').replace(/==/g, es ? ' doble igual ' : ' double equals ').replace(/["“”]/g, '')
       .replace(/\(\)/g, '').replace(/:/g, es ? ' dos puntos ' : ' colon ').replace(/\s+/g, ' ').trim();
+    const words = String(text).replace(/\s+/g, ' ').trim().split(' ');
+    let clean = '', starts = [];
+    words.forEach(wd => { const sp = say(wd); starts.push(clean.length); if(sp) clean += sp + ' '; });
+    clean = clean.trim();
     const u = new SpeechSynthesisUtterance(clean); u.lang = es ? 'es-US' : 'en-US'; u.rate = .95;
     const v = pickVoice(es); if(v) u.voice = v;
     const me = talking = { btn, box, timer:0 };
     if(btn) btn.classList.add('talking');
-    let spans = [], starts = [];
+    let spans = [];
     if(box){
       box.textContent = ''; box.hidden = false;
-      let at = 0;
-      clean.split(' ').forEach((wd, i) => { const sp = document.createElement('span'); sp.textContent = wd; spans.push(sp); starts.push(at); at += wd.length + 1; box.append(sp, ' '); });
+      words.forEach(wd => { const sp = document.createElement('span'); sp.textContent = wd; spans.push(sp); box.append(sp, ' '); });
     }
     let cur = -1, heard = false;
     const light = i => { if(i === cur || !spans[i]) return; if(spans[cur]) spans[cur].classList.remove('on'); cur = i; spans[i].classList.add('on'); };
