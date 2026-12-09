@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- =====================================================================
-     FUNCTIONS LAB. Part 1: type 4 example programs that walk through def, parameters,
-     return and calling (only the right next key goes in, like a typing game).
-     Part 2: write 4 functions; each has a checklist that turns green.
-     Saved as py.code.functions = {"typed":n,"own":{t5..t8:code}}, py.in.functions.
+     FUNCTIONS LAB. One file, functions.py, in one editor for all 8 steps. Steps 1-4: type an
+     example program (its lines tick as they appear in the file; tap a line to see what it does).
+     Steps 5-8: write a function; each has a checklist that turns green.
+     Saved as py.code.functions (the file's text), turned in as py.in.functions.
      ===================================================================== -->
 <title>Functions Lab</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
 <style>
-  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; }
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; --pink:#e0457b; }
   *{ box-sizing:border-box; }
   body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
   header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
@@ -20,50 +20,68 @@
   header h1{ font-size:18px; margin:0; flex:1; }
   main{ max-width:900px; margin:0 auto; padding:16px; }
   .es{ color:var(--muted); font-size:15px; }
-  .muted{ color:var(--muted); }
   .card{ background:#fff; border-radius:12px; padding:14px 18px; margin:0 0 14px; border-left:6px solid var(--yellow); }
   .card h2{ margin:0 0 6px; font-size:20px; }
-  .card.how{ border-left-color:var(--blue); } .card.mine{ border-left-color:var(--green); }
-  .card.done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
-  pre, code, input.type{ font:600 18px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
-  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; white-space:pre; }
-  pre.big{ font-size:22px; padding:14px 16px; }
-  input.type{ width:100%; font-size:22px; padding:12px 14px; border:3px solid var(--blue); border-radius:8px; margin-top:6px; }
-  input.type:disabled{ border-color:var(--green); background:#e8f7ec; }
-  pre.fb{ margin:8px 0 4px; font-size:22px; white-space:pre-wrap; word-break:break-all; }
-  .fb .ok{ color:var(--green); } .fb .bad{ color:#fff; background:#d33; border-radius:3px; } .fb .todo{ color:#b5bfd3; } .fb .cur{ outline:2px solid var(--blue,#3b6fd8); border-radius:3px; } .fb .bad.cur{ outline-color:#d33; }
-  @keyframes shake{ 25%{ transform:translateX(-6px) } 75%{ transform:translateX(6px) } } input.type.shake{ animation:shake .2s; border-color:#d33; }
-  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; } .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
-  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
-  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
-  .btn.run{ background:var(--green); } .btn.go{ background:var(--blue); font-size:19px; padding:12px 24px; }
-  iframe.out{ width:100%; height:240px; border:2px solid #dde3ef; border-radius:8px; background:#111722; margin-top:8px; }
-  .bar{ height:12px; background:#eef1f7; border-radius:6px; margin-top:8px; overflow:hidden; } .bar div{ height:100%; background:var(--green); }
-  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; margin-bottom:14px; }
-  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; } td.c{ text-align:center; }
-  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
-  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  .card.play{ border-left-color:var(--pink); } .card.how{ border-left-color:var(--blue); } .card.mine{ border-left-color:var(--green); } .card.bonus{ border-left-color:#f0a020; }
+  pre, code, textarea{ font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; }
+  code.k{ background:#eef4fb; padding:1px 6px; border-radius:5px; }
+  /* the editor: a see-through textarea on top of a colored copy of the code */
   .ed{ position:relative; margin-top:8px; border-radius:8px; background:var(--panel); }
-  .ed textarea, .ed pre.hl{ margin:0; border:0; padding:10px 12px; font:600 17px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; tab-size:4; white-space:pre; overflow-wrap:normal; letter-spacing:0; }
-  .ed textarea{ position:relative; z-index:1; display:block; width:100%; min-height:220px; resize:vertical; border-radius:8px; background:transparent; color:transparent; caret-color:#fff; overflow:auto; }
+  .ed textarea, .ed pre.hl{ margin:0; border:0; padding:10px 12px; font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace;
+    tab-size:4; white-space:pre; overflow-wrap:normal; letter-spacing:0; }
+  .ed textarea{ position:relative; z-index:1; display:block; width:100%; min-height:260px; resize:vertical; border-radius:8px;
+    background:transparent; color:transparent; caret-color:#fff; overflow:auto; }
   .ed textarea::selection{ background:rgba(120,160,255,.35); color:transparent; }
   .ed pre.hl{ position:absolute; inset:0; overflow:hidden; color:var(--code); pointer-events:none; }
+  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; font-style:italic; }
+  .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
   .legend{ display:flex; flex-wrap:wrap; gap:12px; font:600 14px system-ui; margin-top:6px; color:var(--muted); }
   .legend b{ font:600 15px "Ubuntu Mono", ui-monospace, Menlo, monospace; padding:1px 6px; border-radius:5px; background:var(--panel); }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); } .btn.go{ background:var(--blue); } .btn.light{ background:#e6ebf5; color:var(--ink); }
+  iframe.out{ width:100%; height:240px; border:2px solid #dde3ef; border-radius:8px; background:#111722; margin-top:8px; }
   .checks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-  .chk{ border-radius:20px; padding:4px 12px; font-size:15px; font-weight:700; background:#eef1f7; color:var(--muted); } .chk.ok{ background:#e8f7ec; color:#1d7a39; }
+  .chk{ border-radius:20px; padding:4px 12px; font-size:15px; font-weight:700; background:#eef1f7; color:var(--muted); }
+  .chk.ok{ background:#e8f7ec; color:#1d7a39; }
+  .done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
+  .login{ border-left-color:#c33; }
+  details summary{ cursor:pointer; font-weight:700; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs .btn{ background:#e6ebf5; color:var(--ink); } .tabs .btn.on{ background:var(--blue); color:#fff; }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; }
+  td.c{ text-align:center; } tr.pick{ cursor:pointer; } tr.pick:hover{ background:#f4f8fd; }
+  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  .muted{ color:var(--muted); }
   .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
-  .dot{ height:36px; padding:0 12px; border-radius:18px; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
-  .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; }
+  .dot{ width:36px; height:36px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
+  .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
+  .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
+  .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
+  .say{ font-size:21px; font-weight:600; line-height:1.4; margin:6px 0 2px; }
+  mark.kw{ background:#fff1b8; color:#1d2b4f; font-family:"Ubuntu Mono", ui-monospace, Menlo, monospace; font-weight:700; padding:0 5px; border-radius:5px; box-shadow:inset 0 -2px 0 #ffd43b; }
+  .es mark.kw{ background:#fff7d6; }
+  mark.kw.str{ background:#e0f5e4; color:#17692f; box-shadow:inset 0 -2px 0 #2fa84f; white-space:pre-wrap; }
+  .pieces{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; }
+  .pieces .pl{ color:var(--muted); font-size:14px; font-weight:700; margin-right:2px; }
+  .pc{ background:var(--panel); color:var(--code); border-radius:8px; padding:4px 10px; font:600 18px/1.4 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre; }
+  .inside{ color:var(--muted); font-size:14px; font-weight:600; margin-top:4px; }
+  .btn.small{ padding:4px 12px; font-size:14px; margin-top:8px; }
   .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
-  .big2{ font-size:19px; font-weight:600; margin:4px 0 2px; }
-  .btn.light{ background:#e6ebf5; color:var(--ink); } .btn:disabled{ opacity:.45; cursor:default; }
-  tr.pick:hover{ background:#f4f8fd; }
-  /* spaces you must type: a visible dot in a box */
-  .sp{ display:inline-block; min-width:.6em; text-align:center; background:rgba(255,212,59,.22); color:#ffd43b; border-radius:3px; box-shadow:inset 0 -2px 0 #ffd43b; }
-  .fb .sp{ background:#e3e9f5; color:#7a8aad; box-shadow:inset 0 -2px 0 #9fb0d0; } .fb .sp.ok{ background:#d7f2de; color:var(--green); box-shadow:inset 0 -2px 0 var(--green); }
-  .fb .sp.cur{ background:#fff4c2; color:#8a6400; }
+  .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
+  .card.done, .card.login{ margin:10px 0 0; }
   [hidden]{ display:none !important; }
+  /* only this lab: line numbers, and the example whose lines tick as they are typed */
+  .ed{ display:flex; overflow:hidden; }
+  .ed pre.nums{ flex:0 0 auto; margin:0; padding:10px 8px 10px 12px; text-align:right; min-width:44px; color:#66718c; height:320px; overflow:hidden; user-select:none; }
+  .ed .code{ position:relative; flex:1; min-width:0; } .ed textarea{ height:320px; resize:none; outline:0; } .ed:focus-within{ box-shadow:0 0 0 3px #a9c8e6; }
+  .ex{ background:var(--panel); color:var(--code); border-radius:8px; padding:8px 0; margin:10px 0 8px; overflow:auto; }
+  .ex button{ display:flex; gap:10px; width:100%; min-width:max-content; border:0; background:none; color:inherit; text-align:left; padding:2px 12px; cursor:pointer; font:600 18px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre; }
+  .ex button:hover{ background:#28304a; } .ex button.on{ background:#33405f; } .ex .tick{ width:1.2em; color:#66718c; } .ex .ok .tick{ color:#6fdc8c; }
+  .why{ min-height:52px; }
 </style>
 </head>
 <body>
@@ -118,7 +136,7 @@ input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px s
     const g = py.toPy({ _answers:answers });
     let waiting = false, err = '';
     try { await py.runPythonAsync(PRE, { globals:g }); await py.runPythonAsync(code, { globals:g }); }
-    catch(e){ const m = String(e.message || e); if(m.includes('NeedInput')) waiting = true; else err = m.trim().split('\\n').pop(); }
+    catch(e){ const m = String(e.message || e); if(m.includes('NeedInput')) waiting = true; else { const at = [...m.matchAll(/File "<exec>", line (\\d+)/g)].pop(); err = (at ? 'Line · Línea ' + at[1] + ': ' : '') + m.trim().split('\\n').pop(); } }
     g.destroy();
     paint();
     if(waiting){
@@ -145,7 +163,6 @@ function runInto(box, code){
 const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type']);
 const KWS = new Set(['if','elif','else','while','for','in','and','or','not','True','False','None','def','return','import','from','try','except']);
 function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-const showSpaces = html => html.replace(/(<[^>]*>)|( )/g, (m, tag) => tag || '<span class="sp">·</span>');
 function highlight(src){
   return src.replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([=+\-*/<>!]+)|([^#"'\w=+\-*/<>!]+)/g,
     (m, c, str, num, word, op, other) => {
@@ -158,14 +175,13 @@ function highlight(src){
     }) + '\n';
 }
 
-/* ---- the programs to type (about 30 minutes) ---- */
 function editor(ta){
-  const pre = h('pre', { class:'hl', 'aria-hidden':'true' });
-  const paint = () => { pre.innerHTML = highlight(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  const pre = h('pre', { class:'hl', 'aria-hidden':'true' }), nums = h('pre', { class:'nums', 'aria-hidden':'true' });
+  const paint = () => { pre.innerHTML = highlight(ta.value); nums.textContent = ta.value.split('\n').map((_, i) => i + 1).join('\n') + '\n\n'; nums.scrollTop = ta.scrollTop; pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
   ta.addEventListener('input', paint); ta.addEventListener('scroll', paint);
   new ResizeObserver(paint).observe(ta);
   paint();
-  return h('div', {}, h('div', { class:'ed' }, pre, ta),
+  return h('div', {}, h('div', { class:'ed' }, nums, h('div', { class:'code' }, pre, ta)),
     h('div', { class:'legend' }, h('span', {}, h('b', { class:'hl' }, h('span', { class:'f' }, 'print')), ' function · función'),
       h('span', {}, h('b', { class:'hl' }, h('span', { class:'s' }, '"text"')), ' string'),
       h('span', {}, h('b', { class:'hl' }, h('span', { class:'v' }, 'name')), ' variable'),
@@ -174,7 +190,7 @@ function editor(ta){
 }
 
 const KEY = 'functions';
-/* Part 1: copy these, like a typing game. Each line has a note: what it does. */
+/* Steps 1-4: example programs to type. Each line has a note: what it does. */
 const PROGS = [
   { t:'👋 1. A function with no inputs', es:'1. Una función sin entradas', lines:[
     ['def say_hello():', 'def makes a new function called say_hello. The ( ) are empty: it needs no inputs. The line ends with :', 'def crea una función nueva llamada say_hello. Los ( ) están vacíos: no necesita entradas. La línea termina con :'],
@@ -202,190 +218,191 @@ const PROGS = [
     ['print(half(price))', 'half of the price. If you type 30, it shows 15.0.', 'la mitad del precio. Si escribes 30, muestra 15.0.'],
     ['print(is_big(half(price)))', 'The answer of one function goes into another: is_big(15.0) is True.', 'La respuesta de una función entra en otra: is_big(15.0) es True.'] ] }
 ];
-/* Part 2: write your own. Each check is a regex on the code (spaces don't matter much). */
+/* the indented lines under "def name(...):" (all the steps share one file, so a check must look in its own function) */
+function bodyOf(src, name){
+  const L = src.split('\n'), i = L.findIndex(x => new RegExp('^def\\s+' + name + '\\b').test(x)), out = [];
+  if(i >= 0) for(let j = i + 1; j < L.length && (!L[j].trim() || /^\s/.test(L[j])); j++) out.push(L[j]);
+  return out.join('\n');
+}
+/* Steps 5-8: write your own. Each check is a regex on the file, or a function of it. */
 const TASKS = [
   { id:'t5', icon:'🎉', t:'5. cheer()', en:'Make a function called cheer with no inputs. Inside, print "Go team!". Then call cheer 3 times.',
     es:'Haz una función llamada cheer sin entradas. Adentro, imprime "Go team!". Luego llama a cheer 3 veces.',
-    checks:[ [/^def\s+cheer\s*\(\s*\)\s*:/m, 'def cheer(): with a colon', 'def cheer(): con dos puntos'], [/^[ \t]+print\s*\(/m, 'a print inside (4 spaces in)', 'un print adentro (4 espacios)'],
+    checks:[ [/^def\s+cheer\s*\(\s*\)\s*:/m, 'def cheer(): with a colon', 'def cheer(): con dos puntos'], [s => /^[ \t]+print\s*\(/m.test(bodyOf(s, 'cheer')), 'a print inside (4 spaces in)', 'un print adentro (4 espacios)'],
       [s => (s.match(/^cheer\s*\(\s*\)/gm) || []).length >= 3, 'cheer() called 3 times', 'cheer() llamada 3 veces'] ] },
   { id:'t6', icon:'🎂', t:'6. birthday(name)', en:'Make a function called birthday that takes name. It prints "Happy birthday, " + name + "!". Call it with 2 different names.',
     es:'Haz una función llamada birthday que recibe name. Imprime "Happy birthday, " + name + "!". Llámala con 2 nombres diferentes.',
-    checks:[ [/^def\s+birthday\s*\(\s*name\s*\)\s*:/m, 'def birthday(name):', 'def birthday(name):'], [/^[ \t]+print\s*\(.*\bname\b/m, 'prints using name inside', 'imprime usando name adentro'],
+    checks:[ [/^def\s+birthday\s*\(\s*name\s*\)\s*:/m, 'def birthday(name):', 'def birthday(name):'], [s => /^[ \t]+print\s*\(.*\bname\b/m.test(bodyOf(s, 'birthday')), 'prints using name inside', 'imprime usando name adentro'],
       [s => (s.match(/^birthday\s*\(\s*["'].+["']\s*\)/gm) || []).length >= 2, 'called with 2 names in quotes', 'llamada con 2 nombres entre comillas'] ] },
   { id:'t7', icon:'✖️', t:'7. triple(n)', en:'Make a function called triple that takes n and returns n times 3. Then print triple(5). It should show 15.',
     es:'Haz una función llamada triple que recibe n y devuelve n por 3. Luego imprime triple(5). Debe mostrar 15.',
-    checks:[ [/^def\s+triple\s*\(\s*\w+\s*\)\s*:/m, 'def triple(n):', 'def triple(n):'], [/^[ \t]+return\s+\w+\s*\*\s*3\b|^[ \t]+return\s+3\s*\*\s*\w+/m, 'return n * 3', 'return n * 3'],
+    checks:[ [/^def\s+triple\s*\(\s*\w+\s*\)\s*:/m, 'def triple(n):', 'def triple(n):'], [s => /^[ \t]+return\s+\(?\s*(\w+\s*\*\s*3\b|3\s*\*\s*\w+)/m.test(bodyOf(s, 'triple')), 'return n * 3', 'return n * 3'],
       [/print\s*\(\s*triple\s*\(\s*5\s*\)\s*\)/, 'print(triple(5))', 'print(triple(5))'] ] },
   { id:'t8', icon:'🍕', t:'8. split(bill, people)', en:'Pizza costs money! Make a function called split that takes bill and people and returns bill divided by people. Ask for the bill with float(input()) and the people with int(input()). Then print split(bill, people).',
     es:'¡La pizza cuesta! Haz una función llamada split que recibe bill y people y devuelve bill dividido entre people. Pide el bill con float(input()) y la gente con int(input()). Luego imprime split(bill, people).',
-    checks:[ [/^def\s+split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def split with 2 inputs', 'def split con 2 entradas'], [/^[ \t]+return\s+\w+\s*\/\s*\w+/m, 'return bill / people', 'return bill / people'],
-      [/float\s*\(\s*input\s*\(/, 'float(input()) for the bill', 'float(input()) para el bill'], [/int\s*\(\s*input\s*\(/, 'int(input()) for the people', 'int(input()) para la gente'],
+    checks:[ [/^def\s+split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def split with 2 inputs', 'def split con 2 entradas'], [s => /^[ \t]+return\s+\(?\s*\w+\s*\/\s*\w+/m.test(bodyOf(s, 'split')), 'return bill / people', 'return bill / people'],
+      [/^(?!price\b)\w+\s*=\s*float\s*\(\s*input\s*\(/m, 'float(input()) for the bill', 'float(input()) para el bill'], [/\bint\s*\(\s*input\s*\(/, 'int(input()) for the people', 'int(input()) para la gente'],
       [/print\s*\(\s*split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*\)/, 'print(split(bill, people))', 'print(split(bill, people))'] ] }
 ];
-const TOTAL = PROGS.reduce((n, p) => n + p.lines.length, 0);
-const lineAt = k => { for(let p = 0; p < PROGS.length; p++){ if(k < PROGS[p].lines.length) return { p, l:k }; k -= PROGS[p].lines.length; } return null; };
+/* same line? spaces outside the quotes don't matter; everything else does */
+function norm(line){
+  let out = '', q = null;
+  for(const ch of line.trim()){
+    if(q){ if(ch === q){ q = null; out += '"'; } else out += ch; }
+    else if(ch === '"' || ch === "'"){ q = ch; out += '"'; }
+    else if(ch === '#') break;
+    else out += /\s/.test(ch) ? ' ' : ch;
+  }
+  // a space only counts between two words (def greet, not defgreet)
+  return out.split(/("[^"]*")/).map((p, i) => i % 2 ? p : p.replace(/ +/g, ' ').replace(/(\W) | (?=\W)/g, '$1').replace(/^ | $/g, '')).join('');
+}
+const ind = x => /^\s/.test(x);
+/* how many lines of an example are in the file, in order */
+function typed(prog, src){
+  let n = 0;
+  for(const x of String(src || '').split('\n')) if(n < prog.lines.length && norm(x) === norm(prog.lines[n][0]) && ind(x) === ind(prog.lines[n][0])) n++;
+  return n;
+}
 const passes = (task, src) => task.checks.map(([c]) => typeof c === 'function' ? c(src || '') : c.test(src || ''));
-const parse = v => { try { const o = JSON.parse(v || '{}'); return { typed:o.typed || 0, own:o.own || {} }; } catch(e){ return { typed:0, own:{} }; } };
+const STEPS = [...PROGS, ...TASKS];
+const stepDone = (s, src) => s.lines ? typed(s, src) === s.lines.length : passes(s, src).every(Boolean);
+/* the saved file; work from the first version of this lab ({"typed":n,"own":{…}}) is put together as one file */
+function fileOf(raw){
+  if(!/^\{"(typed|own)"/.test(raw || '')) return raw || '';
+  try { const o = JSON.parse(raw); let n = o.typed || 0; const parts = [];
+    for(const p of PROGS){ if(n > 0) parts.push(p.lines.slice(0, n).map(x => x[0]).join('\n')); n -= p.lines.length; }
+    for(const t of TASKS) if((o.own || {})[t.id]) parts.push(o.own[t.id].trimEnd());
+    return parts.length ? parts.join('\n\n') + '\n' : '';
+  } catch(e){ return raw; }
+}
 const sayBtns = (en, es) => window.SUP && SUP.sayBtns ? SUP.sayBtns(en, es) : null;
+const gloss = el => window.SUP && SUP.gloss ? SUP.gloss(el) : el;
 
-/* ---- the student ---- */
+/* ---- the student: the step on top, one editor under it ---- */
 async function student(){
-  let data = { code:{}, in:{} };
-  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){}
+  let data = { code:{}, in:{} }, closed = false;
+  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; closed = (r.closed || []).includes(KEY); }
+  catch(e){ $('main').append(h('section', { class:'card login' }, '⚠️ Your work could not load. Reload the page. ', h('span', { class:'es' }, 'Tu trabajo no cargó. Recarga la página.'))); return; }
   data.code = data.code || {}; data.in = data.in || {};
-  const st = parse(data.code[KEY]);
-  st.typed = Math.min(TOTAL, st.typed);
-  let showRun = null, part = st.typed >= TOTAL ? 2 : 1, task = 0;
-  const main = $('main'), saved = h('span', { class:'es' });
-  let timer;
+  const turnedIn = () => !!data.in[KEY];
+  const saved = h('span', { class:'es' }), dots = h('div', { class:'dots' }), card = h('section', { class:'card mine' }), box = h('div', {});
+  const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', 'aria-label':'functions.py', placeholder:'# type your code here · escribe tu código aquí' });
+  ta.value = fileOf(data.code[KEY]);
+  const doneAll = () => STEPS.every(s => stepDone(s, ta.value));
+  let now = Math.max(0, STEPS.findIndex(s => !stepDone(s, ta.value))), timer, refresh = () => {};
+
   async function put(py){
     try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
       data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
-    catch(e){ saved.textContent = '⚠️ Not saved yet · Sin guardar'; return false; }
+    catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
   }
-  const save = () => put({ code:{ [KEY]:JSON.stringify(st) } });
-  const ownDone = () => TASKS.filter(t => passes(t, st.own[t.id]).every(Boolean)).length;
-  function top(){
-    return h('div', { class:'card' },
-      h('div', { class:'row', style:'margin:0' },
-        h('button', { class:'btn ' + (part === 1 ? 'go' : 'light'), type:'button', onclick:() => { part = 1; showRun = null; draw(); } }, '⌨️ Part 1: Copy · Copiar  (' + st.typed + '/' + TOTAL + ')'),
-        h('button', { class:'btn ' + (part === 2 ? 'go' : 'light'), type:'button', onclick:() => { part = 2; draw(); } }, '✍️ Part 2: Your own · Tus funciones  (' + ownDone() + '/' + TASKS.length + ')'),
-        saved),
-      h('div', { class:'bar' }, h('div', { style:'width:' + Math.round((st.typed / TOTAL * 50) + ownDone() / TASKS.length * 50) + '%' })));
+  const save = () => { clearTimeout(timer); return put({ code:{ [KEY]:ta.value } }); };
+
+  // go to a step; the cursor goes to a fresh line at the end of the file if the step is not started
+  function go(i, fresh){
+    now = i; drawStep(); window.scrollTo(0, 0);   // Next is under the editor: back up to the new step
+    if(ta.readOnly) return;
+    if(fresh && ta.value.trim() && !stepDone(STEPS[i], ta.value)){ ta.value = ta.value.trimEnd() + '\n\n'; ta.dispatchEvent(new Event('input')); }
+    ta.focus({ preventScroll:true }); if(fresh){ ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight; }
   }
-  function programCard(p, upto, run){
-    const code = PROGS[p].lines.map(x => x[0]);
-    const pre = h('pre', { class:'show hl' }); pre.innerHTML = highlight(code.slice(0, upto).join('\n') || ' ');
-    const box = h('div', {});
-    const card = h('section', { class:'card how' }, h('h2', {}, PROGS[p].t, ' ', h('span', { class:'es' }, '· ' + PROGS[p].es)), pre,
-      run ? h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, code.join('\n')) }, '▶ Run · Correr')) : null, box);
-    if(run) runInto(box, code.join('\n'));
-    return card;
-  }
-  function draw(){
-    main.innerHTML = ''; main.append(top());
-    if(part === 2) return own();
-    if(showRun != null){
-      const p = showRun;
-      main.append(h('section', { class:'card done' }, '🎉 You typed the whole program! See what it does. · ¡Escribiste todo el programa! Mira lo que hace.'),
-        programCard(p, PROGS[p].lines.length, true),
-        h('div', { class:'row' }, h('button', { class:'btn go', type:'button', onclick:() => { showRun = null; if(st.typed >= TOTAL) part = 2; draw(); } },
-          st.typed >= TOTAL ? 'Part 2: write your own ▶ · Parte 2 ▶' : 'Next program · Siguiente programa ▶')));
-      return;
+  function drawStep(){
+    const s = STEPS[now], ex = !!s.lines, title = (ex ? s.t : s.icon + ' ' + s.t).replace(/ \d\. /, ' ');
+    card.innerHTML = '';
+    card.append(h('h2', {}, h('span', { class:'num' }, String(now + 1)), title, ' ', h('span', { class:'es' }, ex ? '· ' + s.es.replace(/^\d\. /, '') : '')));
+    let update;
+    if(ex){
+      const rows = s.lines.map(([code], i) => { const c = h('span', { class:'hl' }); c.innerHTML = highlight(code).trimEnd();
+        return h('button', { type:'button', onclick:() => why(i) }, h('span', { class:'tick' }, '○'), c); });
+      const note = h('div', { class:'why' });
+      const why = i => { rows.forEach((r, j) => r.classList.toggle('on', i === j)); const [, en, es] = s.lines[i];
+        note.innerHTML = ''; note.append(gloss(h('div', { class:'big' }, en)), h('div', { class:'es' }, es), sayBtns(en, es) || ''); };
+      card.append(h('div', {}, 'Type this program. Tap a line to see what it does. ', h('span', { class:'es' }, 'Escribe este programa. Toca una línea para ver qué hace.')),
+        h('div', { class:'ex' }, ...rows), note);
+      let last = -1;
+      update = () => { const n = typed(s, ta.value); if(n === last) return; last = n;
+        rows.forEach((r, i) => { r.classList.toggle('ok', i < n); r.firstChild.textContent = i < n ? '✓' : '○'; });
+        why(Math.min(n, s.lines.length - 1)); };   // the note follows the next line to type
+    } else {
+      const chk = h('div', { class:'checks' });
+      card.append(gloss(h('div', { class:'say' }, s.en)), h('div', { class:'es' }, s.es), sayBtns(s.en, s.es) || '', chk);
+      update = () => { chk.innerHTML = ''; passes(s, ta.value).forEach((ok, i) => { const [, en, es] = s.checks[i];
+        chk.append(h('span', { class:'chk' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + en + (en === es ? '' : ' · ' + es))); }); };
     }
-    if(st.typed >= TOTAL){
-      main.append(h('section', { class:'card done' }, '✅ Part 1 done! · ¡Parte 1 lista!',
-        h('div', { class:'row' }, h('button', { class:'btn go', type:'button', onclick:() => { part = 2; draw(); } }, 'Part 2 ▶'))));
-      PROGS.forEach((_, p) => main.append(programCard(p, PROGS[p].lines.length, false)));
-      return;
-    }
-    const { p, l } = lineAt(st.typed), [want, en, es] = PROGS[p].lines[l];
-    const target = h('pre', { class:'show hl big' }); target.innerHTML = showSpaces(highlight(want));
-    const fb = h('pre', { class:'fb' });
-    const ta = h('input', { class:'type', type:'text', spellcheck:'false', autocapitalize:'off', autocomplete:'off', autocorrect:'off', placeholder:'Type the line here · Escribe la línea aquí' });
-    const note = h('div', { class:'es' });
-    let misses = 0;
-    function paint(miss){
-      const got = ta.value; fb.innerHTML = '';
-      for(let i = 0; i < want.length; i++){
-        const ch = want[i] === ' ' ? '·' : want[i];
-        fb.append(h('span', { class:(i < got.length ? 'ok' : i === got.length ? (miss ? 'bad cur' : 'cur') : 'todo') + (want[i] === ' ' ? ' sp' : '') }, ch));
-      }
-      note.textContent = miss ? '🔴 Wrong key! Type the one with the box. · ¡Tecla equivocada! Escribe la del cuadro.' : (misses ? '❌ ' + misses + ' wrong keys · teclas equivocadas' : '');
-      if(got === want){
-        ta.disabled = true; st.typed++; save(); if(window.SUP) SUP.progress();
-        if(l === PROGS[p].lines.length - 1) showRun = p;
-        setTimeout(draw, 250);
-      }
-    }
-    ta.addEventListener('beforeinput', e => {
-      if(e.inputType && e.inputType.startsWith('delete')){ e.preventDefault(); return; }
-      const next = want[ta.value.length], typed = e.data;
-      if(typed == null){ e.preventDefault(); return; }
-      if(typed.length === 1 && typed === next) return;
-      e.preventDefault(); misses++; paint(true);
-      ta.classList.remove('shake'); void ta.offsetWidth; ta.classList.add('shake');
-    });
-    ta.addEventListener('keydown', e => { if(e.key === 'Tab'){ e.preventDefault(); } });
-    ta.addEventListener('input', () => { if(!want.startsWith(ta.value)) ta.value = ''; paint(false); });
-    ['paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
-    const S = window.SUP, esFirst = S && S.on && S.s.es;
-    const say = esFirst ? [h('div', { class:'big2' }, es), h('div', { class:'es' }, en)] : [h('div', { class:'big2' }, en), h('div', { class:'es' }, es)];
-    if(S && S.gloss) say.forEach(S.gloss);
-    main.append(h('section', { class:'card mine' },
-      h('h2', {}, PROGS[p].t, ' ', h('span', { class:'es' }, '· line ' + (l + 1) + ' of ' + PROGS[p].lines.length + ' · línea ' + (l + 1) + ' de ' + PROGS[p].lines.length)),
-      ...say, sayBtns(en, es),
-      /^ /.test(want) ? h('div', { class:'tip' }, '↦ Starts with 4 spaces (····): press the space bar 4 times. · Empieza con 4 espacios: presiona la barra 4 veces.') : null,
-      target, ta, fb, note),
-      programCard(p, l, false));
-    paint(false); ta.focus();
-  }
-  function own(){
-    const t = TASKS[task], box = h('div', {}), chk = h('div', { class:'checks' });
-    main.append(h('div', { class:'dots' }, ...TASKS.map((x, i) => h('button', { type:'button', class:'dot wide' + (passes(x, st.own[x.id]).every(Boolean) ? ' fill' : '') + (i === task ? ' now' : ''),
-      onclick:() => { task = i; draw(); } }, x.icon + ' ' + (i + 5)))));
-    let turnBtn = null;
-    const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:'# write your function here · escribe tu función aquí' });
-    ta.value = st.own[t.id] || '';
-    const paintChecks = () => { chk.innerHTML = ''; passes(t, ta.value).forEach((ok, i) => chk.append(h('span', { class:'chk' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + t.checks[i][1] + ' · ' + t.checks[i][2]))); if(turnBtn) turnBtn.disabled = ownDone() < TASKS.length && !data.in[KEY]; };
-    ta.addEventListener('input', () => { st.own[t.id] = ta.value; paintChecks(); saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
-    ta.addEventListener('keydown', e => { if(e.key === 'Tab'){ e.preventDefault(); ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
-      if(e.key === 'Enter'){ const line = ta.value.slice(0, ta.selectionStart).split('\n').pop(); const ind = (line.match(/^ */)[0]) + (/:\s*$/.test(line) ? '    ' : '');
-        if(ind){ e.preventDefault(); ta.setRangeText('\n' + ind, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } } });
-    ['paste','drop'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
-    const S = window.SUP, esFirst = S && S.on && S.s.es, ask = esFirst ? [h('div', { class:'big2' }, t.es), h('div', { class:'es' }, t.en)] : [h('div', { class:'big2' }, t.en), h('div', { class:'es' }, t.es)];
-    if(S && S.gloss) ask.forEach(S.gloss);
-    const all = ownDone() === TASKS.length, turned = !!data.in[KEY];
-    turnBtn = h('button', { class:'btn go', type:'button', disabled:!all && !turned }, turned ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar');
-    turnBtn.onclick = async () => {
-      if(turned){ await put({ in:{ [KEY]:false } }); draw(); return; }
-      if(!confirm('Turn in your functions? · ¿Entregar tus funciones?')) return;
-      if(await save()) await put({ in:{ [KEY]:true } }); draw();
+    refresh = () => {
+      update();
+      const ok = stepDone(s, ta.value);
+      next.hidden = now === STEPS.length - 1;
+      next.className = 'btn ' + (ok ? 'go' : 'light'); next.textContent = ok ? '✅ Next step · Siguiente ▶' : '⏭ Skip for now · Saltar por ahora';
+      dots.innerHTML = '';
+      dots.append(...STEPS.map((x, i) => h('button', { type:'button', class:'dot' + (stepDone(x, ta.value) ? ' fill' : '') + (i === now ? ' now' : ''), title:'Step ' + (i + 1), onclick:() => go(i) }, String(i + 1))));
+      state();
     };
-    main.append(h('section', { class:'card mine' }, h('h2', {}, t.icon + ' ' + t.t), ...ask, sayBtns(t.en, t.es),
-      h('div', { class:'es', style:'margin-top:6px' }, 'Look back at Part 1 if you need an example. · Mira la Parte 1 si necesitas un ejemplo.'),
-      editor(ta), chk,
-      h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => { runInto(box, ta.value); if(window.SUP) SUP.progress(); } }, '▶ Run · Correr'),
-        task < TASKS.length - 1 ? h('button', { class:'btn light', type:'button', onclick:() => { task++; draw(); } }, 'Next · Siguiente ▶') : null,
-        h('span', { style:'flex:1' }), turnBtn),
-      turned ? h('div', { class:'card done' }, '✅ Turned in! · ¡Entregado!') : !all ? h('div', { class:'es' }, 'Turn in opens when all 4 have every check ✓. · Entregar se abre cuando las 4 tienen todo ✓.') : null,
-      box));
-    paintChecks();
+    refresh();
   }
-  draw();
+
+  const next = h('button', { type:'button', onclick:() => go(now + 1, true) });
+  const turnBtn = h('button', { class:'btn go', type:'button' }), msg = h('div', {});
+  function state(){
+    const all = doneAll(), t = turnedIn();
+    ta.readOnly = t || closed;
+    turnBtn.textContent = t ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar'; turnBtn.hidden = closed || (!all && !t);
+    msg.className = t || closed ? 'card done' : 'es';
+    msg.textContent = t ? '✅ Turned in! · ¡Entregado!' : closed ? '🔒 This lab is closed. · Este laboratorio está cerrado.' : all ? '' : 'Turn in opens when all 8 steps are green. · Entregar se abre cuando los 8 pasos están en verde.';
+  }
+  turnBtn.onclick = async () => {
+    if(turnedIn()){ await put({ in:{ [KEY]:false } }); state(); return; }
+    if(!confirm('Turn in your functions? · ¿Entregar tus funciones?')) return;
+    if(await save()) await put({ in:{ [KEY]:true } });
+    state();
+  };
+  ta.addEventListener('input', () => { refresh(); saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
+  ta.addEventListener('keydown', e => {
+    if(ta.readOnly || e.isComposing) return;
+    const a = ta.selectionStart, b = ta.selectionEnd, line = ta.value.slice(0, a).split('\n').pop();
+    const ins = (t, from) => { e.preventDefault(); ta.setRangeText(t, from == null ? a : from, b, 'end'); ta.dispatchEvent(new Event('input')); };
+    if(e.key === 'Tab' && !e.shiftKey) ins('    ');
+    else if(e.key === 'Enter'){ ins('\n' + line.match(/^ */)[0] + (/:\s*$/.test(line) ? '    ' : ''));   // 4 spaces in after a colon
+      if(ta.selectionEnd === ta.value.length) ta.scrollTop = ta.scrollHeight; }
+    else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(line)) ins('', a - 4);                     // and 4 spaces back out
+  });
+  ['paste','drop'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));   // the code is typed, not pasted
+
+  $('main').append(dots, card, h('section', { class:'card how' }, h('h2', {}, '📄 functions.py ', saved), editor(ta),
+    h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => { runInto(box, ta.value); if(window.SUP) SUP.progress(); } }, '▶ Run · Correr'), next, turnBtn), msg, box));
+  go(now, !!ta.value.trim() && !turnedIn() && !closed && !doneAll());
 }
 
 /* ---- the teacher ---- */
 async function teacher(){
   const main = $('main');
   let rows = [];
-  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card' }, 'Could not load the students.')); return; }
+  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
   const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
   let period = new URLSearchParams(location.search).get('p') || periods[0];
-  const of = r => { const py = r.py || {}, raw = (py.code || {})[KEY]; return { raw, st:parse(raw), at:(py.in || {})[KEY] || null }; };
+  const of = r => { const py = r.py || {}; const src = fileOf((py.code || {})[KEY]); return { src, at:(py.in || {})[KEY] || null }; };
   function list(){
     main.innerHTML = '';
     const mine = rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name));
-    main.append(h('section', { class:'card' }, h('h2', {}, '🧩 Functions Lab'),
-      h('div', {}, 'Part 1: type 4 example programs (' + TOTAL + ' lines, only the right key works). Part 2: write 4 functions; each has a checklist.')));
-    main.append(h('div', { class:'row', style:'margin:0 0 12px' }, ...periods.map(p => h('button', { class:'btn ' + (p === period ? 'go' : 'light'), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
-    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), h('th', { class:'c' }, 'Part 1 lines'), ...TASKS.map(t => h('th', { class:'c' }, t.icon + ' ' + t.t.split(' ')[1]))),
+    main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
+    main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · steps 1–4: type an example · steps 5–8: write a function · click a student to see and run their file')));
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), ...STEPS.map((_, i) => h('th', { class:'c', style:'text-align:center' }, String(i + 1)))),
       ...mine.map(r => { const x = of(r);
-        return h('tr', { class:'pick', style:'cursor:pointer', onclick:() => one(r) },
+        return h('tr', { class:'pick', onclick:() => one(r) },
           h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)),
-          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.raw ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
-          h('td', { class:'c' }, x.raw ? Math.min(TOTAL, x.st.typed) + ' / ' + TOTAL : '—'),
-          ...TASKS.map(t => { const ok = passes(t, x.st.own[t.id]); return h('td', { class:'c' }, x.st.own[t.id] ? ok.filter(Boolean).length + '/' + ok.length : '—'); }));
+          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.src ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
+          ...STEPS.map(s => { if(!x.src) return h('td', { class:'c' }, '—'); if(stepDone(s, x.src)) return h('td', { class:'c' }, '✓');
+            const n = s.lines ? typed(s, x.src) : passes(s, x.src).filter(Boolean).length; return h('td', { class:'c muted' }, n ? n + '/' + (s.lines || s.checks).length : ''); }));
       })));
   }
   function one(r){
-    const x = of(r); main.innerHTML = '';
-    main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)),
-      h('section', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username), 'Part 1: ' + Math.min(TOTAL, x.st.typed) + ' / ' + TOTAL + ' lines typed'));
-    TASKS.forEach(t => { const src = x.st.own[t.id] || '', box = h('div', {}), pre = h('pre', { class:'show hl' }); pre.innerHTML = src ? highlight(src) : '<span class="c">(nothing yet)</span>';
-      main.append(h('section', { class:'card how' }, h('h2', {}, t.icon + ' ' + t.t), h('div', { class:'muted' }, t.en), pre,
-        h('div', { class:'checks' }, ...passes(t, src).map((ok, i) => h('span', { class:'chk' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + t.checks[i][1]))),
-        src ? h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, src) }, '▶ Run')) : null, box)); });
+    const x = of(r), box = h('div', {});
+    main.innerHTML = '';
+    main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)));
+    main.append(h('section', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username),
+      x.at ? 'Turned in ' + x.at.slice(0, 10) : x.src ? 'Not turned in yet (still working)' : 'Has not started',
+      x.src ? [h('div', { class:'checks' }, ...STEPS.map((s, i) => { const ok = stepDone(s, x.src); return h('span', { class:'chk' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + (i + 1)); })),
+        (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(x.src); return p; })(),
+        h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, x.src) }, '▶ Run'))] : null, box));
     window.scrollTo(0, 0);
   }
   list();
@@ -395,7 +412,7 @@ async function teacher(){
   let me = null;
   try { me = await api('/me'); me = me && (me.user || me); } catch(e){}
   if(!me || !me.username){
-    $('main').append(h('div', { class:'card' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
+    $('main').append(h('div', { class:'card login' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
     return;
   }
   $('who').textContent = me.name || me.username;
