@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- =====================================================================
-     FUNCTIONS LAB. One file, functions.py, in one editor for all 8 steps. Steps 1-4: type an
-     example program (its lines tick as they appear in the file; tap a line to see what it does).
+     FUNCTIONS LAB. One file, functions.py, in one editor for all 8 steps. Steps 1-4: typing
+     games, one after another: the program is gray in the editor, only the right key goes in, and
+     Run opens when it is all typed. The finished program joins the file.
      Steps 5-8: write a function; each has a checklist that turns green.
      Saved as py.code.functions (the file's text), turned in as py.in.functions.
      ===================================================================== -->
@@ -74,13 +75,14 @@
   .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
   .card.done, .card.login{ margin:10px 0 0; }
   [hidden]{ display:none !important; }
-  /* only this lab: line numbers, and the example whose lines tick as they are typed */
+  /* only this lab: line numbers, and the gray code to type over */
   .ed{ display:flex; overflow:hidden; }
   .ed pre.nums{ flex:0 0 auto; margin:0; padding:10px 8px 10px 12px; text-align:right; min-width:44px; color:#66718c; height:320px; overflow:hidden; user-select:none; }
   .ed .code{ position:relative; flex:1; min-width:0; } .ed textarea{ height:320px; resize:none; outline:0; } .ed:focus-within{ box-shadow:0 0 0 3px #a9c8e6; }
-  .ex{ background:var(--panel); color:var(--code); border-radius:8px; padding:8px 0; margin:10px 0 8px; overflow:auto; }
-  .ex button{ display:flex; gap:10px; width:100%; min-width:max-content; border:0; background:none; color:inherit; text-align:left; padding:2px 12px; cursor:pointer; font:600 18px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre; }
-  .ex button:hover{ background:#28304a; } .ex button.on{ background:#33405f; } .ex .tick{ width:1.2em; color:#66718c; } .ex .ok .tick{ color:#6fdc8c; }
+  .ghost{ color:#8a95b0; } .ghost .cur{ background:#ffd43b; color:#1d2b4f; border-radius:3px; } .ghost .cur.bad{ background:#e5484d; color:#fff; }
+  @keyframes shake{ 25%{ transform:translateX(-5px) } 75%{ transform:translateX(5px) } } .ed.shake{ animation:shake .2s; }
+  @media (prefers-reduced-motion:reduce){ .ed.shake{ animation:none; } }
+  .btn:disabled{ opacity:.45; cursor:default; }
   .why{ min-height:52px; }
 </style>
 </head>
@@ -177,8 +179,12 @@ function highlight(src){
 
 function editor(ta){
   const pre = h('pre', { class:'hl', 'aria-hidden':'true' }), nums = h('pre', { class:'nums', 'aria-hidden':'true' });
-  const paint = () => { pre.innerHTML = highlight(ta.value); nums.textContent = ta.value.split('\n').map((_, i) => i + 1).join('\n') + '\n\n'; nums.scrollTop = ta.scrollTop; pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
-  ta.addEventListener('input', paint); ta.addEventListener('scroll', paint);
+  const paint = () => { pre.innerHTML = highlight(ta.value);
+    if(ta.want && ta.value.length < ta.want.length){   // a typing practice: the rest is gray, the next key is lit
+      const rest = ta.want.slice(ta.value.length), c = rest[0], cls = 'cur' + (ta.miss ? ' bad' : '');
+      pre.innerHTML = highlight(ta.value).slice(0, -1) + '<span class="ghost"><span class="' + cls + '">' + (c === '\n' ? '⏎</span>\n' : esc(c) + '</span>') + esc(rest.slice(1)) + '\n</span>'; }
+    nums.textContent = (ta.want || ta.value).split('\n').map((_, i) => i + 1).join('\n') + '\n\n'; nums.scrollTop = ta.scrollTop; pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  ['input','scroll','paint'].forEach(ev => ta.addEventListener(ev, paint));
   new ResizeObserver(paint).observe(ta);
   paint();
   return h('div', {}, h('div', { class:'ed' }, nums, h('div', { class:'code' }, pre, ta)),
@@ -288,22 +294,37 @@ async function student(){
   const saved = h('span', { class:'es' }), dots = h('div', { class:'dots' }), card = h('section', { class:'card mine' }), box = h('div', {});
   const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', 'aria-label':'functions.py', placeholder:'# type your code here · escribe tu código aquí' });
   ta.value = fileOf(data.code[KEY]);
-  const doneAll = () => STEPS.every(s => stepDone(s, ta.value));
-  let now = Math.max(0, STEPS.findIndex(s => !stepDone(s, ta.value))), timer, refresh = () => {};
+  let file = ta.value, base = '';   // file = all of functions.py; in a typing practice the editor shows only that program, and base is the file before it
+  const doneAll = () => STEPS.every(s => stepDone(s, file));
+  const locked = i => { const k = PROGS.findIndex(p => !stepDone(p, file)); return k >= 0 && i > k; };   // the practices go one after another
+  let now = Math.max(0, STEPS.findIndex(s => !stepDone(s, file))), timer, refresh = () => {};
 
   async function put(py){
     try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
       data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
     catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
   }
-  const save = () => { clearTimeout(timer); return put({ code:{ [KEY]:ta.value } }); };
+  const save = () => { clearTimeout(timer); return put({ code:{ [KEY]:file } }); };
 
-  // go to a step; the cursor goes to a fresh line at the end of the file if the step is not started
-  function go(i, fresh){
-    now = i; drawStep(); window.scrollTo(0, 0);   // Next is under the editor: back up to the new step
-    if(ta.readOnly) return;
-    if(fresh && ta.value.trim() && !stepDone(STEPS[i], ta.value)){ ta.value = ta.value.trimEnd() + '\n\n'; ta.dispatchEvent(new Event('input')); }
-    ta.focus({ preventScroll:true }); if(fresh){ ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight; }
+  // go to a step and put what it needs in the editor
+  function go(i){
+    if(locked(i)) return;
+    now = i; box.innerHTML = ''; ta.miss = false;
+    const s = STEPS[i], done = stepDone(s, file);
+    if(s.lines){
+      ta.want = s.lines.map(x => x[0]).join('\n');
+      let k = done ? ta.want.length : ta.want.length - 1;
+      if(!done){   // the part already typed is at the end of the file
+        while(k > 0 && !(file.endsWith(ta.want.slice(0, k)) && /^$|\n$/.test(file.slice(0, file.length - k)))) k--;
+        base = file.slice(0, file.length - k); if(!k) base = base.trim() ? base.trimEnd() + '\n\n' : '';
+      }
+      ta.value = ta.want.slice(0, k);
+    } else {
+      ta.want = '';
+      ta.value = done || turnedIn() || closed || !file.trim() ? file : file.trimEnd() + '\n\n';
+    }
+    drawStep(); ta.dispatchEvent(new Event('paint')); window.scrollTo(0, 0);   // Next is under the editor: back up to the new step
+    ta.focus({ preventScroll:true }); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight;
   }
   function drawStep(){
     const s = STEPS[now], ex = !!s.lines, title = (ex ? s.t : s.icon + ' ' + s.t).replace(/ \d\. /, ' ');
@@ -311,40 +332,37 @@ async function student(){
     card.append(h('h2', {}, h('span', { class:'num' }, String(now + 1)), title, ' ', h('span', { class:'es' }, ex ? '· ' + s.es.replace(/^\d\. /, '') : '')));
     let update;
     if(ex){
-      const rows = s.lines.map(([code], i) => { const c = h('span', { class:'hl' }); c.innerHTML = highlight(code).trimEnd();
-        return h('button', { type:'button', onclick:() => why(i) }, h('span', { class:'tick' }, '○'), c); });
       const note = h('div', { class:'why' });
-      const why = i => { rows.forEach((r, j) => r.classList.toggle('on', i === j)); const [, en, es] = s.lines[i];
-        note.innerHTML = ''; note.append(gloss(h('div', { class:'big' }, en)), h('div', { class:'es' }, es), sayBtns(en, es) || ''); };
-      card.append(h('div', {}, 'Type this program. Tap a line to see what it does. ', h('span', { class:'es' }, 'Escribe este programa. Toca una línea para ver qué hace.')),
-        h('div', { class:'ex' }, ...rows), note);
+      card.append(h('div', {}, '⌨️ Type over the gray code. Finish it to run it. ', h('span', { class:'es' }, 'Escribe sobre el código gris. Termínalo para correrlo.')), note);
       let last = -1;
-      update = () => { const n = typed(s, ta.value); if(n === last) return; last = n;
-        rows.forEach((r, i) => { r.classList.toggle('ok', i < n); r.firstChild.textContent = i < n ? '✓' : '○'; });
-        why(Math.min(n, s.lines.length - 1)); };   // the note follows the next line to type
+      update = () => {   // the note is about the line being typed
+        const n = ta.value.length >= ta.want.length ? s.lines.length : ta.value.split('\n').length - 1; if(n === last) return; last = n;
+        const [, en, es] = s.lines[n] || [0, '🎉 You typed it all! Press Run to see what it does.', '¡Lo escribiste todo! Presiona Correr para ver qué hace.'];
+        note.innerHTML = ''; note.append(gloss(h('div', { class:'big' }, en)), h('div', { class:'es' }, es), sayBtns(en.replace('🎉 ', ''), es) || ''); };
     } else {
       const chk = h('div', { class:'checks' });
       card.append(gloss(h('div', { class:'say' }, s.en)), h('div', { class:'es' }, s.es), sayBtns(s.en, s.es) || '', chk);
-      update = () => { chk.innerHTML = ''; passes(s, ta.value).forEach((ok, i) => { const [, en, es] = s.checks[i];
+      update = () => { chk.innerHTML = ''; passes(s, file).forEach((ok, i) => { const [, en, es] = s.checks[i];
         chk.append(h('span', { class:'chk' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + en + (en === es ? '' : ' · ' + es))); }); };
     }
     refresh = () => {
       update();
-      const ok = stepDone(s, ta.value);
-      next.hidden = now === STEPS.length - 1;
+      const ok = stepDone(s, file);
+      next.hidden = now === STEPS.length - 1 || locked(now + 1); run.disabled = ex && !ok;
       next.className = 'btn ' + (ok ? 'go' : 'light'); next.textContent = ok ? '✅ Next step · Siguiente ▶' : '⏭ Skip for now · Saltar por ahora';
       dots.innerHTML = '';
-      dots.append(...STEPS.map((x, i) => h('button', { type:'button', class:'dot' + (stepDone(x, ta.value) ? ' fill' : '') + (i === now ? ' now' : ''), title:'Step ' + (i + 1), onclick:() => go(i) }, String(i + 1))));
+      dots.append(...STEPS.map((x, i) => h('button', { type:'button', disabled:locked(i), class:'dot' + (stepDone(x, file) ? ' fill' : '') + (i === now ? ' now' : ''), title:'Step ' + (i + 1), onclick:() => go(i) }, String(i + 1))));
       state();
     };
     refresh();
   }
 
-  const next = h('button', { type:'button', onclick:() => go(now + 1, true) });
+  const next = h('button', { type:'button', onclick:() => go(now + 1) });
+  const run = h('button', { class:'btn run', type:'button', onclick:() => { runInto(box, ta.value); if(window.SUP) SUP.progress(); } }, '▶ Run · Correr');
   const turnBtn = h('button', { class:'btn go', type:'button' }), msg = h('div', {});
   function state(){
     const all = doneAll(), t = turnedIn();
-    ta.readOnly = t || closed;
+    ta.readOnly = t || closed || (!!ta.want && ta.value.length >= ta.want.length);   // a finished practice stays as it is
     turnBtn.textContent = t ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar'; turnBtn.hidden = closed || (!all && !t);
     msg.className = t || closed ? 'card done' : 'es';
     msg.textContent = t ? '✅ Turned in! · ¡Entregado!' : closed ? '🔒 This lab is closed. · Este laboratorio está cerrado.' : all ? '' : 'Turn in opens when all 8 steps are green. · Entregar se abre cuando los 8 pasos están en verde.';
@@ -355,9 +373,30 @@ async function student(){
     if(await save()) await put({ in:{ [KEY]:true } });
     state();
   };
-  ta.addEventListener('input', () => { refresh(); saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
+  /* the typing game: only the right next key goes in; Enter also puts in the next line's spaces */
+  let good = '';
+  const miss = () => { ta.miss = true; ta.dispatchEvent(new Event('paint')); const ed = ta.closest('.ed'); ed.classList.remove('shake'); void ed.offsetWidth; ed.classList.add('shake'); };
+  const add = t => { ta.value += t; ta.dispatchEvent(new Event('input')); };
+  ta.addEventListener('beforeinput', e => {
+    if(!ta.want || ta.readOnly || e.isComposing || /Composition/.test(e.inputType)) return;
+    e.preventDefault();
+    if(e.inputType.startsWith('delete')) return;   // nothing wrong ever goes in, so nothing to erase
+    const rest = ta.want.slice(ta.value.length);
+    if(/^insert(LineBreak|Paragraph)$/.test(e.inputType)) return rest[0] === '\n' ? add(rest.match(/^\n */)[0]) : miss();
+    const t = (e.data || '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+    let n = 0; while(n < t.length && t[n] === rest[n]) n++;   // several letters at once: keep the right ones
+    if(n) add(t.slice(0, n)); if(!t || n < t.length) miss();
+  });
+  // keys made of two presses (some Spanish keyboards' quotes) can't be stopped before: put back the last good text
+  ta.addEventListener('compositionstart', () => { good = ta.value; });
+  ta.addEventListener('compositionend', () => { if(ta.want && !ta.want.startsWith(ta.value)){ ta.value = good; miss(); } else if(ta.want) ta.dispatchEvent(new Event('input')); });
+  ['keydown','mouseup'].forEach(ev => ta.addEventListener(ev, () => { if(ta.want && !ta.readOnly) ta.setSelectionRange(ta.value.length, ta.value.length); }));
+
+  ta.addEventListener('input', e => { if(e.isComposing && ta.want) return;
+    ta.miss = false; file = ta.want ? base + ta.value : ta.value; refresh(); saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
   ta.addEventListener('keydown', e => {
     if(ta.readOnly || e.isComposing) return;
+    if(ta.want){ if(e.key === 'Tab' && !e.shiftKey) e.preventDefault(); return; }
     const a = ta.selectionStart, b = ta.selectionEnd, line = ta.value.slice(0, a).split('\n').pop();
     const ins = (t, from) => { e.preventDefault(); ta.setRangeText(t, from == null ? a : from, b, 'end'); ta.dispatchEvent(new Event('input')); };
     if(e.key === 'Tab' && !e.shiftKey) ins('    ');
@@ -368,8 +407,8 @@ async function student(){
   ['paste','drop'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));   // the code is typed, not pasted
 
   $('main').append(dots, card, h('section', { class:'card how' }, h('h2', {}, '📄 functions.py ', saved), editor(ta),
-    h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => { runInto(box, ta.value); if(window.SUP) SUP.progress(); } }, '▶ Run · Correr'), next, turnBtn), msg, box));
-  go(now, !!ta.value.trim() && !turnedIn() && !closed && !doneAll());
+    h('div', { class:'row' }, run, next, turnBtn), msg, box));
+  go(now);
 }
 
 /* ---- the teacher ---- */
@@ -384,7 +423,7 @@ async function teacher(){
     main.innerHTML = '';
     const mine = rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name));
     main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
-    main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · steps 1–4: type an example · steps 5–8: write a function · click a student to see and run their file')));
+    main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · steps 1–4: typing practice · steps 5–8: write a function · click a student to see and run their file')));
     main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), ...STEPS.map((_, i) => h('th', { class:'c', style:'text-align:center' }, String(i + 1)))),
       ...mine.map(r => { const x = of(r);
         return h('tr', { class:'pick', onclick:() => one(r) },
