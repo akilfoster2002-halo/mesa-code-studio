@@ -419,7 +419,7 @@ async function teacher(){
   function totals(r, x){
     const g = CODE.map(q => gradeOf(r, q.id)), left = g.filter(v => v === null).length;
     const code = g.reduce((n, v) => n + (v || 0), 0), mc = mcOf(x), pct = (mc + code) * 5;
-    return { mc, code, left, pct, total:mc + code, level:pct >= 90 ? 4 : pct >= 70 ? 3 : pct >= 50 ? 2 : 1, mine:CODE.filter(q => (revOf(r, q.id).grade ?? null) !== null).length };
+    return { mc, code, left, pct, total:mc + code, level:mc + code >= 19 ? 4 : mc + code >= 15 ? 3 : mc + code >= 10 ? 2 : 1, mine:CODE.filter(q => (revOf(r, q.id).grade ?? null) !== null).length };
   }
   const sumText = t => t.left ? 'Multiple choice ' + t.mc + ' / 10 · ' + t.left + ' code question' + (t.left > 1 ? 's' : '') + ' not graded yet'
     : 'Multiple choice ' + t.mc + ' / 10 + code ' + t.code + ' / 10 = ' + t.total + ' / 20 (' + t.pct + '%) · Score ' + t.level;
@@ -469,7 +469,7 @@ async function teacher(){
           h('td', { class:'c' }, ok ? t.total + ' / 20' : '—'),
           h('td', { class:'c' }, ok ? h('b', {}, String(t.level)) : '—'));
       })));
-    main.append(h('p', { class:'muted' }, 'Score: 4 = 90% and up · 3 = 70–89% · 2 = 50–69% · 1 = below 50%. Students never see these grades or notes.'));
+    main.append(h('p', { class:'muted' }, 'Out of 20: multiple choice is 1 point each, code is 2 points each. Score: 4 = 19–20 · 3 = 15–18 · 2 = 10–14 · 1 = below 10. Students never see these grades or notes.'));
   }
   /* one question, everybody's code */
   function byQuestion(mine, q){
