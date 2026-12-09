@@ -404,7 +404,8 @@ async function student(){
       else if(e.key === 'Enter') ins('\n' + cur.match(/^ */)[0] + (/:\s*$/.test(cur) ? '    ' : ''), a);
       else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(cur)) ins('', a - 4);
     });
-    if(!line) ta.addEventListener('input', () => { draft[at] = ta.value; saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
+    if(!line) ta.addEventListener('input', () => { draft[at] = ta.value; if(box.querySelector('iframe')) box.replaceChildren(...terminal().childNodes);   // the old output (and its Play again) is for the old code
+      saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
     ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
 
     main.append(h('section', { class:'card mine' },
