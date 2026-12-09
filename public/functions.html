@@ -60,6 +60,7 @@
   .dot{ width:36px; height:36px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
   .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
   .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
+  .steps{ margin:6px 0; padding-left:28px; font-size:18px; font-weight:600; } .steps li{ margin:5px 0; }
   .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
   .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
   .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
@@ -217,30 +218,50 @@ function bodyOf(src, name){
 }
 /* then: write a whole function. Each check is a regex on that function's code, or a function of it. */
 const TASKS = [
-  { id:'t3', icon:'➕', t:'add(a, b)', en:'Some functions give back an answer with return. Make a function called add that takes a and b and returns a plus b. Then make a new variable called total and keep the sum of add(3, 4) in there. Print total.',
-    es:'Algunas funciones devuelven una respuesta con return. Haz una función llamada add que recibe a y b y devuelve a más b. Luego haz una variable nueva llamada total y guarda ahí la suma de add(3, 4). Imprime total.',
+  { id:'t3', icon:'➕', t:'add(a, b)',
+    steps:[ ['Make a new function called add. It takes two integers, a and b.', 'Haz una función nueva llamada add. Recibe dos enteros, a y b.'],
+      ['Inside the function, return a plus b.', 'Dentro de la función, devuelve a más b.'],
+      ['Outside the function, make a new variable called total. Keep the sum of add(3, 4) in there.', 'Fuera de la función, haz una variable nueva llamada total. Guarda ahí la suma de add(3, 4).'],
+      ['Print total.', 'Imprime total.'] ],
     checks:[ [/^def\s+add\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def add with 2 inputs', 'def add con 2 entradas'], [s => /^[ \t]+return\s+\(?\s*\w+\s*\+\s*\w+/m.test(bodyOf(s, 'add')), 'returns a plus b', 'devuelve a más b'],
       [/^total\s*=\s*add\s*\(\s*3\s*,\s*4\s*\)/m, 'a new variable total keeps the sum', 'una variable nueva total guarda la suma'], [/^print\s*\(\s*total\s*\)/m, 'prints total', 'imprime total'] ] },
-  { id:'t4', icon:'🧮', t:'half(n) and is_big(n)', en:'Make two functions. half takes n and returns n divided by 2. is_big takes n and returns n > 10. Ask for a price with float(input()). Print half of the price. Then print is_big of that half.',
-    es:'Haz dos funciones. half recibe n y devuelve n dividido entre 2. is_big recibe n y devuelve n > 10. Pide un price con float(input()). Imprime la mitad del price. Luego imprime is_big de esa mitad.',
+  { id:'t4', icon:'🧮', t:'half(n) and is_big(n)',
+    steps:[ ['Make a new function called half. It takes an integer n.', 'Haz una función nueva llamada half. Recibe un entero n.'],
+      ['Inside the function, return n divided by 2.', 'Dentro de la función, devuelve n dividido entre 2.'],
+      ['Make another new function called is_big. It takes a number n.', 'Haz otra función nueva llamada is_big. Recibe un número n.'],
+      ['Inside the function, return n > 10.', 'Dentro de la función, devuelve n > 10.'],
+      ['Outside the functions, make a new variable called price. Ask the user for it with int(input()).', 'Fuera de las funciones, haz una variable nueva llamada price. Pídela al usuario con int(input()).'],
+      ['Call half with price and print the answer.', 'Llama a half con price e imprime la respuesta.'],
+      ['Call is_big with half(price) and print the answer.', 'Llama a is_big con half(price) e imprime la respuesta.'] ],
     checks:[ [s => /^def\s+half\s*\(\s*\w+\s*\)\s*:/m.test(s) && /^[ \t]+return\s+\(?\s*\w+\s*\/\s*2\b/m.test(bodyOf(s, 'half')), 'half returns n divided by 2', 'half devuelve n entre 2'],
       [s => /^def\s+is_big\s*\(\s*\w+\s*\)\s*:/m.test(s) && /^[ \t]+return\s+\(?\s*\w+\s*>\s*10\b/m.test(bodyOf(s, 'is_big')), 'is_big returns n > 10', 'is_big devuelve n > 10'],
-      [/^price\s*=\s*float\s*\(\s*input\s*\(/m, 'asks for the price', 'pide el price'], [/^print\s*\(\s*half\s*\(\s*price\s*\)\s*\)/m, 'prints half of the price', 'imprime la mitad del price'],
+      [/^price\s*=\s*(int|float)\s*\(\s*input\s*\(/m, 'asks for the price', 'pide el price'], [/^print\s*\(\s*half\s*\(\s*price\s*\)\s*\)/m, 'prints half of the price', 'imprime la mitad del price'],
       [/^print\s*\(\s*is_big\s*\(\s*half\s*\(\s*price\s*\)\s*\)\s*\)/m, 'is_big uses the answer of half', 'is_big usa la respuesta de half'] ] },
-  { id:'t5', icon:'🎉', t:'cheer()', en:'Make a function called cheer with no inputs. Inside, print "Go team!". Then call cheer 3 times.',
-    es:'Haz una función llamada cheer sin entradas. Adentro, imprime "Go team!". Luego llama a cheer 3 veces.',
+  { id:'t5', icon:'🎉', t:'cheer()',
+    steps:[ ['Make a new function called cheer. It has no inputs.', 'Haz una función nueva llamada cheer. No tiene entradas.'],
+      ['Inside the function, print "Go team!"', 'Dentro de la función, imprime "Go team!"'],
+      ['Outside the function, call cheer 3 times.', 'Fuera de la función, llama a cheer 3 veces.'] ],
     checks:[ [/^def\s+cheer\s*\(\s*\)\s*:/m, 'def cheer(): with a colon', 'def cheer(): con dos puntos'], [s => /^[ \t]+print\s*\(/m.test(bodyOf(s, 'cheer')), 'a print inside (4 spaces in)', 'un print adentro (4 espacios)'],
       [s => (s.match(/^cheer\s*\(\s*\)/gm) || []).length >= 3, 'cheer() called 3 times', 'cheer() llamada 3 veces'] ] },
-  { id:'t6', icon:'🎂', t:'birthday(name)', en:'Make a function called birthday that takes name. It prints "Happy birthday, " + name + "!". Call it with 2 different names.',
-    es:'Haz una función llamada birthday que recibe name. Imprime "Happy birthday, " + name + "!". Llámala con 2 nombres diferentes.',
+  { id:'t6', icon:'🎂', t:'birthday(name)',
+    steps:[ ['Make a new function called birthday. It takes a string called name.', 'Haz una función nueva llamada birthday. Recibe un texto (string) llamado name.'],
+      ['Inside the function, print "Happy birthday, ", then name, then "!". Glue them with +.', 'Dentro de la función, imprime "Happy birthday, ", luego name, luego "!". Únelos con +.'],
+      ['Outside the function, call birthday with a name.', 'Fuera de la función, llama a birthday con un nombre.'],
+      ['Call birthday again with a different name.', 'Llama a birthday otra vez con un nombre diferente.'] ],
     checks:[ [/^def\s+birthday\s*\(\s*name\s*\)\s*:/m, 'def birthday(name):', 'def birthday(name):'], [s => /^[ \t]+print\s*\(.*\bname\b/m.test(bodyOf(s, 'birthday')), 'prints using name inside', 'imprime usando name adentro'],
       [s => (s.match(/^birthday\s*\(\s*["'].+["']\s*\)/gm) || []).length >= 2, 'called with 2 names in quotes', 'llamada con 2 nombres entre comillas'] ] },
-  { id:'t7', icon:'✖️', t:'triple(n)', en:'Make a function called triple that takes n and returns n times 3. Then print triple(5). It should show 15.',
-    es:'Haz una función llamada triple que recibe n y devuelve n por 3. Luego imprime triple(5). Debe mostrar 15.',
+  { id:'t7', icon:'✖️', t:'triple(n)',
+    steps:[ ['Make a new function called triple. It takes an integer n.', 'Haz una función nueva llamada triple. Recibe un entero n.'],
+      ['Inside the function, return n times 3.', 'Dentro de la función, devuelve n por 3.'],
+      ['Outside the function, call triple with 5 and print the answer. It should show 15.', 'Fuera de la función, llama a triple con 5 e imprime la respuesta. Debe mostrar 15.'] ],
     checks:[ [/^def\s+triple\s*\(\s*\w+\s*\)\s*:/m, 'def triple(n):', 'def triple(n):'], [s => /^[ \t]+return\s+\(?\s*(\w+\s*\*\s*3\b|3\s*\*\s*\w+)/m.test(bodyOf(s, 'triple')), 'return n * 3', 'return n * 3'],
       [/print\s*\(\s*triple\s*\(\s*5\s*\)\s*\)/, 'print(triple(5))', 'print(triple(5))'] ] },
-  { id:'t8', icon:'🍕', t:'split(bill, people)', en:'Pizza costs money! Make a function called split that takes bill and people and returns bill divided by people. Ask for the bill with float(input()) and the people with int(input()). Then print split(bill, people).',
-    es:'¡La pizza cuesta! Haz una función llamada split que recibe bill y people y devuelve bill dividido entre people. Pide el bill con float(input()) y la gente con int(input()). Luego imprime split(bill, people).',
+  { id:'t8', icon:'🍕', t:'split(bill, people)',
+    steps:[ ['Make a new function called split. It takes a number called bill and an integer called people.', 'Haz una función nueva llamada split. Recibe un número llamado bill y un entero llamado people.'],
+      ['Inside the function, return bill divided by people.', 'Dentro de la función, devuelve bill dividido entre people.'],
+      ['Outside the function, make a new variable called bill. Ask the user for it with float(input()).', 'Fuera de la función, haz una variable nueva llamada bill. Pídela al usuario con float(input()).'],
+      ['Make a new variable called people. Ask the user for it with int(input()).', 'Haz una variable nueva llamada people. Pídela al usuario con int(input()).'],
+      ['Call split with bill and people and print the answer.', 'Llama a split con bill y people e imprime la respuesta.'] ],
     checks:[ [/^def\s+split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def split with 2 inputs', 'def split con 2 entradas'], [s => /^[ \t]+return\s+\(?\s*\w+\s*\/\s*\w+/m.test(bodyOf(s, 'split')), 'return bill / people', 'return bill / people'],
       [/^\w+\s*=\s*float\s*\(\s*input\s*\(/m, 'float(input()) for the bill', 'float(input()) para el bill'], [/\bint\s*\(\s*input\s*\(/, 'int(input()) for the people', 'int(input()) para la gente'],
       [/print\s*\(\s*split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*\)/, 'print(split(bill, people))', 'print(split(bill, people))'] ] }
@@ -388,7 +409,9 @@ async function student(){
 
     main.append(h('section', { class:'card mine' },
       h('h2', {}, h('span', { class:'num' }, String(at + 1)), line ? 'Line ' + (at + 1) + ' of ' + LINES.length : s.icon + ' Your turn: ' + s.t, ' ', h('span', { class:'es' }, line ? '· Línea ' + (at + 1) + ' de ' + LINES.length : '· Te toca')),
-      SUP.gloss(h('div', { class:'big' }, s.en)), h('div', { class:'es' }, s.es), SUP.sayBtns(s.en, s.es),
+      line ? [SUP.gloss(h('div', { class:'big' }, s.en)), h('div', { class:'es' }, s.es), SUP.sayBtns(s.en, s.es)]
+        : [h('ol', { class:'steps' }, ...s.steps.map(([en, es]) => h('li', {}, SUP.gloss(h('div', {}, en)), h('div', { class:'es' }, es)))),
+          SUP.sayBtns(s.steps.map(x => x[0]).join(' '), s.steps.map(x => x[1]).join(' '))],
       s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
       s.in ? h('div', { class:'inside' }, '↳ inside the function · dentro de la función (4 spaces added · 4 espacios puestos)') : null,
       line ? editor(ta) : h('div', { class:'side' }, editor(ta), box),
