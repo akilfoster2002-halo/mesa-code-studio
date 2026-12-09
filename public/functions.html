@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- =====================================================================
      FUNCTIONS LAB. One file, functions.py, in one editor for all 8 steps. Steps 1-4: typing
-     games, one after another: the program is gray in the editor, only the right key goes in, and
+     games (any can be skipped): the program is gray in the editor, only the right key goes in, and
      Run opens when it is all typed. The finished program joins the file.
      Steps 5-8: write a function; each has a checklist that turns green.
      Saved as py.code.functions (the file's text), turned in as py.in.functions.
@@ -296,8 +296,14 @@ async function student(){
   ta.value = fileOf(data.code[KEY]);
   let file = ta.value, base = '';   // file = all of functions.py; in a typing practice the editor shows only that program, and base is the file before it
   const doneAll = () => STEPS.every(s => stepDone(s, file));
-  const locked = i => { const k = PROGS.findIndex(p => !stepDone(p, file)); return k >= 0 && i > k; };   // the practices go one after another
-  let now = Math.max(0, STEPS.findIndex(s => !stepDone(s, file))), timer, refresh = () => {};
+  /* a practice that is not finished: its typed part is at the end of the file while it is open (so a reload keeps it),
+     and is taken out when the student skips, so half a line never breaks the rest. part[i] remembers it. */
+  const part = {}, MIN = 6, wantOf = p => p.lines.map(x => x[0]).join('\n');   // MIN: shorter ("def s") could be the start of their own function
+  let resume = -1;
+  PROGS.forEach((p, i) => { if(stepDone(p, file)) return; const w = wantOf(p);
+    for(let k = w.length - 1; k >= MIN; k--) if(file.endsWith(w.slice(0, k)) && /^$|\n\n$/.test(file.slice(0, file.length - k))){ part[i] = w.slice(0, k); resume = i; break; } });
+  if(resume >= 0) file = file.slice(0, file.length - part[resume].length);
+  let now = resume >= 0 ? resume : Math.max(0, STEPS.findIndex(s => !stepDone(s, file))), timer, refresh = () => {};
 
   async function put(py){
     try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
@@ -308,17 +314,14 @@ async function student(){
 
   // go to a step and put what it needs in the editor
   function go(i){
-    if(locked(i)) return;
+    if(ta.want && !stepDone(STEPS[now], file)){ part[now] = ta.value; if(file !== base){ file = base; save(); } }   // skipped: keep the typed part for later
     now = i; box.innerHTML = ''; ta.miss = false;
     const s = STEPS[i], done = stepDone(s, file);
     if(s.lines){
-      ta.want = s.lines.map(x => x[0]).join('\n');
-      let k = done ? ta.want.length : ta.want.length - 1;
-      if(!done){   // the part already typed is at the end of the file
-        while(k > 0 && !(file.endsWith(ta.want.slice(0, k)) && /^$|\n$/.test(file.slice(0, file.length - k)))) k--;
-        base = file.slice(0, file.length - k); if(!k) base = base.trim() ? base.trimEnd() + '\n\n' : '';
-      }
-      ta.value = ta.want.slice(0, k);
+      ta.want = wantOf(s);
+      base = file.trim() ? file.trimEnd() + '\n\n' : '';
+      ta.value = done ? ta.want : part[i] || '';
+      if(!done && ta.value.length >= MIN) file = base + ta.value;
     } else {
       ta.want = '';
       ta.value = done || turnedIn() || closed || !file.trim() ? file : file.trimEnd() + '\n\n';
@@ -349,10 +352,10 @@ async function student(){
     refresh = () => {
       update();
       const ok = stepDone(s, file);
-      next.hidden = now === STEPS.length - 1 || locked(now + 1); run.disabled = ex && !ok;
+      next.hidden = now === STEPS.length - 1; run.disabled = ex && !ok;
       next.className = 'btn ' + (ok ? 'go' : 'light'); next.textContent = ok ? '✅ Next step · Siguiente ▶' : '⏭ Skip for now · Saltar por ahora';
       dots.innerHTML = '';
-      dots.append(...STEPS.map((x, i) => h('button', { type:'button', disabled:locked(i), class:'dot' + (stepDone(x, file) ? ' fill' : '') + (i === now ? ' now' : ''), title:'Step ' + (i + 1), onclick:() => go(i) }, String(i + 1))));
+      dots.append(...STEPS.map((x, i) => h('button', { type:'button', class:'dot' + (stepDone(x, file) ? ' fill' : '') + (i === now ? ' now' : ''), title:'Step ' + (i + 1), onclick:() => go(i) }, String(i + 1))));
       state();
     };
     refresh();
@@ -394,7 +397,7 @@ async function student(){
   ['keydown','mouseup'].forEach(ev => ta.addEventListener(ev, () => { if(ta.want && !ta.readOnly) ta.setSelectionRange(ta.value.length, ta.value.length); }));
 
   ta.addEventListener('input', e => { if(e.isComposing && ta.want) return;
-    ta.miss = false; file = ta.want ? base + ta.value : ta.value; refresh(); saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
+    ta.miss = false; file = !ta.want ? ta.value : ta.value.length >= MIN ? base + ta.value : base; refresh(); saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
   ta.addEventListener('keydown', e => {
     if(ta.readOnly || e.isComposing) return;
     if(ta.want){ if(e.key === 'Tab' && !e.shiftKey) e.preventDefault(); return; }
