@@ -242,7 +242,7 @@ function quizView(a, { readOnly, teacher, onChange }){
       const line = ta.value.slice(0, ta.selectionStart).split('\n').pop(), pad = line.match(/^ */)[0] + (/:\s*$/.test(line) ? '    ' : '');
       ta.setRangeText('\n' + pad, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
     });
-    out.push(questionCard(q, MC.length + i + 1, [h('div', { class:'ed' }, pre, ta), legend(),
+    out.push(questionCard(q, MC.length + i + 1, [h('div', { class:'ed' }, pre, ta),
       h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, ta.value) }, '▶ Run · Correr')), box]));
   });
   return out;
