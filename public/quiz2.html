@@ -281,6 +281,7 @@ async function student(me){
     const cards = quizView(a, { onChange:() => { saved.textContent = ''; dots(); save(false); } });
     const slot = h('div', {}), dotRow = h('div', { class:'dots' }), nav = h('div', { class:'card row' });
     function dots(){
+      const nb = document.getElementById('nextBtn'); if(nb) nb.textContent = isDone(page) ? 'Next · Siguiente ▶' : 'Skip · Saltar ⏭';
       dotRow.innerHTML = '';
       ids.forEach((_, i) => dotRow.append(h('button', { type:'button', class:'dot' + (isDone(i) ? ' fill' : '') + (i === page ? ' now' : ''), title:'Question ' + (i + 1), onclick:() => go(i) }, String(i + 1))));
     }
@@ -291,7 +292,7 @@ async function student(me){
       nav.append(h('button', { class:'btn light', type:'button', disabled:page === 0, onclick:() => go(page - 1) }, '◀ Back · Atrás'),
         h('b', {}, 'Question ' + (page + 1) + ' of ' + ids.length), h('span', { class:'es' }, '· Pregunta ' + (page + 1) + ' de ' + ids.length),
         h('span', { style:'flex:1' }),
-        page < ids.length - 1 ? h('button', { class:'btn go', type:'button', onclick:() => go(page + 1) }, isDone(page) ? 'Next · Siguiente ▶' : 'Skip · Saltar ⏭')
+        page < ids.length - 1 ? h('button', { class:'btn go', id:'nextBtn', type:'button', onclick:() => go(page + 1) }, isDone(page) ? 'Next · Siguiente ▶' : 'Skip · Saltar ⏭')
           : h('button', { class:'btn go', type:'button', onclick:() => {
               const left = ALL - answered(a);
               const msg = (left ? left + ' question(s) are still blank. · Faltan ' + left + ' pregunta(s).\n\n' : '') + 'Submit your quiz? You can’t change it after. · ¿Entregar tu examen? No lo puedes cambiar después.';
