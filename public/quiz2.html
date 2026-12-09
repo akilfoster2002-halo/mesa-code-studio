@@ -255,7 +255,14 @@ function questionCard(q, n, body){
     q.code ? (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(q.code); return p; })() : null, q.code ? legend() : null, body);
 }
 /* revised format: 3 choices instead of 4 (drop the last wrong one) */
-const optsFor = q => (window.SUP && SUP.on && SUP.s.fmt) ? (() => { const wrong = q.opts.filter(o => o[0] !== q.key).pop(); return q.opts.filter(o => o !== wrong); })() : q.opts;
+/* each student sees the choices in their own order (same every visit), so neighbors' screens don't match; answers are still saved as a/b/c/d */
+let SEED = '';
+function shuffled(list, salt){
+  let x = 2166136261; for(const ch of SEED + '|' + salt){ x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; }
+  const a = list.slice(); for(let i = a.length - 1; i > 0; i--){ x = (Math.imul(x ^ (x >>> 15), 2246822507) + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const optsFor = q => shuffled((window.SUP && SUP.on && SUP.s.fmt) ? (() => { const wrong = q.opts.filter(o => o[0] !== q.key).pop(); return q.opts.filter(o => o !== wrong); })() : q.opts, q.id);
 
 /* one student's quiz: theirs to fill in, or read only (submitted, or the teacher looking) */
 function quizView(a, { readOnly, teacher, onChange }){
@@ -399,7 +406,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { if(String(me.period) !== '2') useOtherNames(); SUP.init(me, 'quiz2'); student(me); }
+  if(me.role === 'teacher') teacher(); else { SEED = me.username; if(String(me.period) !== '2') useOtherNames(); SUP.init(me, 'quiz2'); student(me); }
 })();
 </script>
 </body>
