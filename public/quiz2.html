@@ -43,7 +43,7 @@
   .btn.go{ background:var(--blue); font-size:19px; padding:12px 26px; }
   .btn.light{ background:#e6ebf5; color:var(--ink); }
   .btn:disabled{ opacity:.5; cursor:default; }
-  iframe.out{ width:100%; height:110px; border:2px solid #dde3ef; border-radius:8px; background:#fff; margin-top:8px; }
+  iframe.out{ width:100%; height:170px; border:2px solid #1d2b4f; border-radius:8px; background:#111722; margin-top:8px; }
   .done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
   .login{ border-left-color:#c33; }
   .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
@@ -158,23 +158,56 @@ const parse = s => { try { const a = JSON.parse(s || '{}'); return { mc:a.mc || 
 const answered = a => MC.filter(q => a.mc[q.id]).length + CODE.filter(q => (a.code[q.id] || '').trim()).length;
 
 /* Python runs in a sandboxed frame (no access to this page or the login) */
-const RUNNER = `<style>body{font:600 15px/1.4 ui-monospace,Menlo,monospace;margin:8px}#err{color:#9b1c1c}.w{color:#888;font-family:system-ui}</style>
-<div class="w" id="w">⏳ Python is starting… · Python está empezando…</div><div id="o"></div>
+const RUNNER = `<style>
+body{margin:0;background:#111722;color:#e8ecf5;font:600 16px/1.5 ui-monospace,Menlo,monospace}
+#t{padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px solid #ffd43b;outline:0;padding:0 4px;min-width:12ch}
+.w{color:#8a97b3;font-family:system-ui}.e{color:#ff8a8a}.a{color:#ffd43b}.again{margin-top:8px;font:700 14px system-ui;background:#2fa84f;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style><div id="t"><span class="w">⏳ Python is starting… · Python está empezando…</span></div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
 <script>(async () => {
-  const o = document.getElementById('o'), w = document.getElementById('w');
-  let py; try { py = await loadPyodide(); } catch(e){ w.textContent = '⚠️ Python could not load.'; return; }
-  w.remove();
-  py.setStdout({ batched:t => { const d = document.createElement('div'); d.textContent = t; o.append(d); } });
-  let last = ''; py.setStdout({ write:b => { const t = new TextDecoder().decode(b); last = t; t.split('\\n').forEach((x, i, all) => { if(i === all.length - 1 && !x) return; const d = document.createElement('div'); d.textContent = x; o.append(d); }); return b.length; } });
-  py.setStdin({ stdin:() => { const v = prompt(last.trim() || 'Type your answer · Escribe tu respuesta'); const d = document.createElement('div'); d.textContent = '› ' + (v ?? ''); o.append(d); return v ?? ''; } });
-  try { await py.runPythonAsync(window.name ? decodeURIComponent(window.name) : ''); }
-  catch(e){ const d = document.createElement('div'); d.id = 'err'; d.textContent = '🐞 ' + String(e.message || e).trim().split('\\n').pop(); o.append(d); }
-  if(!o.childNodes.length){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; o.append(d); }
+  const t = document.getElementById('t');
+  const code = window.name ? decodeURIComponent(window.name) : '';
+  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; return; }
+  const PRE = 'import builtins, sys\\nclass NeedInput(BaseException): pass\\n_i = [0]\\n' +
+    'def _input(prompt=""):\\n    sys.stdout.write(str(prompt)); sys.stdout.flush()\\n' +
+    '    if _i[0] < len(_answers):\\n        a = _answers[_i[0]]; _i[0] += 1\\n        sys.stdout.write("\\\\x00" + a + "\\\\x01\\\\n"); sys.stdout.flush(); return a\\n' +
+    '    raise NeedInput(str(prompt))\\nbuiltins.input = _input\\n';
+  const answers = [];
+  let out = '';
+  py.setStdout({ raw:c => { out += String.fromCharCode(c); } });
+  py.setStderr({ raw:c => { out += String.fromCharCode(c); } });
+  function paint(){
+    t.innerHTML = '';
+    out.split(/(\\x00[^\\x01]*\\x01)/).forEach(part => {
+      if(part.startsWith('\\x00')){ const s = document.createElement('span'); s.className = 'a'; s.textContent = part.slice(1, -1); t.append(s); }
+      else t.append(document.createTextNode(part));
+    });
+  }
+  async function run(){
+    out = '';
+    const g = py.toPy({ _answers:answers });
+    let waiting = false, err = '';
+    try { await py.runPythonAsync(PRE, { globals:g }); await py.runPythonAsync(code, { globals:g }); }
+    catch(e){ const m = String(e.message || e); if(m.includes('NeedInput')) waiting = true; else err = m.trim().split('\\n').pop(); }
+    g.destroy();
+    paint();
+    if(waiting){
+      const box = document.createElement('input'); box.autocomplete = 'off'; box.spellcheck = false; t.append(box); box.focus();
+      box.addEventListener('keydown', e => { if(e.key === 'Enter'){ answers.push(box.value); run(); } });
+    } else {
+      if(err){ const d = document.createElement('div'); d.className = 'e'; d.textContent = '🐞 ' + err; t.append(d); }
+      else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; t.append(d); }
+      const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Play again · Otra vez';
+      b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
+    }
+    t.scrollIntoView({ block:'end' });
+  }
+  run();
 })();</` + `script>`;
 function runInto(box, code){
   box.innerHTML = '';
-  const f = h('iframe', { class:'out', sandbox:'allow-scripts allow-modals', title:'Output' });
+  const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Output' });
   f.name = encodeURIComponent(code);     // the code reaches the frame by its name
   f.srcdoc = RUNNER; box.append(f);
 }
