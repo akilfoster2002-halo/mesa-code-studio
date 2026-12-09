@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- =====================================================================
-     FUNCTIONS LAB. One file, functions.py, in one editor for all 8 steps. Steps 1-2: build a
-     function line by line; each prompt says what the line must do, not the code, and the next
-     prompt comes when the line is right. Steps 3-8: write a function; a checklist turns green.
-     Saved as py.code.functions (the file's text), turned in as py.in.functions.
+     FUNCTIONS LAB. The same flow as the Mad Libs lab: one line of code per screen (Check, Next line,
+     the program so far under it). 9 lines build 2 functions; then 6 screens where the student writes
+     a whole function with a checklist. Lines inside a function get their 4 spaces for them (in:1).
+     Saved as py.code.functions = {"done":[code or null per step],"draft":{step:code}}, py.in.functions.
      ===================================================================== -->
 <title>Functions Lab</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
@@ -61,26 +61,12 @@
   .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
   .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
   .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
-  .say{ font-size:21px; font-weight:600; line-height:1.4; margin:6px 0 2px; }
-  mark.kw{ background:#fff1b8; color:#1d2b4f; font-family:"Ubuntu Mono", ui-monospace, Menlo, monospace; font-weight:700; padding:0 5px; border-radius:5px; box-shadow:inset 0 -2px 0 #ffd43b; }
-  .es mark.kw{ background:#fff7d6; }
-  mark.kw.str{ background:#e0f5e4; color:#17692f; box-shadow:inset 0 -2px 0 #2fa84f; white-space:pre-wrap; }
-  .pieces{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; }
-  .pieces .pl{ color:var(--muted); font-size:14px; font-weight:700; margin-right:2px; }
-  .pc{ background:var(--panel); color:var(--code); border-radius:8px; padding:4px 10px; font:600 18px/1.4 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre; }
-  .inside{ color:var(--muted); font-size:14px; font-weight:600; margin-top:4px; }
-  .btn.small{ padding:4px 12px; font-size:14px; margin-top:8px; }
   .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
   .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
   .card.done, .card.login{ margin:10px 0 0; }
+  .inside{ color:var(--muted); font-size:14px; font-weight:600; margin-top:8px; }
+  .ed textarea.many{ min-height:200px; }
   [hidden]{ display:none !important; }
-  /* only this lab: line numbers, and the prompts already done */
-  .ed{ display:flex; overflow:hidden; }
-  .ed pre.nums{ flex:0 0 auto; margin:0; padding:10px 8px 10px 12px; text-align:right; min-width:44px; color:#66718c; height:320px; overflow:hidden; user-select:none; }
-  .ed .code{ position:relative; flex:1; min-width:0; } .ed textarea{ height:320px; resize:none; outline:0; } .ed:focus-within{ box-shadow:0 0 0 3px #a9c8e6; }
-  .lines{ list-style:none; margin:8px 0 0; padding:0; } .lines li{ color:#1d7a39; font-size:15px; font-weight:600; padding:1px 0; }
-  .btn:disabled{ opacity:.45; cursor:default; }
-  .why{ min-height:52px; }
 </style>
 </head>
 <body>
@@ -175,13 +161,12 @@ function highlight(src){
 }
 
 function editor(ta){
-  const pre = h('pre', { class:'hl', 'aria-hidden':'true' }), nums = h('pre', { class:'nums', 'aria-hidden':'true' });
-  const paint = () => { pre.innerHTML = highlight(ta.value);
-    nums.textContent = ta.value.split('\n').map((_, i) => i + 1).join('\n') + '\n\n'; nums.scrollTop = ta.scrollTop; pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
-  ['input','scroll','paint'].forEach(ev => ta.addEventListener(ev, paint));
+  const pre = h('pre', { class:'hl', 'aria-hidden':'true' });
+  const paint = () => { pre.innerHTML = highlight(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  ta.addEventListener('input', paint); ta.addEventListener('scroll', paint);
   new ResizeObserver(paint).observe(ta);
   paint();
-  return h('div', {}, h('div', { class:'ed' }, nums, h('div', { class:'code' }, pre, ta)),
+  return h('div', {}, h('div', { class:'ed' }, pre, ta),
     h('div', { class:'legend' }, h('span', {}, h('b', { class:'hl' }, h('span', { class:'f' }, 'print')), ' function · función'),
       h('span', {}, h('b', { class:'hl' }, h('span', { class:'s' }, '"text"')), ' string'),
       h('span', {}, h('b', { class:'hl' }, h('span', { class:'v' }, 'name')), ' variable'),
@@ -189,57 +174,69 @@ function editor(ta){
       h('span', {}, h('b', { class:'hl' }, h('span', { class:'o' }, '= +')), ' operator · operador')));
 }
 
+
 const KEY = 'functions';
-/* Steps 1-2: built line by line. ok = the line's code (see norm), or a test of it; in = inside the function.
-   say = the prompt; hint = the shape of the line (only for students with supports, like the Adventure lab). */
-const bare = x => x.replace(/"[^"]*"/g, '""');
-const PROGS = [
-  { t:'👋 1. A function with no inputs', es:'1. Una función sin entradas', lines:[
-    { ok:'def say_hello():', en:'Declare a new function called say_hello. It needs no inputs.', es:'Declara una función nueva llamada say_hello. No necesita entradas.', hint:'def ______():' },
-    { ok:x => /^print\("[^"]+"\)$/.test(x), in:true, like:'print("")', en:'Now you are inside the function. Make it print a greeting.', es:'Ahora estás dentro de la función. Haz que imprima un saludo.', hint:'    print("______")' },
-    { ok:x => /^print\("[^"]+"\)$/.test(x), in:true, like:'print("")', en:'Still inside: make it print one more sentence.', es:'Todavía adentro: haz que imprima una oración más.', hint:'    print("______")' },
-    { ok:'say_hello()', en:'If you run it now, nothing shows. The function is waiting! Go back to the left edge and call it.', es:'Si lo corres ahora, no sale nada. ¡La función está esperando! Regresa al borde izquierdo y llámala.', hint:'______()' },
-    { ok:'say_hello()', en:'How can you say hello again without writing the prints again?', es:'¿Cómo puedes saludar otra vez sin volver a escribir los prints?', hint:'______()' } ] },
-  { t:'🙂 2. A function with an input', es:'2. Una función con una entrada', lines:[
-    { ok:'def greet(name):', en:'Declare a new function called greet. This one needs one input, called name.', es:'Declara una función nueva llamada greet. Esta necesita una entrada, llamada name.', hint:'def ______(______):' },
-    { ok:x => /^print\(.*\)$/.test(x) && (/""/.test(bare(x)) && /\bname\b/.test(bare(x)) || /f"[^"]*\{name\}/.test(x)), in:true, like:'print(""+name)', en:'Inside, print "Hi " and then the person\'s name. Which word is holding the name?', es:'Adentro, imprime "Hi " y luego el nombre de la persona. ¿Qué palabra guarda el nombre?', hint:'    print("Hi " + ______)' },
-    { ok:x => /^greet\("Maya"\)$/i.test(x), like:'greet("")', en:'Call greet so it says hi to Maya. What goes inside the ( )?', es:'Llama a greet para que salude a Maya. ¿Qué va dentro de los ( )?', hint:'greet("______")' },
-    { ok:x => /^greet\("[^"]+"\)$/.test(x) && !/"maya"/i.test(x), like:'greet("")', en:'Now say hi to someone else. What is the only thing that changes?', es:'Ahora saluda a otra persona. ¿Qué es lo único que cambia?', hint:'greet("______")' } ] }
+/* one line per screen; fn = which function the line belongs to */
+const LINES = [
+  { fn:1, code:'def say_hello():',
+    en:'Declare a new function called say_hello. It has no inputs.', es:'Declara una función nueva llamada say_hello. No tiene entradas.',
+    tip:'def name(): makes a new function. No inputs = empty ( ). It ends with a colon :', tipEs:'def nombre(): crea una función nueva. Sin entradas = ( ) vacíos. Termina con dos puntos :' },
+  { fn:1, in:1, code:'print("Hello!")',
+    en:'Inside the function, print "Hello!"', es:'Dentro de la función, imprime "Hello!"',
+    tip:'Lines inside a function start 4 spaces in. We add the spaces for you.', tipEs:'Las líneas dentro de una función empiezan con 4 espacios. Los ponemos por ti.' },
+  { fn:1, in:1, code:'print("Welcome to functions.")',
+    en:'Still inside the function, print "Welcome to functions."', es:'Todavía dentro de la función, imprime "Welcome to functions."' },
+  { fn:1, code:'say_hello()',
+    en:'Now call the function say_hello.', es:'Ahora llama a la función say_hello.',
+    tip:'A function does nothing until you call it. To call it, write its name and ( ).', tipEs:'Una función no hace nada hasta que la llamas. Para llamarla, escribe su nombre y ( ).' },
+  { fn:1, code:'say_hello()',
+    en:'Call say_hello one more time.', es:'Llama a say_hello una vez más.' },
+  { fn:2, code:'def greet(name):',
+    en:'Declare a new function called greet. It takes one input called name.', es:'Declara una función nueva llamada greet. Recibe una entrada llamada name.',
+    tip:'Same pattern as before, but the input goes inside the ( ).', tipEs:'El mismo patrón de antes, pero la entrada va dentro de los ( ).' },
+  { fn:2, in:1, code:'print("Hi " + name + "!")',
+    en:'Inside the function, print "Hi ", then name, then "!". Glue them with +.', es:'Dentro de la función, imprime "Hi ", luego name, luego "!". Únelos con +.',
+    tip:'name is a variable, so it has no quotes. Text has quotes.', tipEs:'name es una variable, así que no lleva comillas. El texto sí.' },
+  { fn:2, code:'greet("Maya")',
+    en:'Call greet and give it "Maya".', es:'Llama a greet y dale "Maya".',
+    tip:'What you put inside the ( ) goes into name.', tipEs:'Lo que pones dentro de los ( ) entra en name.' },
+  { fn:2, code:'greet("Leo")',
+    en:'Call greet again. This time give it "Leo".', es:'Llama a greet otra vez. Esta vez dale "Leo".' }
 ];
-/* the indented lines under "def name(...):" (all the steps share one file, so a check must look in its own function) */
+/* the indented lines under "def name(...):"  */
 function bodyOf(src, name){
   const L = src.split('\n'), i = L.findIndex(x => new RegExp('^def\\s+' + name + '\\b').test(x)), out = [];
   if(i >= 0) for(let j = i + 1; j < L.length && (!L[j].trim() || /^\s/.test(L[j])); j++) out.push(L[j]);
   return out.join('\n');
 }
-/* Steps 3-8: write your own. Each check is a regex on the file, or a function of it. */
+/* then: write a whole function. Each check is a regex on that function's code, or a function of it. */
 const TASKS = [
-  { id:'t3', icon:'➕', t:'3. add(a, b)', en:'Some functions give back an answer with return. Make a function called add that takes a and b and returns a plus b. Keep the answer of add(3, 4) in total, then print total.',
+  { id:'t3', icon:'➕', t:'add(a, b)', en:'Some functions give back an answer with return. Make a function called add that takes a and b and returns a plus b. Keep the answer of add(3, 4) in total, then print total.',
     es:'Algunas funciones devuelven una respuesta con return. Haz una función llamada add que recibe a y b y devuelve a más b. Guarda la respuesta de add(3, 4) en total y luego imprime total.',
     checks:[ [/^def\s+add\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def add with 2 inputs', 'def add con 2 entradas'], [s => /^[ \t]+return\s+\(?\s*\w+\s*\+\s*\w+/m.test(bodyOf(s, 'add')), 'returns a plus b', 'devuelve a más b'],
       [/^total\s*=\s*add\s*\(\s*3\s*,\s*4\s*\)/m, 'the answer is kept in total', 'la respuesta se guarda en total'], [/^print\s*\(\s*total\s*\)/m, 'prints total', 'imprime total'] ] },
-  { id:'t4', icon:'🧮', t:'4. half(n) and is_big(n)', en:'Make two functions. half takes n and returns n divided by 2. is_big takes n and returns n > 10. Ask for a price with float(input()). Print half of the price. Then print is_big of that half.',
+  { id:'t4', icon:'🧮', t:'half(n) and is_big(n)', en:'Make two functions. half takes n and returns n divided by 2. is_big takes n and returns n > 10. Ask for a price with float(input()). Print half of the price. Then print is_big of that half.',
     es:'Haz dos funciones. half recibe n y devuelve n dividido entre 2. is_big recibe n y devuelve n > 10. Pide un price con float(input()). Imprime la mitad del price. Luego imprime is_big de esa mitad.',
     checks:[ [s => /^def\s+half\s*\(\s*\w+\s*\)\s*:/m.test(s) && /^[ \t]+return\s+\(?\s*\w+\s*\/\s*2\b/m.test(bodyOf(s, 'half')), 'half returns n divided by 2', 'half devuelve n entre 2'],
       [s => /^def\s+is_big\s*\(\s*\w+\s*\)\s*:/m.test(s) && /^[ \t]+return\s+\(?\s*\w+\s*>\s*10\b/m.test(bodyOf(s, 'is_big')), 'is_big returns n > 10', 'is_big devuelve n > 10'],
       [/^price\s*=\s*float\s*\(\s*input\s*\(/m, 'asks for the price', 'pide el price'], [/^print\s*\(\s*half\s*\(\s*price\s*\)\s*\)/m, 'prints half of the price', 'imprime la mitad del price'],
       [/^print\s*\(\s*is_big\s*\(\s*half\s*\(\s*price\s*\)\s*\)\s*\)/m, 'is_big uses the answer of half', 'is_big usa la respuesta de half'] ] },
-  { id:'t5', icon:'🎉', t:'5. cheer()', en:'Make a function called cheer with no inputs. Inside, print "Go team!". Then call cheer 3 times.',
+  { id:'t5', icon:'🎉', t:'cheer()', en:'Make a function called cheer with no inputs. Inside, print "Go team!". Then call cheer 3 times.',
     es:'Haz una función llamada cheer sin entradas. Adentro, imprime "Go team!". Luego llama a cheer 3 veces.',
     checks:[ [/^def\s+cheer\s*\(\s*\)\s*:/m, 'def cheer(): with a colon', 'def cheer(): con dos puntos'], [s => /^[ \t]+print\s*\(/m.test(bodyOf(s, 'cheer')), 'a print inside (4 spaces in)', 'un print adentro (4 espacios)'],
       [s => (s.match(/^cheer\s*\(\s*\)/gm) || []).length >= 3, 'cheer() called 3 times', 'cheer() llamada 3 veces'] ] },
-  { id:'t6', icon:'🎂', t:'6. birthday(name)', en:'Make a function called birthday that takes name. It prints "Happy birthday, " + name + "!". Call it with 2 different names.',
+  { id:'t6', icon:'🎂', t:'birthday(name)', en:'Make a function called birthday that takes name. It prints "Happy birthday, " + name + "!". Call it with 2 different names.',
     es:'Haz una función llamada birthday que recibe name. Imprime "Happy birthday, " + name + "!". Llámala con 2 nombres diferentes.',
     checks:[ [/^def\s+birthday\s*\(\s*name\s*\)\s*:/m, 'def birthday(name):', 'def birthday(name):'], [s => /^[ \t]+print\s*\(.*\bname\b/m.test(bodyOf(s, 'birthday')), 'prints using name inside', 'imprime usando name adentro'],
       [s => (s.match(/^birthday\s*\(\s*["'].+["']\s*\)/gm) || []).length >= 2, 'called with 2 names in quotes', 'llamada con 2 nombres entre comillas'] ] },
-  { id:'t7', icon:'✖️', t:'7. triple(n)', en:'Make a function called triple that takes n and returns n times 3. Then print triple(5). It should show 15.',
+  { id:'t7', icon:'✖️', t:'triple(n)', en:'Make a function called triple that takes n and returns n times 3. Then print triple(5). It should show 15.',
     es:'Haz una función llamada triple que recibe n y devuelve n por 3. Luego imprime triple(5). Debe mostrar 15.',
     checks:[ [/^def\s+triple\s*\(\s*\w+\s*\)\s*:/m, 'def triple(n):', 'def triple(n):'], [s => /^[ \t]+return\s+\(?\s*(\w+\s*\*\s*3\b|3\s*\*\s*\w+)/m.test(bodyOf(s, 'triple')), 'return n * 3', 'return n * 3'],
       [/print\s*\(\s*triple\s*\(\s*5\s*\)\s*\)/, 'print(triple(5))', 'print(triple(5))'] ] },
-  { id:'t8', icon:'🍕', t:'8. split(bill, people)', en:'Pizza costs money! Make a function called split that takes bill and people and returns bill divided by people. Ask for the bill with float(input()) and the people with int(input()). Then print split(bill, people).',
+  { id:'t8', icon:'🍕', t:'split(bill, people)', en:'Pizza costs money! Make a function called split that takes bill and people and returns bill divided by people. Ask for the bill with float(input()) and the people with int(input()). Then print split(bill, people).',
     es:'¡La pizza cuesta! Haz una función llamada split que recibe bill y people y devuelve bill dividido entre people. Pide el bill con float(input()) y la gente con int(input()). Luego imprime split(bill, people).',
     checks:[ [/^def\s+split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def split with 2 inputs', 'def split con 2 entradas'], [s => /^[ \t]+return\s+\(?\s*\w+\s*\/\s*\w+/m.test(bodyOf(s, 'split')), 'return bill / people', 'return bill / people'],
-      [/^(?!price\b)\w+\s*=\s*float\s*\(\s*input\s*\(/m, 'float(input()) for the bill', 'float(input()) para el bill'], [/\bint\s*\(\s*input\s*\(/, 'int(input()) for the people', 'int(input()) para la gente'],
+      [/^\w+\s*=\s*float\s*\(\s*input\s*\(/m, 'float(input()) for the bill', 'float(input()) para el bill'], [/\bint\s*\(\s*input\s*\(/, 'int(input()) for the people', 'int(input()) para la gente'],
       [/print\s*\(\s*split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*\)/, 'print(split(bill, people))', 'print(split(bill, people))'] ] }
 ];
 /* same line? spaces outside the quotes don't matter; everything else does */
@@ -254,192 +251,179 @@ function norm(line){
   // a space only counts between two words (def greet, not defgreet)
   return out.split(/("[^"]*")/).map((p, i) => i % 2 ? p : p.replace(/ +/g, ' ').replace(/(\W) | (?=\W)/g, '$1').replace(/^ | $/g, '')).join('');
 }
-const ind = x => /^\s/.test(x);
-/* the lines of a guided function that are in the file, in order: n of them, the last one on line `at` of the file */
-const lineOk = (x, L) => (typeof L.ok === 'function' ? L.ok(norm(x)) : norm(x) === norm(L.ok)) && ind(x) === !!L.in;
-function built(prog, src){
-  let n = 0, at = -1;
-  String(src || '').split('\n').forEach((x, i) => { if(n < prog.lines.length && lineOk(x, prog.lines[n])){ n++; at = i; } });
-  return { n, at };
-}
-/* what to think about when a line is not right yet (never the answer) */
-function hintFor(x, L){
-  const a = norm(x), want = norm(L.like || L.ok), cnt = re => (a.match(re) || []).length;
-  if(!a) return ['Write the line first, then check it.', 'Primero escribe la línea y luego revísala.'];
-  if(/^def /.test(want)){
-    if(!/^def\b/i.test(a)) return ['Which word tells Python you are making a new function?', '¿Qué palabra le dice a Python que estás haciendo una función nueva?'];
-    if(!/\(.*\)/.test(a)) return ['A function name is always followed by ( ).', 'El nombre de una función siempre lleva ( ) después.'];
-    if(!/:$/.test(a)) return ['What goes at the very end of a def line?', '¿Qué va al final de una línea con def?'];
-    const [, nm, inp] = a.match(/^def ?([^(]*)\((.*)\)/i) || [], [, wn, wi] = want.match(/^def ([^(]*)\((.*)\)/);
-    if(nm !== wn) return ['Check the name of the function, letter by letter.', 'Revisa el nombre de la función, letra por letra.'];
-    if(inp !== wi) return wi ? ['What input does this function need? It goes inside the ( ).', '¿Qué entrada necesita esta función? Va dentro de los ( ).'] : ['This function needs no inputs, so what is inside the ( )?', 'Esta función no necesita entradas. ¿Qué va dentro de los ( )?'];
-  }
-  if(cnt(/"/g) % 2) return ['A quote " is missing.', 'Falta una comilla ".'];
-  if(cnt(/\(/g) > cnt(/\)/g)) return ['A ) is missing.', 'Falta un ).'];
-  if(cnt(/\(/g) < cnt(/\)/g)) return ['There is an extra ).', 'Sobra un ).'];
-  if(ind(x) !== !!L.in && a.split('(')[0] === want.split('(')[0]) return L.in ? ['Is this line inside the function? Inside means 4 spaces in.', '¿Esta línea está dentro de la función? Adentro son 4 espacios.'] : ['This line is still inside the function. Go back to the left edge.', 'Esta línea sigue dentro de la función. Regresa al borde izquierdo.'];
-  if(/^print/.test(want)){
-    if(!/^print\(/.test(a)) return ['Which function shows something on the screen?', '¿Qué función muestra algo en la pantalla?'];
-    if(/name/.test(want)) return /\bname\b/.test(bare(a)) ? ['You have the name. Where is the "Hi "? Join them with +', 'Ya tienes el nombre. ¿Dónde está el "Hi "? Únelos con +'] : ['Use the input, not a real name. Does a variable need quotes?', 'Usa la entrada, no un nombre real. ¿Una variable lleva comillas?'];
-    return ['What do words need around them?', '¿Qué necesitan las palabras alrededor?'];
-  }
-  if(/^def\b/.test(a)) return ['The function is already made. Now just use its name with ( ).', 'La función ya está hecha. Ahora solo usa su nombre con ( ).'];
-  if(/^greet/.test(want) && /^greet\(/.test(a)) return /^greet\("/.test(a) ? ['Who should it say hi to this time? Read the prompt again.', '¿A quién debe saludar esta vez? Lee otra vez.'] : ['A name is text. What does text need around it?', 'Un nombre es texto. ¿Qué necesita el texto alrededor?'];
-  return ['To call a function, write its name and then ( ).', 'Para llamar una función, escribe su nombre y luego ( ).'];
+/* what to fix: the first place the line goes wrong */
+function hintFor(typed, want){
+  const a = norm(typed), b = norm(want);
+  if(!a) return ['Type the line first.', 'Primero escribe la línea.'];
+  const open = s => (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length;
+  if(/^def /.test(b) && !/^def\b/.test(a)) return ['A new function starts with the word def.', 'Una función nueva empieza con la palabra def.'];
+  if(!/^def /.test(b) && /^def\b/.test(a)) return ['No def here: the function is already made.', 'Aquí no va def: la función ya está hecha.'];
+  if((typed.match(/"/g) || []).length % 2) return ['A quote " is missing.', 'Falta una comilla ".'];
+  if(open(typed) > 0) return ['A ) is missing.', 'Falta un ).'];
+  if(open(typed) < 0) return ['There is an extra ).', 'Sobra un ).'];
+  if(/:$/.test(b) && !/:$/.test(a)) return ['This line ends with a colon :', 'Esta línea termina con dos puntos :'];
+  let i = 0; while(i < a.length && a[i] === b[i]) i++;
+  const got = a.slice(i, i + 12), exp = b.slice(i, i + 12);
+  if(/^[A-Z]/.test(got) && got.toLowerCase().startsWith(exp.slice(0, 3).toLowerCase())) return ['Python cares about capital letters. Check: ' + got.split(/\W/)[0], 'Python distingue mayúsculas. Revisa: ' + got.split(/\W/)[0]];
+  const near = a.slice(Math.max(0, i - 6), i + 8) || a.slice(-10);
+  return ['Almost! Look right here: …' + near + '…', '¡Casi! Mira aquí: …' + near + '…'];
 }
 const passes = (task, src) => task.checks.map(([c]) => typeof c === 'function' ? c(src || '') : c.test(src || ''));
-const STEPS = [...PROGS, ...TASKS];
-const stepDone = (s, src) => s.lines ? built(s, src).n === s.lines.length : passes(s, src).every(Boolean);
-/* the saved file; the first version of this lab saved {"typed":n,"own":{…}}: keep the functions they wrote */
-function fileOf(raw){
-  if(!/^\{"(typed|own)"/.test(raw || '')) return raw || '';
-  try { return Object.values(JSON.parse(raw).own || {}).map(x => x.trimEnd()).filter(Boolean).join('\n\n'); } catch(e){ return raw; }
+const S = [...LINES, ...TASKS];
+const fits = (text, s) => s.code ? norm(text) === norm(s.code) : passes(s, text).every(Boolean);
+/* what is saved: { done, draft }. An older version of this lab saved the file's text: keep the lines that fit */
+function parse(raw){
+  const st = { done:S.map(() => null), draft:{} };
+  if(!raw) return st;
+  try { const o = JSON.parse(raw);
+    if(Array.isArray(o.done)) S.forEach((s, i) => { if(typeof o.done[i] === 'string' && fits(o.done[i], s)) st.done[i] = o.done[i]; });
+    if(o.draft) st.draft = o.draft;
+  } catch(e){ for(const line of raw.split('\n')){ const i = LINES.findIndex((s, j) => !st.done[j] && line.trim() && fits(line, s)); if(i >= 0) st.done[i] = line.trim(); } }
+  return st;
 }
-const sayBtns = (en, es) => window.SUP && SUP.sayBtns ? SUP.sayBtns(en, es) : null;
-const gloss = el => window.SUP && SUP.gloss ? SUP.gloss(el) : el;
+/* the code of the finished steps as one file, a blank line between functions */
+function programOf(done, only){
+  let out = '', last = null;
+  S.forEach((s, i) => { if(!done[i] || (only && s.fn !== only)) return; const g = s.fn || s.id;
+    out += (last && last !== g ? '\n' : '') + (s.in ? '    ' : '') + done[i] + '\n'; last = g; });
+  return out;
+}
 
-/* ---- the student: the step on top, one editor under it ---- */
+/* ---- the student: one line of code per screen, like Mad Libs ---- */
 async function student(){
-  let data = { code:{}, in:{} }, closed = false;
+  const main = $('main'), saved = h('span', { class:'es' });
+  let data = { code:{}, in:{} }, closed = false, timer;   // closed: the teacher closed this lab for the period, read only
   try { const r = await api('/learn'); data = (r.data && r.data.py) || data; closed = (r.closed || []).includes(KEY); }
-  catch(e){ $('main').append(h('section', { class:'card login' }, '⚠️ Your work could not load. Reload the page. ', h('span', { class:'es' }, 'Tu trabajo no cargó. Recarga la página.'))); return; }
+  catch(e){ main.append(h('section', { class:'card login' }, '⚠️ Your work could not load. Reload the page. ', h('span', { class:'es' }, 'Tu trabajo no cargó. Recarga la página.'))); return; }
   data.code = data.code || {}; data.in = data.in || {};
-  const turnedIn = () => !!data.in[KEY];
-  const saved = h('span', { class:'es' }), dots = h('div', { class:'dots' }), card = h('section', { class:'card mine' }), box = h('div', {});
-  const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', 'aria-label':'functions.py', placeholder:'# type your code here · escribe tu código aquí' });
-  ta.value = fileOf(data.code[KEY]);
-  const doneAll = () => STEPS.every(s => stepDone(s, ta.value));
-  let now = Math.max(0, STEPS.findIndex(s => !stepDone(s, ta.value))), timer, refresh = () => {}, check = null;
+  const turnedIn = () => !!data.in[KEY] || closed;
+  const { done, draft } = parse(data.code[KEY]);
+  const count = () => done.filter(Boolean).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
+  let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
 
   async function put(py){
     try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
       data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
     catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
   }
-  const save = () => { clearTimeout(timer); return put({ code:{ [KEY]:ta.value } }); };
+  const save = () => { clearTimeout(timer); return put({ code:{ [KEY]:JSON.stringify({ done, draft }) } }); };
 
-  // go to a step; one that is not started gets a fresh line at the end of the file
-  function go(i){
-    now = i; box.innerHTML = '';
-    const s = STEPS[i], started = s.lines ? built(s, ta.value).n : passes(s, ta.value).some(Boolean);
-    drawStep(); window.scrollTo(0, 0);   // Next is under the editor: back up to the new step
-    if(ta.readOnly) return;
-    if(!started && ta.value.trim()){ ta.value = ta.value.trimEnd() + '\n\n'; ta.dispatchEvent(new Event('input')); }
-    ta.focus({ preventScroll:true }); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight;
+  const dotsRow = () => h('div', { class:'dots' }, ...S.map((_, i) => h('button', { type:'button', class:'dot' + (done[i] ? ' fill' : '') + (i === shown ? ' now' : ''),
+      title:'Step ' + (i + 1), onclick:() => { shown = i; draw(); } }, String(i + 1))),
+    h('button', { type:'button', class:'dot' + (shown >= S.length ? ' now' : ''), disabled:count() < S.length, title:'Run it', onclick:() => { shown = S.length; draw(); } }, '🎉'));
+  // the program so far; Compile comes when a function has all its lines (that function), and at the end (everything)
+  function progCard(){
+    const box = h('div', {}), so = h('pre', { class:'show hl' }), fn = (S[shown] || {}).fn;
+    so.innerHTML = count() ? highlight(programOf(done)) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
+    const ready = shown >= S.length ? count() : fn && S.every((s, i) => s.fn !== fn || done[i]);
+    return h('section', { class:'card how' }, h('h2', {}, '📄 functions.py ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' steps · pasos')), so,
+      h('div', { class:'row' }, ready ? h('button', { class:'btn run', type:'button', onclick:() => runInto(box, programOf(done, fn)) }, '⚙️ Compile · Compilar') : null, saved), box);
   }
-  function drawStep(){
-    const s = STEPS[now], ex = !!s.lines, title = (ex ? s.t : s.icon + ' ' + s.t).replace(/ \d\. /, ' ');
-    card.innerHTML = '';
-    card.append(h('h2', {}, h('span', { class:'num' }, String(now + 1)), title, ' ', h('span', { class:'es' }, ex ? '· ' + s.es.replace(/^\d\. /, '') : '')));
-    let update; check = null;
-    if(ex){
-      const done = h('ul', { class:'lines' }), ask = h('div', { class:'why' }), tell = h('div', {});
-      card.append(done, ask, tell);
-      const iep = !!(window.SUP && SUP.on && Object.keys(SUP.s || {}).length);
-      let last = -1;
-      update = () => {   // the next prompt comes as soon as the line is right
-        const n = built(s, ta.value).n; if(n === last) return; last = n;
-        done.innerHTML = ''; done.append(...s.lines.slice(0, n).map(L => h('li', {}, '✓ ' + L.en)));
-        tell.className = ''; tell.innerHTML = ''; ask.innerHTML = '';
-        const L = s.lines[n];
-        if(!L){ ask.append(h('div', { class:'say' }, '🎉 You built it! Press Run. Was that what you expected?'), h('div', { class:'es' }, '¡La construiste! Presiona Correr. ¿Es lo que esperabas?')); return; }
-        const shape = h('pre', { class:'show hl', hidden:true }); shape.textContent = L.hint;
-        ask.append(h('div', { class:'muted' }, 'Line ' + (n + 1) + ' of ' + s.lines.length + ' · Línea ' + (n + 1) + ' de ' + s.lines.length),
-          gloss(h('div', { class:'say' }, L.en)), h('div', { class:'es' }, L.es), sayBtns(L.en, L.es) || '',
-          iep ? h('div', {}, h('button', { class:'btn light small', type:'button', onclick:() => { shape.hidden = !shape.hidden; } }, '💡 Hint · Pista'), shape) : '');
+
+  function draw(){
+    main.innerHTML = ''; window.scrollTo(0, 0);
+    let dots = dotsRow(), prog = progCard();
+    main.append(dots);
+    if(shown >= S.length){
+      const turnBtn = h('button', { class:'btn go', type:'button' }, turnedIn() ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar');
+      turnBtn.onclick = async () => {
+        if(turnedIn()){ await put({ in:{ [KEY]:false } }); draw(); return; }
+        if(!confirm('Turn in your functions? · ¿Entregar tus funciones?')) return;
+        if(await save()) await put({ in:{ [KEY]:true } });
+        draw();
       };
-      check = quiet => {   // quiet: after Enter, only speak up about a line that is wrong. the line the cursor is on (or the last one above it)
-        const b = built(s, ta.value), L = s.lines[b.n]; if(!L) return;
-        const all = ta.value.split('\n'); let i = ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
-        while(i > 0 && !all[i].trim()) i--;
-        const old = i <= b.at || (!b.n && now > 0 && STEPS.slice(0, now).some(p => p.lines && i <= built(p, ta.value).at));
-        if(old && quiet) return;
-        const [en, es] = hintFor(old ? '' : all[i], L);
-        tell.className = 'card login'; tell.innerHTML = ''; tell.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es), sayBtns(en, es) || '');
-      };
-    } else {
-      const chk = h('div', { class:'checks' });
-      card.append(gloss(h('div', { class:'say' }, s.en)), h('div', { class:'es' }, s.es), sayBtns(s.en, s.es) || '', chk);
-      update = () => { chk.innerHTML = ''; passes(s, ta.value).forEach((ok, i) => { const [, en, es] = s.checks[i];
-        chk.append(h('span', { class:'chk' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + en + (en === es ? '' : ' · ' + es))); }); };
+      main.append(h('section', { class:'card ' + (turnedIn() ? 'done' : 'mine') },
+        h('h2', {}, closed && !data.in[KEY] ? '🔒 Closed · Cerrado' : turnedIn() ? '✅ Turned in! · ¡Entregado!' : '🎉 You wrote the whole program! · ¡Escribiste todo el programa!'),
+        h('div', {}, 'All your functions are in one script. Press Compile to run it, then turn it in.'), h('div', { class:'es' }, 'Todas tus funciones están en un programa. Presiona Compilar y luego entrégalo.'),
+        closed ? h('div', { class:'card login' }, '🔒 This lab is closed. No more changes. · Este laboratorio está cerrado. No más cambios.') : h('div', { class:'row' }, turnBtn)), prog);
+      return;
     }
-    refresh = () => {
-      update();
-      const ok = stepDone(s, ta.value);
-      next.hidden = now === STEPS.length - 1; checkBtn.hidden = !ex || ok || turnedIn() || closed;
-      next.className = 'btn ' + (ok ? 'go' : 'light'); next.textContent = ok ? '✅ Next step · Siguiente ▶' : '⏭ Skip for now · Saltar por ahora';
-      dots.innerHTML = '';
-      dots.append(...STEPS.map((x, i) => h('button', { type:'button', class:'dot' + (stepDone(x, ta.value) ? ' fill' : '') + (i === now ? ' now' : ''), title:'Step ' + (i + 1), onclick:() => go(i) }, String(i + 1))));
-      state();
-    };
-    refresh();
-  }
 
-  const next = h('button', { type:'button', onclick:() => go(now + 1) });
-  const checkBtn = h('button', { class:'btn', type:'button', onclick:() => { check && check(); ta.focus(); } }, '✔ Check my line · Revisar mi línea');
-  const run = h('button', { class:'btn run', type:'button', onclick:() => { runInto(box, ta.value); if(window.SUP) SUP.progress(); } }, '▶ Run · Correr');
-  const turnBtn = h('button', { class:'btn go', type:'button' }), msg = h('div', {});
-  function state(){
-    const all = doneAll(), t = turnedIn();
-    ta.readOnly = t || closed;
-    turnBtn.textContent = t ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar'; turnBtn.hidden = closed || (!all && !t);
-    msg.className = t || closed ? 'card done' : 'es';
-    msg.textContent = t ? '✅ Turned in! · ¡Entregado!' : closed ? '🔒 This lab is closed. · Este laboratorio está cerrado.' : all ? '' : 'Turn in opens when all 8 steps are green. · Entregar se abre cuando los 8 pasos están en verde.';
-  }
-  turnBtn.onclick = async () => {
-    if(turnedIn()){ await put({ in:{ [KEY]:false } }); state(); return; }
-    if(!confirm('Turn in your functions? · ¿Entregar tus funciones?')) return;
-    if(await save()) await put({ in:{ [KEY]:true } });
-    state();
-  };
-  ta.addEventListener('input', () => { refresh(); saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
-  ta.addEventListener('keydown', e => {
-    if(ta.readOnly || e.isComposing) return;
-    const a = ta.selectionStart, b = ta.selectionEnd, line = ta.value.slice(0, a).split('\n').pop();
-    const ins = (t, from) => { e.preventDefault(); ta.setRangeText(t, from == null ? a : from, b, 'end'); ta.dispatchEvent(new Event('input')); };
-    if(e.key === 'Tab' && !e.shiftKey) ins('    ');
-    else if(e.key === 'Enter'){ if(check && line.trim()) check(true); ins('\n' + line.match(/^ */)[0] + (/:\s*$/.test(line) ? '    ' : ''));   // 4 spaces in after a colon
-      if(ta.selectionEnd === ta.value.length) ta.scrollTop = ta.scrollHeight; }
-    else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(line)) ins('', a - 4);                     // and 4 spaces back out
-  });
-  ['paste','drop'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));   // the code is typed, not pasted
+    const at = shown, s = S[at], line = !!s.code, isDone = !!done[at];
+    const ta = h('textarea', { class:line ? 'one' : 'many', rows:line ? '1' : null, spellcheck:'false', autocapitalize:'off', autocomplete:'off',
+      placeholder:line ? 'Type line ' + (at + 1) + ' here · Escribe la línea ' + (at + 1) + ' aquí' : '# write your function here · escribe tu función aquí' });
+    ta.value = done[at] || draft[at] || '';
+    ta.readOnly = isDone || turnedIn();
+    const msg = h('div', {}), chk = h('div', { class:'checks' }), box = h('div', {});
+    const goOn = () => { const after = done.findIndex((x, j) => !x && j > at); shown = after >= 0 ? after : firstOpen(); draw(); };
+    const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, line ? 'Next line · Siguiente ▶' : 'Next · Siguiente ▶');
+    const skip = h('button', { class:'btn light', type:'button', hidden:isDone || at >= S.length - 1, onclick:() => { shown = at + 1; draw(); } }, '⏭ Skip for now · Saltar por ahora');
+    const change = h('button', { class:'btn light', type:'button', hidden:line || !isDone || turnedIn(), onclick:() => { draft[at] = done[at]; done[at] = null; save(); draw(); } }, '✏️ Change it · Cambiar');
+    const paintChecks = () => { if(line) return; chk.innerHTML = ''; passes(s, ta.value).forEach((ok, i) => { const [, en, es] = s.checks[i];
+      chk.append(h('span', { class:'chk' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + en + (en === es ? '' : ' · ' + es))); }); };
+    async function check(){
+      if(ta.readOnly) return;
+      if(fits(ta.value, s)){
+        done[at] = line ? ta.value.trim() : ta.value.trimEnd(); delete draft[at];
+        msg.className = 'card done'; msg.textContent = line ? '✅ Yes! Line ' + (at + 1) + ' works. · ¡Sí! La línea ' + (at + 1) + ' funciona.' : '✅ Yes! You wrote a function. · ¡Sí! Escribiste una función.';
+        ta.readOnly = true; next.hidden = false; skip.hidden = true; checkBtn.hidden = true; change.hidden = line; next.focus();
+        const d = dotsRow(), p = progCard(); dots.replaceWith(d); prog.replaceWith(p); dots = d; prog = p;
+        await save();
+      } else {
+        const i = line ? -1 : passes(s, ta.value).indexOf(false);
+        const [en, es] = line ? hintFor(ta.value, s.code) : ['Not yet: ' + s.checks[i][1], 'Todavía no: ' + s.checks[i][2]];
+        msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
+      }
+    }
+    const checkBtn = h('button', { class:'btn run', type:'button', hidden:isDone || turnedIn(), onclick:check }, '✔ Check · Revisar');
+    const runBtn = line ? null : h('button', { class:'btn', type:'button', onclick:() => runInto(box, ta.value) }, '⚙️ Compile · Compilar');
+    ta.addEventListener('keydown', e => {
+      if(ta.readOnly || e.isComposing) return;
+      if(line){ if(e.key === 'Enter'){ e.preventDefault(); check(); } return; }
+      // a whole function: Enter after a colon goes 4 spaces in, Backspace takes the 4 spaces out
+      const a = ta.selectionStart, b = ta.selectionEnd, cur = ta.value.slice(0, a).split('\n').pop();
+      const ins = (t, from) => { e.preventDefault(); ta.setRangeText(t, from, b, 'end'); ta.dispatchEvent(new Event('input')); };
+      if(e.key === 'Tab' && !e.shiftKey) ins('    ', a);
+      else if(e.key === 'Enter') ins('\n' + cur.match(/^ */)[0] + (/:\s*$/.test(cur) ? '    ' : ''), a);
+      else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(cur)) ins('', a - 4);
+    });
+    if(!line) ta.addEventListener('input', () => { draft[at] = ta.value; paintChecks(); saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
+    ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
+    paintChecks();
 
-  $('main').append(dots, card, h('section', { class:'card how' }, h('h2', {}, '📄 functions.py ', saved), editor(ta),
-    h('div', { class:'row' }, run, checkBtn, next, turnBtn), msg, box));
-  go(now);
+    main.append(h('section', { class:'card mine' },
+      h('h2', {}, h('span', { class:'num' }, String(at + 1)), line ? 'Line ' + (at + 1) + ' of ' + LINES.length : s.icon + ' Your turn: ' + s.t, ' ', h('span', { class:'es' }, line ? '· Línea ' + (at + 1) + ' de ' + LINES.length : '· Te toca')),
+      SUP.gloss(h('div', { class:'big' }, s.en)), h('div', { class:'es' }, s.es), SUP.sayBtns(s.en, s.es),
+      s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
+      s.in ? h('div', { class:'inside' }, '↳ inside the function · dentro de la función (4 spaces added · 4 espacios puestos)') : null,
+      editor(ta), line ? null : chk,
+      h('div', { class:'row' }, checkBtn, next, runBtn, change, skip),
+      msg, box), prog);
+    if(!ta.readOnly) ta.focus({ preventScroll:true });
+  }
+  draw();
 }
 
-/* ---- the teacher ---- */
+/* ---- the teacher: every student's functions, by period ---- */
 async function teacher(){
   const main = $('main');
   let rows = [];
   try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
   const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
   let period = new URLSearchParams(location.search).get('p') || periods[0];
-  const of = r => { const py = r.py || {}; const src = fileOf((py.code || {})[KEY]); return { src, at:(py.in || {})[KEY] || null }; };
+  const of = r => { const py = r.py || {}, raw = (py.code || {})[KEY]; return { raw, ...parse(raw), at:(py.in || {})[KEY] || null }; };
   function list(){
     main.innerHTML = '';
     const mine = rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name));
     main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
-    main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · steps 1–2: built line by line · steps 3–8: write a function · click a student to see and run their file')));
-    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), ...STEPS.map((_, i) => h('th', { class:'c', style:'text-align:center' }, String(i + 1)))),
+    main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · click a student to see and run their functions')));
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), h('th', { class:'c' }, 'Lines'), ...TASKS.map(t => h('th', { class:'c', title:t.t }, t.icon + ' ' + t.t.split('(')[0]))),
       ...mine.map(r => { const x = of(r);
         return h('tr', { class:'pick', onclick:() => one(r) },
           h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)),
-          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.src ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
-          ...STEPS.map(s => { if(!x.src) return h('td', { class:'c' }, '—'); if(stepDone(s, x.src)) return h('td', { class:'c' }, '✓');
-            const n = s.lines ? built(s, x.src).n : passes(s, x.src).filter(Boolean).length; return h('td', { class:'c muted' }, n ? n + '/' + (s.lines || s.checks).length : ''); }));
+          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.raw ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
+          h('td', { class:'c' }, x.raw ? x.done.slice(0, LINES.length).filter(Boolean).length + ' / ' + LINES.length : '—'),
+          ...TASKS.map((t, i) => { const k = LINES.length + i, d = x.draft[k]; return h('td', { class:'c' }, x.done[k] ? '✓' : d ? passes(t, d).filter(Boolean).length + '/' + t.checks.length : '—'); }));
       })));
   }
   function one(r){
-    const x = of(r), box = h('div', {});
+    const x = of(r), show = src => { const box = h('div', {}), p = h('pre', { class:'show hl' }); p.innerHTML = highlight(src);
+      return [p, h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, src) }, '▶ Run')), box]; };
     main.innerHTML = '';
     main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)));
     main.append(h('section', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username),
-      x.at ? 'Turned in ' + x.at.slice(0, 10) : x.src ? 'Not turned in yet (still working)' : 'Has not started',
-      x.src ? [h('div', { class:'checks' }, ...STEPS.map((s, i) => { const ok = stepDone(s, x.src); return h('span', { class:'chk' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + (i + 1)); })),
-        (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(x.src); return p; })(),
-        h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, x.src) }, '▶ Run'))] : null, box));
+      x.at ? 'Turned in ' + x.at.slice(0, 10) : x.raw ? 'Not turned in yet (still working)' : 'Has not started', x.done.some(Boolean) ? show(programOf(x.done)) : null));
+    TASKS.forEach((t, i) => { const d = x.draft[LINES.length + i]; if(d && d.trim()) main.append(h('section', { class:'card how' }, h('h2', {}, t.icon + ' ' + t.t + ' (not finished)'), ...show(d))); });
     window.scrollTo(0, 0);
   }
   list();
