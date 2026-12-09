@@ -130,11 +130,34 @@ const CODE = [
   { id:'q15', en:'Casting:\n1. Make a variable called `age`.\n2. Make `age` contain int(input("How old are you? ")).\n3. Print `age` + 1.',
     es:'Casting:\n1. Haz una variable llamada `age`.\n2. Haz que `age` contenga int(input("How old are you? ")).\n3. Imprime `age` + 1.' }
 ];
-/* every class but Period 2 gets other variable names, so answers can't just be copied across classes */
-const RENAME = { name:'nickname', lives:'coins', door:'path', pet:'animal', age:'years', happy:'ready', food:'meal', score:'points' };
+/* every student (but Period 2, who already took it) gets their own quiz: their own variable names and numbers.
+   The questions, the answer letters and the key stay the same, so grading doesn't change. */
+const POOLS = {
+  name:['nickname', 'player', 'hero', 'friend', 'student', 'user', 'kid', 'person'],
+  lives:['coins', 'gems', 'stars', 'lives', 'apples', 'tries', 'keys', 'medals'],
+  door:['path', 'side', 'road', 'turn', 'exit', 'hallway', 'way', 'door'],
+  pet:['animal', 'pet', 'critter', 'creature', 'myPet', 'buddy', 'furry', 'petType'],
+  age:['years', 'age', 'myAge', 'yearsOld', 'ageNow', 'howOld', 'birthdays', 'ageYears'],
+  happy:['ready', 'happy', 'awake', 'excited', 'smiling', 'online', 'done', 'hungry'],
+  food:['meal', 'snack', 'lunch', 'dinner', 'food', 'favFood', 'treat', 'breakfast'],
+  score:['points', 'grade', 'score', 'mark', 'testScore', 'result', 'total', 'percent']
+};
+let RENAME = {};
+function hashOf(t){ let x = 2166136261; for(const ch of t){ x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x; }
 const swapCode = t => t.replace(/("[^"]*"|'[^']*')|\b[A-Za-z_]\w*\b/g, (m, str) => str ? m : (RENAME[m] || m));   // not inside quotes
 const swapText = t => t.replace(/`([^`]+)`/g, (m, v) => '`' + (RENAME[v] || v) + '`');
-function useOtherNames(){
+function makeMine(who){
+  RENAME = {}; for(const [k, list] of Object.entries(POOLS)) RENAME[k] = list[hashOf(who + ':' + k) % list.length];
+  const n = (salt, lo, hi) => lo + hashOf(who + '#' + salt) % (hi - lo + 1);
+  const Q = id => MC.find(q => q.id === id);
+  // numbers of their own (the right answer stays on the same letter)
+  const lives = n('lives', 2, 9); Q('q2').code = 'lives = ' + lives;
+  const x5 = n('x5', 2, 9), y5 = n('y5', 2, 9);
+  Object.assign(Q('q5'), { code:'print("' + x5 + '" + "' + y5 + '")', opts:[['a', '' + x5 + y5], ['b', String(x5 + y5)], ['c', x5 + ' + ' + y5], ['d', 'Error']] });
+  const y8 = n('y8', 1, 8), x8 = y8 + n('x8', 1, 9);
+  Object.assign(Q('q8'), { code:'print(' + x8 + ' > ' + y8 + ')', opts:[['a', 'True'], ['b', 'False'], ['c', String(x8)], ['d', x8 + ' > ' + y8]] });
+  const x10 = n('x10', 2, 9), y10 = n('y10', 1, 9);
+  Object.assign(Q('q10'), { code:'print(int("' + x10 + '") + ' + y10 + ')', opts:[['a', '' + x10 + y10], ['b', String(x10 + y10)], ['c', x10 + ' + ' + y10], ['d', 'Error']] });
   for(const q of MC){ if(q.code) q.code = swapCode(q.code); q.opts = q.opts.map(([v, t]) => [v, / · /.test(t) ? t : swapCode(t)]); q.en = swapText(q.en); q.es = swapText(q.es); }
   for(const q of CODE){ q.en = swapText(q.en); q.es = swapText(q.es); }
 }
@@ -406,7 +429,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SEED = me.username; if(String(me.period) !== '2') useOtherNames(); SUP.init(me, 'quiz2'); student(me); }
+  if(me.role === 'teacher') teacher(); else { SEED = me.username; if(String(me.period) !== '2') makeMine(me.username); SUP.init(me, 'quiz2'); student(me); }
 })();
 </script>
 </body>
