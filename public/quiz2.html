@@ -146,6 +146,12 @@ let RENAME = {};
 function hashOf(t){ let x = 2166136261; for(const ch of t){ x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x; }
 const swapCode = t => t.replace(/("[^"]*"|'[^']*')|\b[A-Za-z_]\w*\b/g, (m, str) => str ? m : (RENAME[m] || m));   // not inside quotes
 const swapText = t => t.replace(/`([^`]+)`/g, (m, v) => '`' + (RENAME[v] || v) + '`');
+/* Period 3 was already taking it with one set of names for the class: they keep exactly that */
+function useClassNames(){
+  RENAME = { name:'nickname', lives:'coins', door:'path', pet:'animal', age:'years', happy:'ready', food:'meal', score:'points' };
+  for(const q of MC){ if(q.code) q.code = swapCode(q.code); q.opts = q.opts.map(([v, t]) => [v, / · /.test(t) ? t : swapCode(t)]); q.en = swapText(q.en); q.es = swapText(q.es); }
+  for(const q of CODE){ q.en = swapText(q.en); q.es = swapText(q.es); }
+}
 function makeMine(who){
   RENAME = {}; for(const [k, list] of Object.entries(POOLS)) RENAME[k] = list[hashOf(who + ':' + k) % list.length];
   const n = (salt, lo, hi) => lo + hashOf(who + '#' + salt) % (hi - lo + 1);
@@ -429,7 +435,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SEED = me.username; if(String(me.period) !== '2') makeMine(me.username); SUP.init(me, 'quiz2'); student(me); }
+  if(me.role === 'teacher') teacher(); else { SEED = me.username; if(String(me.period) === '3') useClassNames(); else if(String(me.period) !== '2') makeMine(me.username); SUP.init(me, 'quiz2'); student(me); }
 })();
 </script>
 </body>
