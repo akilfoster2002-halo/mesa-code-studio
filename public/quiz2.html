@@ -90,6 +90,7 @@
 <header><a href="/">◀ Classroom</a><h1>🐍 Python Quiz 2 · Examen de Python 2</h1><span id="who"></span></header>
 <main id="main"></main>
 <script src="/js/supports.js"></script>
+<script src="/js/cheatsheet.js"></script>
 <script>
 /* ---- the questions ---- */
 const MC = [
@@ -435,7 +436,9 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SEED = me.username; if(String(me.period) === '3') useClassNames(); else if(String(me.period) !== '2') makeMine(me.username); SUP.init(me, 'quiz2'); student(me); }
+  if(me.role === 'teacher') teacher(); else { SEED = me.username; if(String(me.period) === '3') useClassNames(); else if(String(me.period) !== '2') makeMine(me.username); SUP.init(me, 'quiz2'); student(me);
+    // the cheat sheet is an accommodation here: only students whose supports have cheat (no elif: not taught)
+    if(me.supports && me.supports.cheat) CHEAT.show([...CHEAT.BASIC, ...CHEAT.DECIDE.filter(r => !/elif/.test(r[1]))]); }
 })();
 </script>
 </body>
