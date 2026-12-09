@@ -211,10 +211,10 @@ function bodyOf(src, name){
 }
 /* then: write a whole function. Each check is a regex on that function's code, or a function of it. */
 const TASKS = [
-  { id:'t3', icon:'➕', t:'add(a, b)', en:'Some functions give back an answer with return. Make a function called add that takes a and b and returns a plus b. Keep the answer of add(3, 4) in total, then print total.',
-    es:'Algunas funciones devuelven una respuesta con return. Haz una función llamada add que recibe a y b y devuelve a más b. Guarda la respuesta de add(3, 4) en total y luego imprime total.',
+  { id:'t3', icon:'➕', t:'add(a, b)', en:'Some functions give back an answer with return. Make a function called add that takes a and b and returns a plus b. Then make a new variable called total and keep the sum of add(3, 4) in there. Print total.',
+    es:'Algunas funciones devuelven una respuesta con return. Haz una función llamada add que recibe a y b y devuelve a más b. Luego haz una variable nueva llamada total y guarda ahí la suma de add(3, 4). Imprime total.',
     checks:[ [/^def\s+add\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def add with 2 inputs', 'def add con 2 entradas'], [s => /^[ \t]+return\s+\(?\s*\w+\s*\+\s*\w+/m.test(bodyOf(s, 'add')), 'returns a plus b', 'devuelve a más b'],
-      [/^total\s*=\s*add\s*\(\s*3\s*,\s*4\s*\)/m, 'the answer is kept in total', 'la respuesta se guarda en total'], [/^print\s*\(\s*total\s*\)/m, 'prints total', 'imprime total'] ] },
+      [/^total\s*=\s*add\s*\(\s*3\s*,\s*4\s*\)/m, 'a new variable total keeps the sum', 'una variable nueva total guarda la suma'], [/^print\s*\(\s*total\s*\)/m, 'prints total', 'imprime total'] ] },
   { id:'t4', icon:'🧮', t:'half(n) and is_big(n)', en:'Make two functions. half takes n and returns n divided by 2. is_big takes n and returns n > 10. Ask for a price with float(input()). Print half of the price. Then print is_big of that half.',
     es:'Haz dos funciones. half recibe n y devuelve n dividido entre 2. is_big recibe n y devuelve n > 10. Pide un price con float(input()). Imprime la mitad del price. Luego imprime is_big de esa mitad.',
     checks:[ [s => /^def\s+half\s*\(\s*\w+\s*\)\s*:/m.test(s) && /^[ \t]+return\s+\(?\s*\w+\s*\/\s*2\b/m.test(bodyOf(s, 'half')), 'half returns n divided by 2', 'half devuelve n entre 2'],
