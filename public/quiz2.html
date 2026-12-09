@@ -56,7 +56,16 @@
   .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
   .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
   .muted{ color:var(--muted); }
+  /* the teacher's code review */
+  .rev{ margin-top:12px; border-top:2px solid #eef1f7; padding-top:10px; }
+  .rev p{ margin:6px 0; white-space:pre-line; }
+  .rev details{ margin-top:8px; } .rev summary{ cursor:pointer; font-weight:700; color:var(--blue); }
+  .gr{ border:2px solid #c9d3e6; background:#fff; color:var(--ink); border-radius:8px; padding:6px 14px; font:700 16px system-ui; cursor:pointer; }
+  .gr.sug{ border-style:dashed; border-color:var(--blue); }
+  .gr.on{ background:var(--blue); border:2px solid var(--blue); color:#fff; }
+  .warn{ background:#fff4d6; border-radius:8px; padding:6px 10px; }
   [hidden]{ display:none !important; }
+  main .card{ scroll-margin-top:64px; }
   .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
   .dot{ width:34px; height:34px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
   .dot.fill{ background:var(--blue); border-color:var(--blue); color:#fff; }
@@ -148,13 +157,15 @@ function hashOf(t){ let x = 2166136261; for(const ch of t){ x ^= ch.charCodeAt(0
 const swapCode = t => t.replace(/("[^"]*"|'[^']*')|\b[A-Za-z_]\w*\b/g, (m, str) => str ? m : (RENAME[m] || m));   // not inside quotes
 const swapText = t => t.replace(/`([^`]+)`/g, (m, v) => '`' + (RENAME[v] || v) + '`');
 /* Period 3 was already taking it with one set of names for the class: they keep exactly that */
+const P3NAMES = { name:'nickname', lives:'coins', door:'path', pet:'animal', age:'years', happy:'ready', food:'meal', score:'points' };
 function useClassNames(){
-  RENAME = { name:'nickname', lives:'coins', door:'path', pet:'animal', age:'years', happy:'ready', food:'meal', score:'points' };
+  RENAME = P3NAMES;
   for(const q of MC){ if(q.code) q.code = swapCode(q.code); q.opts = q.opts.map(([v, t]) => [v, / · /.test(t) ? t : swapCode(t)]); q.en = swapText(q.en); q.es = swapText(q.es); }
   for(const q of CODE){ q.en = swapText(q.en); q.es = swapText(q.es); }
 }
+const namesOf = who => Object.fromEntries(Object.entries(POOLS).map(([k, list]) => [k, list[hashOf(who + ':' + k) % list.length]]));
 function makeMine(who){
-  RENAME = {}; for(const [k, list] of Object.entries(POOLS)) RENAME[k] = list[hashOf(who + ':' + k) % list.length];
+  RENAME = namesOf(who);
   const n = (salt, lo, hi) => lo + hashOf(who + '#' + salt) % (hi - lo + 1);
   const Q = id => MC.find(q => q.id === id);
   // numbers of their own (the right answer stays on the same letter)
@@ -393,36 +404,99 @@ async function student(me){
 /* ---- the teacher: every student, by period ---- */
 async function teacher(){
   const main = $('main');
-  let rows = [];
-  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
+  let rows = [], answers = {}, reviews = {};
+  try {
+    const [l, v] = await Promise.all([api('/admin/learn'), api('/admin/review/quiz2')]);
+    rows = l.filter(r => !r.disabled); answers = v.answers; reviews = v.reviews;
+  } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
   const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
-  let period = new URLSearchParams(location.search).get('p') || periods[0];
+  let period = new URLSearchParams(location.search).get('p') || periods[0], tab = 'all';
   const quizOf = r => { const py = r.py || {}; return { a:parse((py.code || {})[KEY]), at:(py.in || {})[KEY] || null, started:!!(py.code || {})[KEY] }; };
+  const mcOf = x => MC.filter(q => x.a.mc[q.id] === q.key).length;
+  const revOf = (r, q) => (reviews[r.username] || {})[q] || {};
+  // the teacher's grade wins; until there is one, the suggested grade counts
+  const gradeOf = (r, q) => { const v = revOf(r, q); return v.grade ?? v.s ?? null; };
+  function totals(r, x){
+    const g = CODE.map(q => gradeOf(r, q.id)), left = g.filter(v => v === null).length;
+    const code = g.reduce((n, v) => n + (v || 0), 0), mc = mcOf(x), pct = (mc + code) * 5;
+    return { mc, code, left, pct, total:mc + code, level:pct >= 90 ? 4 : pct >= 70 ? 3 : pct >= 50 ? 2 : 1, mine:CODE.filter(q => (revOf(r, q.id).grade ?? null) !== null).length };
+  }
+  const sumText = t => t.left ? 'Multiple choice ' + t.mc + ' / 10 · ' + t.left + ' code question' + (t.left > 1 ? 's' : '') + ' not graded yet'
+    : 'Multiple choice ' + t.mc + ' / 10 + code ' + t.code + ' / 10 = ' + t.total + ' / 20 (' + t.pct + '%) · Score ' + t.level;
+  const namesFor = r => String(r.period) === '3' ? P3NAMES : String(r.period) === '2' ? {} : namesOf(r.username);
+  const paintCode = t => { const pre = h('pre', { class:'show hl' }); pre.innerHTML = highlight(t); return pre; };
+
+  /* the grade buttons, the problem, what to fix, and a right answer in this student's own variable names */
+  function review(r, q, code, onGrade){
+    const box = h('div', { class:'rev' });
+    const draw = err => {
+      const v = revOf(r, q.id), set = v.grade ?? null, sug = v.s ?? null;
+      const save = async grade => {
+        try { const one = await api('/admin/review/quiz2/' + encodeURIComponent(r.username), { method:'POST', body:JSON.stringify({ q:q.id, grade }) });
+          (reviews[r.username] = reviews[r.username] || {})[q.id] = one; draw(); onGrade && onGrade();
+        } catch(e){ draw('That grade did not save. Try again.'); }
+      };
+      RENAME = namesFor(r); const right = swapCode(answers[q.id] || ''); RENAME = {};
+      box.replaceChildren(
+        h('div', { class:'row' }, h('b', {}, 'Grade'),
+          ...[[2, '2 · Works'], [1, '1 · Partly'], [0, '0 · Not yet']].map(([n, t]) => h('button', { type:'button', class:'gr' + (set === n ? ' on' : '') + (sug === n ? ' sug' : ''), 'aria-pressed':String(set === n), onclick:() => save(set === n ? null : n) }, t)),
+          h('span', { class:'muted' }, (sug === null ? 'No suggestion yet' : 'Suggested: ' + sug) + (set === null ? '' : ' · Your grade: ' + set))),
+        ...(err ? [h('p', { class:'warn' }, err)] : []),
+        ...(sug !== null && (v.src || '') !== code ? [h('p', { class:'warn' }, '⚠ The student changed this code after the suggestion was written. Run it again before you grade.')] : []),
+        ...(v.problem ? [h('p', {}, h('b', {}, sug === 2 ? 'What I see: ' : 'Problem: '), v.problem)] : []),
+        ...(v.rec ? [h('p', {}, h('b', {}, 'Recommendation: '), v.rec)] : []),
+        h('details', {}, h('summary', {}, 'Show a right answer'), paintCode(right)));
+    };
+    draw(); return box;
+  }
 
   function list(){
     main.innerHTML = '';
     const mine = rows.filter(r => r.period === period).sort((x, y) => x.name.localeCompare(y.name));
     const nIn = mine.filter(r => quizOf(r).at).length;
     main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
-    main.append(h('p', {}, h('b', {}, nIn + ' of ' + mine.length + ' submitted'), h('span', { class:'muted' }, ' · click a student to see their answers')));
-    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), h('th', { class:'c' }, 'Multiple choice'), h('th', { class:'c' }, 'Code written')),
-      ...mine.map(r => { const x = quizOf(r);
-        const mcRight = MC.filter(q => x.a.mc[q.id] === q.key).length, codeN = CODE.filter(q => (x.a.code[q.id] || '').trim()).length;
+    main.append(h('div', { class:'tabs' }, ...[['all', 'Students'], ...CODE.map((q, i) => [q.id, 'Question ' + (MC.length + i + 1)])].map(([id, t]) =>
+      h('button', { class:'btn' + (id === tab ? ' on' : ''), type:'button', onclick:() => { tab = id; list(); window.scrollTo(0, 0); } }, t))));
+    if(tab !== 'all') return byQuestion(mine, CODE.find(q => q.id === tab));
+    main.append(h('p', {}, h('b', {}, nIn + ' of ' + mine.length + ' submitted'), h('span', { class:'muted' }, ' · click a student to see their code, the suggested grades and the notes')));
+    main.append(h('table', {}, h('tr', {}, ...['Student', 'Status'].map(t => h('th', {}, t)), ...['Multiple choice', 'Code', 'Total', 'Score'].map(t => h('th', { class:'c' }, t))),
+      ...mine.map(r => { const x = quizOf(r), t = totals(r, x), ok = x.started && !t.left;
         return h('tr', { class:'pick', onclick:() => one(r) },
           h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)),
           h('td', {}, x.at ? h('span', { class:'chip in' }, 'Submitted ' + x.at.slice(5, 10)) : x.started ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
-          h('td', { class:'c' }, x.started ? mcRight + ' / ' + MC.length : '—'),
-          h('td', { class:'c' }, x.started ? codeN + ' / ' + CODE.length : '—'));
+          h('td', { class:'c' }, x.started ? t.mc + ' / 10' : '—'),
+          h('td', { class:'c' }, ok ? t.code + ' / 10' : x.started ? 'To grade' : '—', ok ? h('div', { class:'muted' }, t.mine === CODE.length ? 'your grades' : t.mine ? t.mine + ' of 5 yours' : 'suggested') : null),
+          h('td', { class:'c' }, ok ? t.total + ' / 20' : '—'),
+          h('td', { class:'c' }, ok ? h('b', {}, String(t.level)) : '—'));
       })));
+    main.append(h('p', { class:'muted' }, 'Score: 4 = 90% and up · 3 = 70–89% · 2 = 50–69% · 1 = below 50%. Students never see these grades or notes.'));
+  }
+  /* one question, everybody's code */
+  function byQuestion(mine, q){
+    const done = mine.filter(r => quizOf(r).started);
+    main.append(h('p', { style:'white-space:pre-line' }, markQ(q.en)));
+    if(String(period) !== '2') main.append(h('p', { class:'muted' }, 'Variable names are different in this period. Each right answer uses that student’s names.'));
+    if(!done.length) main.append(h('div', { class:'card' }, 'No one in this period has started.'));
+    for(const r of done){
+      const code = quizOf(r).a.code[q.id] || '', out = h('div', {});
+      main.append(h('div', { class:'card q' }, h('h2', {}, r.name), code.trim() ? paintCode(code) : h('p', { class:'muted' }, 'Left blank'),
+        code.trim() ? h('button', { class:'btn run', type:'button', onclick:() => runInto(out, code) }, '▶ Run') : null, out, review(r, q, code)));
+    }
   }
   function one(r){
-    const x = quizOf(r);
+    const x = quizOf(r), sum = h('div', {}), tell = () => { sum.textContent = x.started ? sumText(totals(r, x)) : ''; };
     main.innerHTML = '';
     main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)));
     main.append(h('div', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username),
-      x.at ? 'Submitted ' + x.at.slice(0, 10) : x.started ? 'Not submitted yet (still working)' : 'Has not started',
-      h('div', { class:'muted' }, 'Multiple choice right: ' + MC.filter(q => x.a.mc[q.id] === q.key).length + ' / ' + MC.length + ' · the green ✓ key is the right answer (students never see it).')));
-    main.append(...quizView(x.a, { readOnly:true, teacher:true }));
+      x.at ? 'Submitted ' + x.at.slice(0, 10) : x.started ? 'Not submitted yet (still working)' : 'Has not started', sum,
+      x.started ? h('button', { class:'btn light', type:'button', style:'margin-top:8px', onclick:() => cards[MC.length].scrollIntoView({ behavior:'smooth' }) }, 'Jump to the code ▼') : null));
+    // the code questions as this student saw them, with their own variable names
+    const orig = CODE.map(q => [q.en, q.es]);
+    RENAME = namesFor(r); CODE.forEach(q => { q.en = swapText(q.en); q.es = swapText(q.es); }); RENAME = {};
+    const cards = quizView(x.a, { readOnly:true, teacher:true });
+    CODE.forEach((q, i) => { [q.en, q.es] = orig[i]; });
+    if(x.started) CODE.forEach((q, i) => cards[MC.length + i].append(review(r, q, x.a.code[q.id] || '', tell)));
+    main.append(...cards); tell();
     window.scrollTo(0, 0);
   }
   list();

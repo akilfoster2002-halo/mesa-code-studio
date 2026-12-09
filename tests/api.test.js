@@ -864,3 +864,20 @@ test('Snack Shop (/pyshop): the code is kept, turned in it does not change, unsu
   const t = await login('teach', 'apple-pear');
   assert.strictEqual((await (await call(t.cookie, '/admin/learn')).json()).find(r => r.username === 'cara').py.code.shop, '<h1>C</h1>');
 });
+
+test('quiz 2 code review: teachers only, the teacher grade never erases the suggestion', async () => {
+  const a = await login('ana', 'tiger42'), t = await login('teach', 'apple-pear');
+  await store.saveSubmission('review:quiz2', 'ana', { q11:{ s:1, problem:'No print', rec:'Add print', src:'pet = "dog"' } });
+  assert.strictEqual((await call(a.cookie, '/admin/review/quiz2')).status, 403);
+  const post = (c, b) => call(c, '/admin/review/quiz2/ana', { method:'POST', body:JSON.stringify(b) });
+  assert.strictEqual((await post(a.cookie, { q:'q11', grade:2 })).status, 403);
+  assert.strictEqual((await post(t.cookie, { q:'q11', grade:5 })).status, 400);
+  assert.strictEqual((await post(t.cookie, { q:'toString', grade:2 })).status, 400);
+  await Promise.all([post(t.cookie, { q:'q11', grade:2 }), post(t.cookie, { q:'q12', grade:0 })]);
+  const g = await (await call(t.cookie, '/admin/review/quiz2')).json();
+  assert.strictEqual(g.reviews.ana.q11.s, 1);
+  assert.strictEqual(g.reviews.ana.q11.problem, 'No print');
+  assert.strictEqual(g.reviews.ana.q11.grade, 2);
+  assert.strictEqual(g.reviews.ana.q12.grade, 0);
+  assert.ok(g.answers.q14.includes('else:'));
+});

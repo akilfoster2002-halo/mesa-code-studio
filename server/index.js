@@ -48,6 +48,13 @@ const HINTS = require('./hints.js');
 const CLASSWORK = require('../public/js/classwork.js');
 
 const PORT = Number(process.env.PORT) || 8790;
+const QUIZ2_ANSWERS = {
+  q11:'pet = "dog"\nage = 5\nhappy = True\nprint(pet)\nprint(age)\nprint(happy)',
+  q12:'food = "pizza"\nprint("I like", food)',
+  q13:'name = input("What is your name? ")\nprint("Hi", name)',
+  q14:'score = 85\nif score > 70:\n    print("Pass")\nelse:\n    print("Try again")',
+  q15:'age = int(input("How old are you? "))\nprint(age + 1)'
+};
 const PUBLIC = path.join(__dirname, '..', 'public');
 const MAX_PROJECT = 3 * 1024 * 1024;        // project JSON (assets live elsewhere)
 const MAX_ASSET = 12 * 1024 * 1024;         // one picture or sound
@@ -856,6 +863,25 @@ async function api(req, res, url){
         await store.saveLearn(u.username, { ...d, html:{ ...(d.html || {}), wikiChar:who } });
       });
       return send(res, 200, { ok:true, who });
+    }
+    // Quiz 2's written code: a suggested grade and notes per question, and the teacher's own grade.
+    // Teachers only. The model answers live here, not in the page, so a student can't read them.
+    if(p[1] === 'review' && p[2] === 'quiz2'){
+      if(!p[3] && m === 'GET')
+        return send(res, 200, { answers:QUIZ2_ANSWERS, reviews:Object.fromEntries((await store.listSubmissions(['review:quiz2'])).map(x => [x.owner, x.data])) });
+      if(p[3] && m === 'POST'){
+        const u = await store.getUser(p[3]);
+        if(!u || u.role !== 'student') return send(res, 404, { error:'none' });
+        const b = await readJSON(req, 8000);
+        if(!Object.hasOwn(QUIZ2_ANSWERS, String(b.q)) || ![0, 1, 2, null].includes(b.grade)) return send(res, 400, { error:'grade' });
+        let one;
+        await withLearn(u.username, async () => {
+          const d = ((await store.getSubmission('review:quiz2', u.username)) || {}).data || {};
+          one = { ...(d[b.q] || {}), grade:b.grade, by:user.username };
+          await store.saveSubmission('review:quiz2', u.username, { ...d, [b.q]:one });
+        });
+        return send(res, 200, one);
+      }
     }
     if(p[1] === 'learn' && !p[2] && m === 'GET'){
       const users = (await store.listUsers()).filter(u => u.role === 'student');
