@@ -1031,8 +1031,8 @@ function mergeLearn(old, add){
   out.py = { code:{ ...(was.code || {}) }, in:{ ...(was.in || {}) } };
   if(py && typeof py === 'object'){
     // the code first (a turn-in sends the last edit with it), then turned in / unsubmitted
-    for(const [id, v] of Object.entries(py.code || {})) if(/^[a-z]{2,12}$/.test(id) && typeof v === 'string' && !out.py.in[id]) out.py.code[id] = v.slice(0, 20000);
-    for(const [id, v] of Object.entries(py.in || {})) if(/^[a-z]{2,12}$/.test(id) && typeof v === 'boolean') { if(v) out.py.in[id] = new Date().toISOString(); else delete out.py.in[id]; }
+    for(const [id, v] of Object.entries(py.code || {})) if(/^[a-z][a-z0-9]{1,11}$/.test(id) && typeof v === 'string' && !out.py.in[id]) out.py.code[id] = v.slice(0, 20000);
+    for(const [id, v] of Object.entries(py.in || {})) if(/^[a-z][a-z0-9]{1,11}$/.test(id) && typeof v === 'boolean') { if(v) out.py.in[id] = new Date().toISOString(); else delete out.py.in[id]; }
   }
   return out;
 }
