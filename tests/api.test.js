@@ -148,9 +148,9 @@ test('the tour: a step number while it runs, then done or skipped', async () => 
   assert.strictEqual((await call(cookie, '/me/tutorial', { method:'POST', body:'{"state":"<x>"}' })).status, 400);
 });
 
-test('too many wrong passwords locks that username for a while', async () => {
-  for(let i = 0; i < 8; i++) await login('ben', 'wrong' + i);
-  assert.strictEqual((await login('ben', 'owl11')).status, 429);
+test('wrong passwords never lock a student out (no cool-down)', async () => {
+  for(let i = 0; i < 12; i++) await login('ben', 'wrong' + i);
+  assert.strictEqual((await login('ben', 'owl11')).status, 200);
 });
 
 test('version history is thinned, never unbounded', () => {

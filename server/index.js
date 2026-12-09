@@ -215,8 +215,7 @@ async function api(req, res, url){
     const b = await readJSON(req, 10000);
     const username = String(b.username || '').trim().toLowerCase();
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-    if(limited('u:'+username, 8) || limited('ip:'+ip, 40))
-      return send(res, 429, { error:'wait' });
+    // no wait after wrong passwords: the teacher turned the cool-down off (a whole class shares one school address)
     const u = username && await store.getUser(username);
     if(u && u.disabled) return send(res, 403, { error:'off' });
     if(!u || !auth.verify(String(b.password || '').trim().toLowerCase(), u.salt, u.hash)){
