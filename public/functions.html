@@ -65,7 +65,14 @@
   .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
   .card.done, .card.login{ margin:10px 0 0; }
   .inside{ color:var(--muted); font-size:14px; font-weight:600; margin-top:8px; }
-  .ed textarea.many{ min-height:200px; }
+  .ed textarea.many{ min-height:300px; }
+  /* the code on the left, the compiler on the right (one under the other on a small screen) */
+  main{ max-width:1200px; }
+  .side{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; align-items:stretch; }
+  .side > .term{ display:flex; min-height:300px; margin-top:8px; } .side iframe.out{ flex:1; height:auto; margin:0; } .side pre.show{ min-height:300px; }
+  .wait{ flex:1; display:flex; align-items:center; justify-content:center; text-align:center; background:#111722; color:#8a97b3; border:2px solid #dde3ef; border-radius:8px; padding:16px; }
+  .todo{ flex-direction:column; align-items:flex-start; gap:6px; margin:10px 0 4px; }
+  @media (max-width:800px){ .side{ grid-template-columns:minmax(0, 1fr); gap:0; } }
   [hidden]{ display:none !important; }
 </style>
 </head>
@@ -82,7 +89,7 @@ function h(tag, attrs, ...kids){
     if(v == null || v === false) continue;
     if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
   }
-  el.append(...kids.flat().filter(k => k != null && k !== false));
+  el.append(...kids.flat(2).filter(k => k != null && k !== false));
   return el;
 }
 async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
@@ -289,6 +296,8 @@ function programOf(done, only){
   return out;
 }
 
+const terminal = () => h('div', { class:'term' }, h('div', { class:'wait' }, '⚙️ Press Compile to see it run here', h('br'), 'Presiona Compilar para verlo aquí'));
+
 /* ---- the student: one line of code per screen, like Mad Libs ---- */
 async function student(){
   const main = $('main'), saved = h('span', { class:'es' });
@@ -313,11 +322,11 @@ async function student(){
     h('button', { type:'button', class:'dot' + (shown >= S.length ? ' now' : ''), disabled:count() < S.length, title:'Run it', onclick:() => { shown = S.length; draw(); } }, '🎉'));
   // the program so far; Compile comes when a function has all its lines (that function), and at the end (everything)
   function progCard(){
-    const box = h('div', {}), so = h('pre', { class:'show hl' }), fn = (S[shown] || {}).fn;
+    const box = terminal(), so = h('pre', { class:'show hl' }), fn = (S[shown] || {}).fn;
     so.innerHTML = count() ? highlight(programOf(done)) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
     const ready = shown >= S.length ? count() : fn && S.every((s, i) => s.fn !== fn || done[i]);
-    return h('section', { class:'card how' }, h('h2', {}, '📄 functions.py ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' steps · pasos')), so,
-      h('div', { class:'row' }, ready ? h('button', { class:'btn run', type:'button', onclick:() => runInto(box, programOf(done, fn)) }, '⚙️ Compile · Compilar') : null, saved), box);
+    return h('section', { class:'card how' }, h('h2', {}, '📄 functions.py ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' steps · pasos')), ready ? h('div', { class:'side' }, so, box) : so,
+      h('div', { class:'row' }, ready ? h('button', { class:'btn run', type:'button', onclick:() => runInto(box, programOf(done, fn)) }, '⚙️ Compile · Compilar') : null, saved));
   }
 
   function draw(){
@@ -344,7 +353,7 @@ async function student(){
       placeholder:line ? 'Type line ' + (at + 1) + ' here · Escribe la línea ' + (at + 1) + ' aquí' : '# write your function here · escribe tu función aquí' });
     ta.value = done[at] || draft[at] || '';
     ta.readOnly = isDone || turnedIn();
-    const msg = h('div', {}), chk = h('div', { class:'checks' }), box = h('div', {});
+    const msg = h('div', {}), chk = h('div', { class:'checks todo' }), box = terminal();
     const goOn = () => { const after = done.findIndex((x, j) => !x && j > at); shown = after >= 0 ? after : firstOpen(); draw(); };
     const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, line ? 'Next line · Siguiente ▶' : 'Next · Siguiente ▶');
     const skip = h('button', { class:'btn light', type:'button', hidden:isDone || at >= S.length - 1, onclick:() => { shown = at + 1; draw(); } }, '⏭ Skip for now · Saltar por ahora');
@@ -386,9 +395,9 @@ async function student(){
       SUP.gloss(h('div', { class:'big' }, s.en)), h('div', { class:'es' }, s.es), SUP.sayBtns(s.en, s.es),
       s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
       s.in ? h('div', { class:'inside' }, '↳ inside the function · dentro de la función (4 spaces added · 4 espacios puestos)') : null,
-      editor(ta), line ? null : chk,
+      line ? editor(ta) : [chk, h('div', { class:'side' }, editor(ta), box)],
       h('div', { class:'row' }, checkBtn, next, runBtn, change, skip),
-      msg, box), prog);
+      msg), prog);
     if(!ta.readOnly) ta.focus({ preventScroll:true });
   }
   draw();
