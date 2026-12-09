@@ -119,10 +119,10 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).adventure;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).adventure ? { state:'started', pct:50, text:'🗺️' } : { state:'none', pct:0, text:'' }; } },
-      // Functions Lab: type 4 example programs (def, parameters, return), then write 4 functions with checklists
+      // Functions Lab: build 2 functions line by line from prompts, then write more with checklists
       { id:'pyfunctions', kind:'assignment', hidden:true, peek:['student2'], at:'2026-12-10T14:00:00Z', icon:'🧩', title:{ en:'Functions Lab', es:'Laboratorio de funciones' },
         href:'/functions',
-        line:{ en:'4 typing practices, then write 4 functions of your own.', es:'4 prácticas de escribir y luego 4 funciones tuyas.' },
+        line:{ en:'Build 2 functions line by line, then write 6 on your own.', es:'Construye 2 funciones línea por línea y luego escribe 6 por tu cuenta.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).functions;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).functions ? { state:'started', pct:50, text:'🧩' } : { state:'none', pct:0, text:'' }; } },
