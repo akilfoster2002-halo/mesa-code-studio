@@ -292,7 +292,7 @@ async function student(){
   data.code = data.code || {}; data.in = data.in || {};
   const turnedIn = () => !!data.in[KEY];
   const saved = h('span', { class:'es' }), dots = h('div', { class:'dots' }), card = h('section', { class:'card mine' }), box = h('div', {});
-  const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', 'aria-label':'functions.py', placeholder:'# type your code here · escribe tu código aquí' });
+  const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', 'aria-label':'functions.py' });
   ta.value = fileOf(data.code[KEY]);
   let file = ta.value, base = '';   // file = all of functions.py; in a typing practice the editor shows only that program, and base is the file before it
   const doneAll = () => STEPS.every(s => stepDone(s, file));
@@ -323,6 +323,7 @@ async function student(){
       ta.want = '';
       ta.value = done || turnedIn() || closed || !file.trim() ? file : file.trimEnd() + '\n\n';
     }
+    ta.placeholder = ta.want ? '' : '# type your code here · escribe tu código aquí';   // never on top of the gray code
     drawStep(); ta.dispatchEvent(new Event('paint')); window.scrollTo(0, 0);   // Next is under the editor: back up to the new step
     ta.focus({ preventScroll:true }); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight;
   }
