@@ -6,7 +6,7 @@
 <!-- =====================================================================
      FUNCTIONS LAB. The same flow as the Mad Libs lab: one line of code per screen (Check, Next line,
      the program so far under it). 9 lines build 2 functions; then 6 screens where the student writes
-     a whole function with a checklist. Lines inside a function get their 4 spaces for them (in:1).
+     a whole function (Check says the first thing that is missing). Lines inside a function get their 4 spaces for them (in:1).
      Saved as py.code.functions = {"done":[code or null per step],"draft":{step:code}}, py.in.functions.
      ===================================================================== -->
 <title>Functions Lab</title>
@@ -71,7 +71,6 @@
   .side{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; align-items:stretch; }
   .side > .term{ display:flex; min-height:300px; margin-top:8px; } .side iframe.out{ flex:1; height:auto; margin:0; } .side pre.show{ min-height:300px; }
   .wait{ flex:1; display:flex; align-items:center; justify-content:center; text-align:center; background:#111722; color:#8a97b3; border:2px solid #dde3ef; border-radius:8px; padding:16px; }
-  .todo{ flex-direction:column; align-items:flex-start; gap:6px; margin:10px 0 4px; }
   @media (max-width:800px){ .side{ grid-template-columns:minmax(0, 1fr); gap:0; } }
   [hidden]{ display:none !important; }
 </style>
@@ -353,13 +352,11 @@ async function student(){
       placeholder:line ? 'Type line ' + (at + 1) + ' here · Escribe la línea ' + (at + 1) + ' aquí' : '# write your function here · escribe tu función aquí' });
     ta.value = done[at] || draft[at] || '';
     ta.readOnly = isDone || turnedIn();
-    const msg = h('div', {}), chk = h('div', { class:'checks todo' }), box = terminal();
+    const msg = h('div', {}), box = terminal();
     const goOn = () => { const after = done.findIndex((x, j) => !x && j > at); shown = after >= 0 ? after : firstOpen(); draw(); };
     const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, line ? 'Next line · Siguiente ▶' : 'Next · Siguiente ▶');
     const skip = h('button', { class:'btn light', type:'button', hidden:isDone || at >= S.length - 1, onclick:() => { shown = at + 1; draw(); } }, '⏭ Skip for now · Saltar por ahora');
     const change = h('button', { class:'btn light', type:'button', hidden:line || !isDone || turnedIn(), onclick:() => { draft[at] = done[at]; done[at] = null; save(); draw(); } }, '✏️ Change it · Cambiar');
-    const paintChecks = () => { if(line) return; chk.innerHTML = ''; passes(s, ta.value).forEach((ok, i) => { const [, en, es] = s.checks[i];
-      chk.append(h('span', { class:'chk' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + en + (en === es ? '' : ' · ' + es))); }); };
     async function check(){
       if(ta.readOnly) return;
       if(fits(ta.value, s)){
@@ -386,16 +383,15 @@ async function student(){
       else if(e.key === 'Enter') ins('\n' + cur.match(/^ */)[0] + (/:\s*$/.test(cur) ? '    ' : ''), a);
       else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(cur)) ins('', a - 4);
     });
-    if(!line) ta.addEventListener('input', () => { draft[at] = ta.value; paintChecks(); saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
+    if(!line) ta.addEventListener('input', () => { draft[at] = ta.value; saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
     ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
-    paintChecks();
 
     main.append(h('section', { class:'card mine' },
       h('h2', {}, h('span', { class:'num' }, String(at + 1)), line ? 'Line ' + (at + 1) + ' of ' + LINES.length : s.icon + ' Your turn: ' + s.t, ' ', h('span', { class:'es' }, line ? '· Línea ' + (at + 1) + ' de ' + LINES.length : '· Te toca')),
       SUP.gloss(h('div', { class:'big' }, s.en)), h('div', { class:'es' }, s.es), SUP.sayBtns(s.en, s.es),
       s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
       s.in ? h('div', { class:'inside' }, '↳ inside the function · dentro de la función (4 spaces added · 4 espacios puestos)') : null,
-      line ? editor(ta) : [chk, h('div', { class:'side' }, editor(ta), box)],
+      line ? editor(ta) : h('div', { class:'side' }, editor(ta), box),
       h('div', { class:'row' }, checkBtn, next, runBtn, change, skip),
       msg), prog);
     if(!ta.readOnly) ta.focus({ preventScroll:true });
