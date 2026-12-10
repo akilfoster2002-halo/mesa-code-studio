@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     TRY THE CALCULATOR: only the output of python/calculator.py, no code shown.
+     Students run it to see what their own calculator should do.
+     Finishing one run marks the assignment done (py.in.trycalc).
+     ===================================================================== -->
+<title>Try the Calculator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --line:#2b3245; --code:#e8ecf5; --muted:#8a94ad;
+    --hl:#3a4a2a; --blue:#3776ab; --yellow:#ffd43b; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  body.embed header{ display:none; }
+  main{ max-width:800px; margin:0 auto; padding:16px; }
+  .card{ background:#fff; border-left:5px solid var(--yellow); border-radius:8px; padding:8px 12px; margin-bottom:12px; min-height:2.6em; }
+  .card b{ color:var(--blue); }
+  .card .es{ color:#5b6b8c; display:block; font-size:14px; }
+  .pane{ background:var(--panel); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
+  .pane-h{ display:flex; align-items:center; gap:8px; padding:8px 12px; color:var(--code); background:#161b27; font-weight:600; }
+  .pane-h span{ flex:1; }
+  .btn{ border:0; border-radius:8px; padding:7px 14px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:#2fa84f; }
+  .btn:disabled{ opacity:.5; cursor:default; }
+  #out{ flex:1; min-height:320px; max-height:620px; overflow:auto; margin:0; padding:12px; color:#d6f5d6;
+    font:600 15px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre-wrap; }
+  #out .you{ color:var(--yellow); }
+  #out .err{ color:#ff8a8a; }
+  .ask{ display:flex; gap:6px; padding:8px; background:#161b27; }
+  .ask input{ flex:1; border:2px solid #3b4560; border-radius:8px; padding:7px 10px; background:#0f131c; color:#fff;
+    font:600 15px "Ubuntu Mono", ui-monospace, monospace; }
+  .ask input:disabled{ opacity:.4; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🧮 Try the Calculator · Prueba la calculadora</h1></header>
+<main>
+  <div class="card" id="card"><b>▶ Press Run</b> and try each sign: + - * / ** sqrt<span class="es">Presiona Run y prueba cada signo: + - * / ** sqrt</span></div>
+    <section class="pane">
+      <div class="pane-h"><span>Output · Salida</span><button class="btn run" id="run" disabled>⏳ Loading…</button></div>
+      <pre id="out"></pre>
+      <form class="ask" id="ask"><input id="in" autocomplete="off" disabled placeholder="Type here, then Enter · Escribe aquí"><button class="btn" id="send" disabled>⏎</button></form>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+if(/[?&]embed\b/.test(location.search)) document.body.classList.add('embed');
+
+let SRC = '';
+const $ = id => document.getElementById(id);
+
+/* ---- running it: Pyodide; input() waits for the box under the output ---- */
+const out = $('out');
+function write(text, cls){ const s = document.createElement('span'); if(cls) s.className = cls; s.textContent = text; out.append(s); out.scrollTop = out.scrollHeight; }
+let answer = null;
+function ask(q){
+  write(q);
+  $('in').disabled = $('send').disabled = false; $('in').value = ''; $('in').focus();
+  return new Promise(res => { answer = res; });
+}
+$('ask').onsubmit = e => { e.preventDefault(); if(!answer) return;
+  const v = $('in').value; write(v + '\n', 'you'); $('in').disabled = $('send').disabled = true; const r = answer; answer = null; r(v); };
+
+// one finished run = done. Not logged in or a teacher: nothing to save, the calculator still works
+let saved = false;
+async function finished(){
+  if(saved) return;
+  try { const r = await fetch('/api/learn', { method:'PUT', credentials:'same-origin', headers:{ 'Content-Type':'application/json' },
+      body:JSON.stringify({ data:{ py:{ in:{ trycalc:true } } } }) }); saved = r.ok; } catch(e){}
+}
+
+let py = null;
+async function run(){
+  $('run').disabled = true; $('run').textContent = '▶ Running…'; out.textContent = '';
+  // input() becomes "await input()" so the page can wait for the student's answer
+  const code = SRC.replace(/\binput\(("[^"]*")\)/g, '(await input($1))');
+  try { await py.runPythonAsync(code); finished(); }
+  catch(e){ write('\n' + String(e.message || e).trim().split('\n').slice(-1)[0] + '\n', 'err'); }
+  $('run').disabled = false; $('run').textContent = '▶ Run again';
+}
+$('run').onclick = run;
+
+(async () => {
+  SRC = await (await fetch('python/calculator.py', { cache:'no-cache' })).text();
+  try {
+    py = await loadPyodide();
+    py.setStdout({ batched:t => write(t + '\n') });
+    py.globals.set('input', q => ask(q == null ? '' : String(q)));
+    $('run').disabled = false; $('run').textContent = '▶ Run';
+  } catch(e){ $('run').textContent = '⚠️ Python could not load'; }
+})();
+</script>
+</body>
+</html>

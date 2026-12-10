@@ -66,6 +66,11 @@
       { id:'pycalc', kind:'material', hidden:true, icon:'🧮', title:{ en:'Python Calculator', es:'Calculadora en Python' }, href:'/python', frame:'/python?embed',
         line:{ en:'The calculator we will build in Python. Run it, then click a topic to see the code for it.', es:'La calculadora que vamos a construir en Python. Córrela y haz clic en un tema para ver su código.' },
         status:() => ({ state:'none', pct:0, text:'' }) },
+      // Try the Calculator: runs the same calculator but never shows its code. One finished run = done. Starts hidden: the teacher shows it per period.
+      { id:'pytrycalc', kind:'assignment', hidden:true, at:'2026-12-10T16:00:00Z', icon:'🧮', title:{ en:'Try the Calculator', es:'Prueba la calculadora' },
+        href:'/trycalc',
+        line:{ en:'Run the calculator and try each sign. See how it works before you build your own.', es:'Corre la calculadora y prueba cada signo. Mira cómo funciona antes de hacer la tuya.' },
+        status:d => ((((d.learn && d.learn.py) || {}).in || {}).trycalc ? { state:'done', pct:100, text:'✓' } : { state:'none', pct:0, text:'' }) },
       // Python Class 1 build: a Snack Shop web page that Python fills in (variables, data types, if)
       { id:'pyshop', kind:'assignment', at:'2026-11-30T14:00:00Z', icon:'🍕', title:{ en:'Snack Shop Receipt', es:'Recibo de la tienda' },
         href:'/pyshop',     // opens full screen (no frame: the editor needs the whole width)

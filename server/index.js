@@ -184,6 +184,7 @@ function serveStatic(req, res, pathname){
   if(/^\/(resume|wiki|game)\/?$/.test(pathname)) pathname = '/resume.html';   // one editor for both pages
   if(pathname === '/review' || pathname === '/review/') pathname = '/review.html';     // the teacher's Review page
   if(pathname === '/python' || pathname === '/python/') pathname = '/python.html';
+  if(pathname === '/trycalc' || pathname === '/trycalc/') pathname = '/trycalc.html';   // the calculator's output only, no code
   if(pathname === '/pyshop' || pathname === '/pyshop/') pathname = '/pyshop.html';     // Snack Shop (Python + HTML)
   if(pathname === '/quiz' || pathname === '/quiz/') pathname = '/quiz.html';
   if(pathname === '/quiz2' || pathname === '/quiz2/') pathname = '/quiz2.html';
