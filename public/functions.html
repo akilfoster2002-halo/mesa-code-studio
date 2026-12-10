@@ -221,23 +221,28 @@ function bodyOf(src, name){
 const TASKS = [
   { id:'t3', icon:'➕', t:'add(a, b)',
     steps:[ ['Make a new function called add. It takes two integers, a and b.', 'Haz una función nueva llamada add. Recibe dos enteros, a y b.'],
-      ['Inside the function, return a plus b.', 'Dentro de la función, devuelve a más b.'],
-      ['Outside the function, make a new variable called total. Keep the sum of add(3, 4) in there.', 'Fuera de la función, haz una variable nueva llamada total. Guarda ahí la suma de add(3, 4).'],
-      ['Print total.', 'Imprime total.'] ],
-    checks:[ [/^def\s+add\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def add with 2 inputs', 'def add con 2 entradas'], [s => /^[ \t]+return\s+\(?\s*\w+\s*\+\s*\w+/m.test(bodyOf(s, 'add')), 'returns a plus b', 'devuelve a más b'],
-      [/^total\s*=\s*add\s*\(\s*3\s*,\s*4\s*\)/m, 'a new variable total keeps the sum', 'una variable nueva total guarda la suma'], [/^print\s*\(\s*total\s*\)/m, 'prints total', 'imprime total'] ] },
+      ['Inside the function, make a new variable called total. Keep the sum of a and b in there.', 'Dentro de la función, haz una variable nueva llamada total. Guarda ahí la suma de a y b.'],
+      ['Still inside the function, print total.', 'Todavía dentro de la función, imprime total.'],
+      ['Outside the function, call add with 3 and 4. It should show 7.', 'Fuera de la función, llama a add con 3 y 4. Debe mostrar 7.'] ],
+    checks:[ [/^def\s+add\s*\(\s*a\s*,\s*b\s*\)\s*:/m, 'def add with 2 inputs, a and b', 'def add con 2 entradas, a y b'],
+      [s => /^[ \t]+total\s*=\s*\(?\s*(a\s*\+\s*b|b\s*\+\s*a)\b/m.test(bodyOf(s, 'add')), 'inside, total keeps a plus b', 'adentro, total guarda a más b'],
+      [s => /^[ \t]+print\s*\(\s*total\s*\)/m.test(bodyOf(s, 'add')), 'inside, print total', 'adentro, imprime total'],
+      [/^add\s*\(\s*3\s*,\s*4\s*\)/m, 'call add with 3 and 4', 'llama a add con 3 y 4'] ] },
   { id:'t4', icon:'🧮', t:'half(n) and is_big(n)',
     steps:[ ['Make a new function called half. It takes an integer n.', 'Haz una función nueva llamada half. Recibe un entero n.'],
-      ['Inside the function, return n divided by 2.', 'Dentro de la función, devuelve n dividido entre 2.'],
-      ['Make another new function called is_big. It takes a number n.', 'Haz otra función nueva llamada is_big. Recibe un número n.'],
-      ['Inside the function, return n > 10.', 'Dentro de la función, devuelve n > 10.'],
+      ['Inside the function, print n divided by 2.', 'Dentro de la función, imprime n dividido entre 2.'],
+      ['Make another new function called is_big. It takes an integer n.', 'Haz otra función nueva llamada is_big. Recibe un entero n.'],
+      ['Inside the function, print n > 10.', 'Dentro de la función, imprime n > 10.'],
       ['Outside the functions, make a new variable called price. Ask the user for it with int(input()).', 'Fuera de las funciones, haz una variable nueva llamada price. Pídela al usuario con int(input()).'],
-      ['Call half with price and print the answer.', 'Llama a half con price e imprime la respuesta.'],
-      ['Call is_big with half(price) and print the answer.', 'Llama a is_big con half(price) e imprime la respuesta.'] ],
-    checks:[ [s => /^def\s+half\s*\(\s*\w+\s*\)\s*:/m.test(s) && /^[ \t]+return\s+\(?\s*\w+\s*\/\s*2\b/m.test(bodyOf(s, 'half')), 'half returns n divided by 2', 'half devuelve n entre 2'],
-      [s => /^def\s+is_big\s*\(\s*\w+\s*\)\s*:/m.test(s) && /^[ \t]+return\s+\(?\s*\w+\s*>\s*10\b/m.test(bodyOf(s, 'is_big')), 'is_big returns n > 10', 'is_big devuelve n > 10'],
-      [/^price\s*=\s*(int|float)\s*\(\s*input\s*\(/m, 'asks for the price', 'pide el price'], [/^print\s*\(\s*half\s*\(\s*price\s*\)\s*\)/m, 'prints half of the price', 'imprime la mitad del price'],
-      [/^print\s*\(\s*is_big\s*\(\s*half\s*\(\s*price\s*\)\s*\)\s*\)/m, 'is_big uses the answer of half', 'is_big usa la respuesta de half'] ] },
+      ['Call half with price.', 'Llama a half con price.'],
+      ['Call is_big with price.', 'Llama a is_big con price.'] ],
+    checks:[ [/^def\s+half\s*\(\s*n\s*\)\s*:/m, 'def half with the input n', 'def half con la entrada n'],
+      [s => /^[ \t]+print\s*\(\s*n\s*\/\s*2(\.0)?\s*\)/m.test(bodyOf(s, 'half')), 'inside half, print n divided by 2', 'dentro de half, imprime n dividido entre 2'],
+      [/^def\s+is_big\s*\(\s*n\s*\)\s*:/m, 'def is_big with the input n', 'def is_big con la entrada n'],
+      [s => /^[ \t]+print\s*\(\s*n\s*>\s*10(\.0)?\s*\)/m.test(bodyOf(s, 'is_big')), 'inside is_big, print n > 10', 'dentro de is_big, imprime n > 10'],
+      [/^price\s*=\s*(int|float)\s*\(\s*input\s*\(/m, 'ask for the price', 'pide el price'],
+      [/^half\s*\(\s*price\s*\)/m, 'call half with price', 'llama a half con price'],
+      [/^is_big\s*\(\s*price\s*\)/m, 'call is_big with price', 'llama a is_big con price'] ] },
   { id:'t5', icon:'🎉', t:'cheer()',
     steps:[ ['Make a new function called cheer. It has no inputs.', 'Haz una función nueva llamada cheer. No tiene entradas.'],
       ['Inside the function, print "Go team!"', 'Dentro de la función, imprime "Go team!"'],
@@ -253,19 +258,22 @@ const TASKS = [
       [s => (s.match(/^birthday\s*\(\s*["'].+["']\s*\)/gm) || []).length >= 2, 'called with 2 names in quotes', 'llamada con 2 nombres entre comillas'] ] },
   { id:'t7', icon:'✖️', t:'triple(n)',
     steps:[ ['Make a new function called triple. It takes an integer n.', 'Haz una función nueva llamada triple. Recibe un entero n.'],
-      ['Inside the function, return n times 3.', 'Dentro de la función, devuelve n por 3.'],
-      ['Outside the function, call triple with 5 and print the answer. It should show 15.', 'Fuera de la función, llama a triple con 5 e imprime la respuesta. Debe mostrar 15.'] ],
-    checks:[ [/^def\s+triple\s*\(\s*\w+\s*\)\s*:/m, 'def triple(n):', 'def triple(n):'], [s => /^[ \t]+return\s+\(?\s*(\w+\s*\*\s*3\b|3\s*\*\s*\w+)/m.test(bodyOf(s, 'triple')), 'return n * 3', 'return n * 3'],
-      [/print\s*\(\s*triple\s*\(\s*5\s*\)\s*\)/, 'print(triple(5))', 'print(triple(5))'] ] },
+      ['Inside the function, print n times 3.', 'Dentro de la función, imprime n por 3.'],
+      ['Outside the function, call triple with 5. It should show 15.', 'Fuera de la función, llama a triple con 5. Debe mostrar 15.'] ],
+    checks:[ [/^def\s+triple\s*\(\s*n\s*\)\s*:/m, 'def triple with the input n', 'def triple con la entrada n'],
+      [s => /^[ \t]+print\s*\(\s*(n\s*\*\s*3|3\s*\*\s*n)\s*\)/m.test(bodyOf(s, 'triple')), 'inside, print n times 3', 'adentro, imprime n por 3'],
+      [/^triple\s*\(\s*5\s*\)/m, 'call triple with 5', 'llama a triple con 5'] ] },
   { id:'t8', icon:'🍕', t:'split(bill, people)',
     steps:[ ['Make a new function called split. It takes a number called bill and an integer called people.', 'Haz una función nueva llamada split. Recibe un número llamado bill y un entero llamado people.'],
-      ['Inside the function, return bill divided by people.', 'Dentro de la función, devuelve bill dividido entre people.'],
+      ['Inside the function, print bill divided by people.', 'Dentro de la función, imprime bill dividido entre people.'],
       ['Outside the function, make a new variable called bill. Ask the user for it with float(input()).', 'Fuera de la función, haz una variable nueva llamada bill. Pídela al usuario con float(input()).'],
       ['Make a new variable called people. Ask the user for it with int(input()).', 'Haz una variable nueva llamada people. Pídela al usuario con int(input()).'],
-      ['Call split with bill and people and print the answer.', 'Llama a split con bill y people e imprime la respuesta.'] ],
-    checks:[ [/^def\s+split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*:/m, 'def split with 2 inputs', 'def split con 2 entradas'], [s => /^[ \t]+return\s+\(?\s*\w+\s*\/\s*\w+/m.test(bodyOf(s, 'split')), 'return bill / people', 'return bill / people'],
-      [/^\w+\s*=\s*float\s*\(\s*input\s*\(/m, 'float(input()) for the bill', 'float(input()) para el bill'], [/\bint\s*\(\s*input\s*\(/, 'int(input()) for the people', 'int(input()) para la gente'],
-      [/print\s*\(\s*split\s*\(\s*\w+\s*,\s*\w+\s*\)\s*\)/, 'print(split(bill, people))', 'print(split(bill, people))'] ] }
+      ['Call split with bill and people.', 'Llama a split con bill y people.'] ],
+    checks:[ [/^def\s+split\s*\(\s*bill\s*,\s*people\s*\)\s*:/m, 'def split with 2 inputs, bill and people', 'def split con 2 entradas, bill y people'],
+      [s => /^[ \t]+print\s*\(\s*bill\s*\/\s*people\s*\)/m.test(bodyOf(s, 'split')), 'inside, print bill divided by people', 'adentro, imprime bill dividido entre people'],
+      [/^bill\s*=\s*float\s*\(\s*input\s*\(/m, 'ask for the bill with float(input())', 'pide bill con float(input())'],
+      [/^people\s*=\s*int\s*\(\s*input\s*\(/m, 'ask for the people with int(input())', 'pide people con int(input())'],
+      [/^split\s*\(\s*bill\s*,\s*people\s*\)/m, 'call split with bill and people', 'llama a split con bill y people'] ] }
 ];
 /* same line? spaces outside the quotes don't matter; everything else does */
 function norm(line){
@@ -304,8 +312,9 @@ function parse(raw){
   const st = { done:S.map(() => null), draft:{} };
   if(!raw) return st;
   try { const o = JSON.parse(raw);
-    if(Array.isArray(o.done)) S.forEach((s, i) => { if(typeof o.done[i] === 'string' && fits(o.done[i], s)) st.done[i] = o.done[i]; });
     if(o.draft) st.draft = o.draft;
+    // an answer to an older version of a question comes back as a draft to fix
+    if(Array.isArray(o.done)) S.forEach((s, i) => { const x = o.done[i]; if(typeof x !== 'string') return; if(fits(x, s)) st.done[i] = x; else st.draft[i] = st.draft[i] || x; });
   } catch(e){ for(const line of raw.split('\n')){ const i = LINES.findIndex((s, j) => !st.done[j] && line.trim() && fits(line, s)); if(i >= 0) st.done[i] = line.trim(); } }
   return st;
 }
