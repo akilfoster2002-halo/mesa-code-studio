@@ -16,10 +16,7 @@ def multiply(a, b):
 
 
 def divide(a, b):
-    if b == 0:
-        return "Error: you can't divide by 0"
-    else:
-        return a / b
+    return a / b
 
 
 def exponent(a, b):              # 2 ** 3 means 2 * 2 * 2
@@ -27,10 +24,7 @@ def exponent(a, b):              # 2 ** 3 means 2 * 2 * 2
 
 
 def sqrt(a):                     # square root: only 1 input
-    if a < 0:
-        return "Error: no square root of a negative number"
-    else:
-        return a ** 0.5          # the power 0.5 is the square root
+    return a ** 0.5              # the power 0.5 is the square root
 
 
 # ---- The program  /  El programa ----
@@ -43,22 +37,25 @@ print("Signs: +  -  *  /  **  sqrt")
 sign = input("Which sign? ")
 num1 = float(input("First number: "))
 
-if sign == "sqrt":               # sqrt does not need a second number
-    answer = sqrt(num1)
-else:
+if sign != "sqrt":               # sqrt does not need a second number
     num2 = float(input("Second number: "))
-    if sign == "+":
-        answer = add(num1, num2)
-    elif sign == "-":
-        answer = subtract(num1, num2)
-    elif sign == "*":
-        answer = multiply(num1, num2)
-    elif sign == "/":
-        answer = divide(num1, num2)
-    elif sign == "**":
-        answer = exponent(num1, num2)
-    else:
-        answer = "Error: I don't know that sign"
 
-print("Answer: " + str(answer))
+if sign == "+":
+    print(add(num1, num2))
+
+if sign == "-":
+    print(subtract(num1, num2))
+
+if sign == "*":
+    print(multiply(num1, num2))
+
+if sign == "/":
+    print(divide(num1, num2))
+
+if sign == "**":
+    print(exponent(num1, num2))
+
+if sign == "sqrt":
+    print(sqrt(num1))
+
 print("Bye, " + name + "!")

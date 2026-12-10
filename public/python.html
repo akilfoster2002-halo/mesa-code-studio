@@ -86,14 +86,14 @@ const TOPICS = [
     say:['input() gives text. float() turns that text into a number.', 'input() da texto. float() convierte ese texto en número.'] },
   { icon:'➕', en:'Math signs', es:'Signos de matemáticas', re:/return a (\*\*|[-+*/]) /,
     say:['+ add, - subtract, * multiply, / divide, ** exponent. ** 0.5 is the square root.', '+ suma, - resta, * multiplica, / divide, ** exponente. ** 0.5 es la raíz cuadrada.'] },
-  { icon:'🔀', en:'if / elif / else', es:'if / elif / else', re:/^\s*(if|elif|else)\b/,
-    say:['if checks a question. elif checks another. else is for everything left.', 'if revisa una pregunta. elif revisa otra. else es para todo lo demás.'] },
+  { icon:'🔀', en:'if', es:'if', re:/^\s*if\b/,
+    say:['if checks a question. The lines inside run only when the answer is True.', 'if revisa una pregunta. Las líneas de adentro corren solo cuando la respuesta es True.'] },
   { icon:'🧰', en:'Functions', es:'Funciones', re:/\bdef\b|\breturn\b|\b(add|subtract|multiply|divide|exponent|sqrt)\(/,
     say:['def makes a function: a job with a name. return gives the answer back.', 'def crea una función: un trabajo con nombre. return devuelve la respuesta.'] },
-  { icon:'⚖️', en:'Comparing: == <', es:'Comparar: == <', re:/ (==|<) /,
-    say:['== asks: are they equal? < asks: is the left one smaller? The answer is True or False.', '== pregunta: ¿son iguales? < pregunta: ¿es menor el de la izquierda? La respuesta es True o False.'] },
-  { icon:'🧵', en:'Glue text: + and str()', es:'Unir texto: + y str()', re:/print\(".*" \+ /,
-    say:['+ glues strings together. str() turns a number into text so it can be glued.', '+ une textos. str() convierte un número en texto para poder unirlo.'] }
+  { icon:'⚖️', en:'Comparing: == !=', es:'Comparar: == !=', re:/ (==|!=) /,
+    say:['== asks: are they equal? != asks: are they different? The answer is True or False.', '== pregunta: ¿son iguales? != pregunta: ¿son diferentes? La respuesta es True o False.'] },
+  { icon:'🧵', en:'Glue text: +', es:'Unir texto: +', re:/print\(".*" \+ /,
+    say:['+ glues strings together to make one longer string.', '+ une textos para hacer uno más largo.'] }
 ];
 
 let SRC = '', lines = [];
@@ -146,7 +146,7 @@ async function run(){
 $('run').onclick = run;
 
 (async () => {
-  SRC = await (await fetch('python/calculator.py')).text();
+  SRC = await (await fetch('python/calculator.py', { cache:'no-cache' })).text();
   lines = SRC.replace(/\n$/, '').split('\n'); showCode();
   try {
     py = await loadPyodide();
