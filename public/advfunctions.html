@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     ADVANCED FUNCTIONS LAB. Comes after the Functions Lab (functions.html), same screens, but no
+     line-by-line part: the student writes 4 whole functions, add, subtract, multiply and divide.
+     Each one takes 2 numbers and returns the answer; the numbers come from the user.
+     Saved as py.code.advfuncs = {"done":[code or null per function],"draft":{step:code}}, py.in.advfuncs.
+     ===================================================================== -->
+<title>Advanced Functions Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; --pink:#e0457b; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:900px; margin:0 auto; padding:16px; }
+  .es{ color:var(--muted); font-size:15px; }
+  .card{ background:#fff; border-radius:12px; padding:14px 18px; margin:0 0 14px; border-left:6px solid var(--yellow); }
+  .card h2{ margin:0 0 6px; font-size:20px; }
+  .card.play{ border-left-color:var(--pink); } .card.how{ border-left-color:var(--blue); } .card.mine{ border-left-color:var(--green); } .card.bonus{ border-left-color:#f0a020; }
+  pre, code, textarea{ font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; }
+  code.k{ background:#eef4fb; padding:1px 6px; border-radius:5px; }
+  /* the editor: a see-through textarea on top of a colored copy of the code */
+  .ed{ position:relative; margin-top:8px; border-radius:8px; background:var(--panel); }
+  .ed textarea, .ed pre.hl{ margin:0; border:0; padding:10px 12px; font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace;
+    tab-size:4; white-space:pre; overflow-wrap:normal; letter-spacing:0; }
+  .ed textarea{ position:relative; z-index:1; display:block; width:100%; min-height:260px; resize:vertical; border-radius:8px;
+    background:transparent; color:transparent; caret-color:#fff; overflow:auto; }
+  .ed textarea::selection{ background:rgba(120,160,255,.35); color:transparent; }
+  .ed pre.hl{ position:absolute; inset:0; overflow:hidden; color:var(--code); pointer-events:none; }
+  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; font-style:italic; }
+  .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
+  .legend{ display:flex; flex-wrap:wrap; gap:12px; font:600 14px system-ui; margin-top:6px; color:var(--muted); }
+  .legend b{ font:600 15px "Ubuntu Mono", ui-monospace, Menlo, monospace; padding:1px 6px; border-radius:5px; background:var(--panel); }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); } .btn.go{ background:var(--blue); } .btn.light{ background:#e6ebf5; color:var(--ink); }
+  iframe.out{ width:100%; height:240px; border:2px solid #dde3ef; border-radius:8px; background:#111722; margin-top:8px; }
+  .checks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chk{ border-radius:20px; padding:4px 12px; font-size:15px; font-weight:700; background:#eef1f7; color:var(--muted); }
+  .chk.ok{ background:#e8f7ec; color:#1d7a39; }
+  .done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
+  .login{ border-left-color:#c33; }
+  details summary{ cursor:pointer; font-weight:700; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs .btn{ background:#e6ebf5; color:var(--ink); } .tabs .btn.on{ background:var(--blue); color:#fff; }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; }
+  td.c{ text-align:center; } tr.pick{ cursor:pointer; } tr.pick:hover{ background:#f4f8fd; }
+  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  .muted{ color:var(--muted); }
+  .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .dot{ width:36px; height:36px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
+  .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
+  .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
+  .steps{ margin:6px 0; padding-left:28px; font-size:18px; font-weight:600; } .steps li{ margin:5px 0; }
+  .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
+  .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
+  .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
+  .card.done, .card.login{ margin:10px 0 0; }
+  .inside{ color:var(--muted); font-size:14px; font-weight:600; margin-top:8px; }
+  .ed textarea.many{ min-height:300px; }
+  /* the code on the left, the compiler on the right (one under the other on a small screen) */
+  main{ max-width:1200px; }
+  .side{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; align-items:stretch; }
+  .side > .term{ display:flex; min-height:300px; margin-top:8px; } .side iframe.out{ flex:1; height:auto; margin:0; } .side pre.show{ min-height:300px; }
+  .wait{ flex:1; display:flex; align-items:center; justify-content:center; text-align:center; background:#111722; color:#8a97b3; border:2px solid #dde3ef; border-radius:8px; padding:16px; }
+  @media (max-width:800px){ .side{ grid-template-columns:minmax(0, 1fr); gap:0; } }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🚀 Advanced Functions Lab · Laboratorio avanzado de funciones</h1><span id="who"></span></header>
+<main id="main"></main>
+<script src="/js/supports.js"></script>
+<script src="/js/cheatsheet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat(2).filter(k => k != null && k !== false));
+  return el;
+}
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
+  if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
+  if(!r.ok) throw new Error(r.statusText); return r.json(); }
+
+
+const RUNNER = `<style>
+body{margin:0;background:#111722;color:#e8ecf5;font:600 16px/1.5 ui-monospace,Menlo,monospace}
+#t{padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px solid #ffd43b;outline:0;padding:0 4px;min-width:12ch}
+.w{color:#8a97b3;font-family:system-ui}.e{color:#ff8a8a}.a{color:#ffd43b}.again{margin-top:8px;font:700 14px system-ui;background:#2fa84f;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style><div id="t"><span class="w">⏳ Python is starting… · Python está empezando…</span></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
+<script>(async () => {
+  const t = document.getElementById('t');
+  const code = window.name ? decodeURIComponent(window.name) : '';
+  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; return; }
+  const PRE = 'import builtins, sys\\nclass NeedInput(BaseException): pass\\n_i = [0]\\n' +
+    'def _input(prompt=""):\\n    sys.stdout.write(str(prompt)); sys.stdout.flush()\\n' +
+    '    if _i[0] < len(_answers):\\n        a = _answers[_i[0]]; _i[0] += 1\\n        sys.stdout.write("\\\\x00" + a + "\\\\x01\\\\n"); sys.stdout.flush(); return a\\n' +
+    '    raise NeedInput(str(prompt))\\nbuiltins.input = _input\\n';
+  const answers = [];
+  let out = '';
+  py.setStdout({ raw:c => { out += String.fromCharCode(c); } });
+  py.setStderr({ raw:c => { out += String.fromCharCode(c); } });
+  function paint(){
+    t.innerHTML = '';
+    out.split(/(\\x00[^\\x01]*\\x01)/).forEach(part => {
+      if(part.startsWith('\\x00')){ const s = document.createElement('span'); s.className = 'a'; s.textContent = part.slice(1, -1); t.append(s); }
+      else t.append(document.createTextNode(part));
+    });
+  }
+  async function run(){
+    out = '';
+    const g = py.toPy({ _answers:answers });
+    let waiting = false, err = '';
+    try { await py.runPythonAsync(PRE, { globals:g }); await py.runPythonAsync(code, { globals:g }); }
+    catch(e){ const m = String(e.message || e); if(m.includes('NeedInput')) waiting = true; else { const at = [...m.matchAll(/File "<exec>", line (\\d+)/g)].pop(); err = (at ? 'Line · Línea ' + at[1] + ': ' : '') + m.trim().split('\\n').pop(); } }
+    g.destroy();
+    paint();
+    if(waiting){
+      const box = document.createElement('input'); box.autocomplete = 'off'; box.spellcheck = false; t.append(box); box.focus();
+      box.addEventListener('keydown', e => { if(e.key === 'Enter'){ answers.push(box.value); run(); } });
+    } else {
+      if(err){ const d = document.createElement('div'); d.className = 'e'; d.textContent = '🐞 ' + err; t.append(d); }
+      else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; t.append(d); }
+      const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Play again · Otra vez';
+      b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
+    }
+    t.scrollIntoView({ block:'end' });
+  }
+  run();
+})();</` + `script>`;
+function runInto(box, code){
+  box.innerHTML = '';
+  const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Terminal' });
+  f.name = encodeURIComponent(code);
+  f.srcdoc = RUNNER; box.append(f);
+}
+
+/* color coding: strings green, functions blue, variables yellow, numbers orange, = + pink */
+const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type']);
+const KWS = new Set(['if','elif','else','while','for','in','and','or','not','True','False','None','def','return','import','from','try','except']);
+function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function highlight(src){
+  return src.replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([=+\-*/<>!]+)|([^#"'\w=+\-*/<>!]+)/g,
+    (m, c, str, num, word, op, other) => {
+      if(c) return '<span class="c">' + esc(c) + '</span>';
+      if(str) return '<span class="s">' + esc(str) + '</span>';
+      if(num) return '<span class="n">' + num + '</span>';
+      if(word) return '<span class="' + (FUNCS.has(word) ? 'f' : KWS.has(word) ? 'k' : 'v') + '">' + word + '</span>';
+      if(op) return '<span class="o">' + esc(op) + '</span>';
+      return esc(other);
+    }) + '\n';
+}
+
+function editor(ta){
+  const pre = h('pre', { class:'hl', 'aria-hidden':'true' });
+  const paint = () => { pre.innerHTML = highlight(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  ta.addEventListener('input', paint); ta.addEventListener('scroll', paint);
+  new ResizeObserver(paint).observe(ta);
+  paint();
+  return h('div', {}, h('div', { class:'ed' }, pre, ta),
+    h('div', { class:'legend' }, h('span', {}, h('b', { class:'hl' }, h('span', { class:'f' }, 'print')), ' function · función'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'s' }, '"text"')), ' string'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'v' }, 'name')), ' variable'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'n' }, '5')), ' number · número'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'o' }, '= +')), ' operator · operador')));
+}
+
+
+const KEY = 'advfuncs';
+/* the indented lines under "def name(...):"  */
+function bodyOf(src, name){
+  const L = src.split('\n'), i = L.findIndex(x => new RegExp('^def\\s+' + name + '\\b').test(x)), out = [];
+  if(i >= 0) for(let j = i + 1; j < L.length && (!L[j].trim() || /^\s/.test(L[j])); j++) out.push(L[j]);
+  return out.join('\n');
+}
+/* the code without comments, and with the text inside quotes taken out (so a ( or # in a question is not code) */
+const bare = src => src.replace(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|#[^\n]*/g, (m, q) => q ? '""' : '');
+const inputsOf = (s, name) => { const m = s.match(new RegExp('^def\\s+' + name + '\\s*\\(\\s*([A-Za-z_]\\w*)\\s*,\\s*([A-Za-z_]\\w*)\\s*\\)\\s*:', 'm')); return m && m[1] !== m[2] ? [m[1], m[2]] : null; };
+/* returns a (op) b, with the function's own input names: "return a - b", or "answer = a - b" and "return answer" */
+function returnsMath(s, name, op, anyOrder){
+  const p = inputsOf(s, name); if(!p) return false;
+  const body = bodyOf(s, name).split('\n').map(x => x.replace(/\s+/g, ' ').trim()), tight = x => x.replace(/ /g, '').replace(/^\((.*)\)$/, '$1');
+  const good = [p[0] + op + p[1], ...(anyOrder ? [p[1] + op + p[0]] : [])];
+  const ret = body.find(x => /^return\b/.test(x)); if(!ret) return false;
+  const what = tight(ret.slice(6)), before = body.slice(0, body.indexOf(ret));
+  return good.includes(what) || before.some(x => { const m = x.match(/^(\w+) ?= ?(.+)$/); return !!m && m[1] === what && good.includes(tight(m[2])); });
+}
+/* num1 and num2 are asked for first, then the function (already made) is called with them and the answer is printed */
+function printsAnswer(s, name){
+  const L = s.split('\n'), at = re => L.findIndex(x => re.test(x)), call = name + '\\s*\\(\\s*num1\\s*,\\s*num2\\s*\\)';
+  const ready = Math.max(at(new RegExp('^def\\s+' + name + '\\b')), at(/^num1\s*=/), at(/^num2\s*=/));
+  return L.some((x, i) => { if(i <= ready) return false;
+    if(new RegExp('^print\\s*\\(.*\\b' + call).test(x)) return true;
+    const m = x.match(new RegExp('^(\\w+)\\s*=\\s*' + call + '\\s*$'));
+    return !!m && L.slice(i + 1).some(y => new RegExp('^print\\s*\\(.*\\b' + m[1] + '\\b').test(y)); });
+}
+const allClosed = s => s.split('\n').every(x => !/["']/.test(x.replace(/""/g, '')) && (x.match(/\(/g) || []).length === (x.match(/\)/g) || []).length);
+/* the 4 functions. [name, icon, sign, order does not matter, English, Spanish] */
+const TASKS = [
+  ['add', '➕', '+', true, 'a plus b', 'a más b'],
+  ['subtract', '➖', '-', false, 'a minus b', 'a menos b'],
+  ['multiply', '✖️', '*', true, 'a times b', 'a por b'],
+  ['divide', '➗', '/', false, 'a divided by b', 'a dividido entre b']
+].map(([name, icon, op, anyOrder, en, es]) => ({ id:name, icon, t:name + '(a, b)',
+  steps:[ ['Make a new function called ' + name + '. It takes two numbers, a and b.', 'Haz una función nueva llamada ' + name + '. Recibe dos números, a y b.'],
+    ['Inside the function, return ' + en + '.', 'Dentro de la función, devuelve ' + es + '.'],
+    ['Outside the function, make a new variable called num1. Ask the user for it with float(input()).', 'Fuera de la función, haz una variable nueva llamada num1. Pídela al usuario con float(input()).'],
+    ['Make a new variable called num2. Ask the user for it with float(input()).', 'Haz una variable nueva llamada num2. Pídela al usuario con float(input()).'],
+    ['Call ' + name + ' with num1 and num2 and print the answer.', 'Llama a ' + name + ' con num1 y num2 e imprime la respuesta.'] ],
+  checks:[ [allClosed, 'a quote or a ( ) is not closed', 'una comilla o un ( ) no está cerrado'],
+    [s => !!inputsOf(s, name), 'def ' + name + ' with 2 inputs and a colon :', 'def ' + name + ' con 2 entradas y dos puntos :'],
+    [s => returnsMath(s, name, op, anyOrder), name + ' returns ' + en + ' (4 spaces in)', name + ' devuelve ' + es + ' (4 espacios adentro)'],
+    [/^num1\s*=\s*(float|int)\s*\(\s*input\s*\(/m, 'num1 asks the user for a number', 'num1 le pide un número al usuario'],
+    [/^num2\s*=\s*(float|int)\s*\(\s*input\s*\(/m, 'num2 asks the user for a number', 'num2 le pide un número al usuario'],
+    [s => printsAnswer(s, name), 'after num1 and num2, call ' + name + ' with them and print the answer', 'después de num1 y num2, llama a ' + name + ' con ellos e imprime la respuesta'] ] }));
+const passes = (task, src) => { const s = bare(src || ''); return task.checks.map(([c]) => typeof c === 'function' ? c(s) : c.test(s)); };
+const S = TASKS;
+const fits = (text, s) => passes(s, text).every(Boolean);
+/* what is saved: { done, draft } */
+function parse(raw){
+  const st = { done:S.map(() => null), draft:{} };
+  if(!raw) return st;
+  try { const o = JSON.parse(raw);
+    if(Array.isArray(o.done)) S.forEach((s, i) => { if(typeof o.done[i] === 'string' && fits(o.done[i], s)) st.done[i] = o.done[i]; });
+    if(o.draft) st.draft = o.draft;
+  } catch(e){}
+  return st;
+}
+/* the finished functions as one file, a blank line between functions */
+const programOf = done => done.filter(Boolean).map(x => x + '\n').join('\n');
+
+const terminal = () => h('div', { class:'term' }, h('div', { class:'wait' }, '⚙️ Press Compile to see it run here', h('br'), 'Presiona Compilar para verlo aquí'));
+
+/* ---- the student: one function per screen ---- */
+async function student(){
+  const main = $('main'), saved = h('span', { class:'es' });
+  let data = { code:{}, in:{} }, closed = false, timer;   // closed: the teacher closed this lab for the period, read only
+  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; closed = (r.closed || []).includes(KEY); }
+  catch(e){ main.append(h('section', { class:'card login' }, '⚠️ Your work could not load. Reload the page. ', h('span', { class:'es' }, 'Tu trabajo no cargó. Recarga la página.'))); return; }
+  data.code = data.code || {}; data.in = data.in || {};
+  const turnedIn = () => !!data.in[KEY] || closed;
+  const { done, draft } = parse(data.code[KEY]);
+  const count = () => done.filter(Boolean).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
+  let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
+
+  async function put(py){
+    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
+      data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
+    catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
+  }
+  const save = () => { clearTimeout(timer); return put({ code:{ [KEY]:JSON.stringify({ done, draft }) } }); };
+
+  const dotsRow = () => h('div', { class:'dots' }, ...S.map((_, i) => h('button', { type:'button', class:'dot' + (done[i] ? ' fill' : '') + (i === shown ? ' now' : ''),
+      title:'Function ' + (i + 1), onclick:() => { shown = i; draw(); } }, String(i + 1))),
+    h('button', { type:'button', class:'dot' + (shown >= S.length ? ' now' : ''), disabled:count() < S.length, title:'Run it', onclick:() => { shown = S.length; draw(); } }, '🎉'));
+  // the program so far; Compile comes at the end (everything)
+  function progCard(){
+    const box = terminal(), so = h('pre', { class:'show hl' }), ready = shown >= S.length;
+    so.innerHTML = count() ? highlight(programOf(done)) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
+    return h('section', { class:'card how' }, h('h2', {}, '📄 calculator.py ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' functions · funciones')), ready ? h('div', { class:'side' }, so, box) : so,
+      h('div', { class:'row' }, ready ? h('button', { class:'btn run', type:'button', onclick:() => runInto(box, programOf(done)) }, '⚙️ Compile · Compilar') : null, saved));
+  }
+
+  function draw(){
+    main.innerHTML = ''; window.scrollTo(0, 0);
+    let dots = dotsRow(), prog = progCard();
+    main.append(dots);
+    if(shown >= S.length){
+      const turnBtn = h('button', { class:'btn go', type:'button' }, turnedIn() ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar');
+      turnBtn.onclick = async () => {
+        if(turnedIn()){ await put({ in:{ [KEY]:false } }); draw(); return; }
+        if(!confirm('Turn in your functions? · ¿Entregar tus funciones?')) return;
+        if(await save()) await put({ in:{ [KEY]:true } });
+        draw();
+      };
+      main.append(h('section', { class:'card ' + (turnedIn() ? 'done' : 'mine') },
+        h('h2', {}, closed && !data.in[KEY] ? '🔒 Closed · Cerrado' : turnedIn() ? '✅ Turned in! · ¡Entregado!' : '🎉 You wrote the whole program! · ¡Escribiste todo el programa!'),
+        h('div', {}, 'All your functions are in one script. Press Compile to run it, then turn it in.'), h('div', { class:'es' }, 'Todas tus funciones están en un programa. Presiona Compilar y luego entrégalo.'),
+        closed ? h('div', { class:'card login' }, '🔒 This lab is closed. No more changes. · Este laboratorio está cerrado. No más cambios.') : h('div', { class:'row' }, turnBtn)), prog);
+      return;
+    }
+
+    const at = shown, s = S[at], isDone = !!done[at];
+    const ta = h('textarea', { class:'many', spellcheck:'false', autocapitalize:'off', autocomplete:'off',
+      placeholder:'# write your function here · escribe tu función aquí' });
+    ta.value = done[at] || draft[at] || '';
+    ta.readOnly = isDone || turnedIn();
+    const msg = h('div', {}), box = terminal();
+    const goOn = () => { const after = done.findIndex((x, j) => !x && j > at); shown = after >= 0 ? after : firstOpen(); draw(); };
+    const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next · Siguiente ▶');
+    const skip = h('button', { class:'btn light', type:'button', hidden:isDone || at >= S.length - 1, onclick:() => { shown = at + 1; draw(); } }, '⏭ Skip for now · Saltar por ahora');
+    const change = h('button', { class:'btn light', type:'button', hidden:!isDone || turnedIn(), onclick:() => { draft[at] = done[at]; done[at] = null; save(); draw(); } }, '✏️ Change it · Cambiar');
+    async function check(){
+      if(ta.readOnly) return;
+      if(fits(ta.value, s)){
+        done[at] = ta.value.trimEnd(); delete draft[at];
+        msg.className = 'card done'; msg.textContent = '✅ Yes! You wrote ' + s.id + '. · ¡Sí! Escribiste ' + s.id + '.';
+        ta.readOnly = true; next.hidden = false; skip.hidden = true; checkBtn.hidden = true; change.hidden = false; next.focus();
+        const d = dotsRow(), p = progCard(); dots.replaceWith(d); prog.replaceWith(p); dots = d; prog = p;
+        await save();
+      } else {
+        const i = passes(s, ta.value).indexOf(false);
+        const [en, es] = !ta.value.trim() ? ['Write your function first.', 'Primero escribe tu función.'] : ['Not yet: ' + s.checks[i][1], 'Todavía no: ' + s.checks[i][2]];
+        msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
+      }
+    }
+    const checkBtn = h('button', { class:'btn run', type:'button', hidden:isDone || turnedIn(), onclick:check }, '✔ Check · Revisar');
+    const runBtn = h('button', { class:'btn', type:'button', onclick:() => runInto(box, ta.value) }, '⚙️ Compile · Compilar');
+    ta.addEventListener('keydown', e => {
+      if(ta.readOnly || e.isComposing) return;
+      // a whole function: Enter after a colon goes 4 spaces in, Backspace takes the 4 spaces out
+      const a = ta.selectionStart, b = ta.selectionEnd, cur = ta.value.slice(0, a).split('\n').pop();
+      const ins = (t, from) => { e.preventDefault(); ta.setRangeText(t, from, b, 'end'); ta.dispatchEvent(new Event('input')); };
+      if(e.key === 'Tab' && !e.shiftKey) ins('    ', a);
+      else if(e.key === 'Enter') ins('\n' + cur.match(/^ */)[0] + (/:\s*$/.test(cur) ? '    ' : ''), a);
+      else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(cur)) ins('', a - 4);
+    });
+    ta.addEventListener('input', () => { draft[at] = ta.value; if(box.querySelector('iframe')) box.replaceChildren(...terminal().childNodes);   // the old output (and its Play again) is for the old code
+      saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
+    ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
+
+    main.append(h('section', { class:'card mine' },
+      h('h2', {}, h('span', { class:'num' }, String(at + 1)), s.icon + ' Your turn: ' + s.t, ' ', h('span', { class:'es' }, '· Te toca')),
+      [h('ol', { class:'steps' }, ...s.steps.map(([en, es]) => h('li', {}, SUP.gloss(h('div', {}, en)), h('div', { class:'es' }, es)))),
+          SUP.sayBtns(s.steps.map(x => x[0]).join(' '), s.steps.map(x => x[1]).join(' '))],
+      h('div', { class:'side' }, editor(ta), box),
+      h('div', { class:'row' }, checkBtn, next, runBtn, change, skip),
+      msg), prog);
+    if(!ta.readOnly) ta.focus({ preventScroll:true });
+  }
+  draw();
+}
+
+/* ---- the teacher: every student's functions, by period ---- */
+async function teacher(){
+  const main = $('main');
+  let rows = [];
+  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
+  let period = new URLSearchParams(location.search).get('p') || periods[0];
+  const of = r => { const py = r.py || {}, raw = (py.code || {})[KEY]; return { raw, ...parse(raw), at:(py.in || {})[KEY] || null }; };
+  function list(){
+    main.innerHTML = '';
+    const mine = rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name));
+    main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
+    main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · click a student to see and run their functions')));
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), ...TASKS.map(t => h('th', { class:'c', title:t.t }, t.icon + ' ' + t.t.split('(')[0]))),
+      ...mine.map(r => { const x = of(r);
+        return h('tr', { class:'pick', onclick:() => one(r) },
+          h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)),
+          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.raw ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
+          ...TASKS.map((t, i) => { const d = x.draft[i]; return h('td', { class:'c' }, x.done[i] ? '✓' : d ? passes(t, d).filter(Boolean).length + '/' + t.checks.length : '—'); }));
+      })));
+  }
+  function one(r){
+    const x = of(r), show = src => { const box = h('div', {}), p = h('pre', { class:'show hl' }); p.innerHTML = highlight(src);
+      return [p, h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, src) }, '▶ Run')), box]; };
+    main.innerHTML = '';
+    main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)));
+    main.append(h('section', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username),
+      x.at ? 'Turned in ' + x.at.slice(0, 10) : x.raw ? 'Not turned in yet (still working)' : 'Has not started', x.done.some(Boolean) ? show(programOf(x.done)) : null));
+    TASKS.forEach((t, i) => { const d = x.draft[i]; if(d && d.trim()) main.append(h('section', { class:'card how' }, h('h2', {}, t.icon + ' ' + t.t + ' (not finished)'), ...show(d))); });
+    window.scrollTo(0, 0);
+  }
+  list();
+}
+
+(async () => {
+  let me = null;
+  try { me = await api('/me'); me = me && (me.user || me); } catch(e){}
+  if(!me || !me.username){
+    $('main').append(h('div', { class:'card login' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
+    return;
+  }
+  $('who').textContent = me.name || me.username;
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); CHEAT.show(CHEAT.FUNCS.map(r => r[0].startsWith('Plus, times') ? ['Plus, minus, times, divided by', 'a + b    a - b\na * b    a / b', '+ adds, - subtracts, * multiplies, / divides', '+ suma, - resta, * multiplica, / divide', r[4], r[5]] : r)); student(); }
+})();
+</script>
+</body>
+</html>

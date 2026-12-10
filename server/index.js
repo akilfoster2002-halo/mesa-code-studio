@@ -192,6 +192,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/mymadlib' || pathname === '/mymadlib/') pathname = '/mymadlib.html';   // My Own Mad Lib: blank editor, low scaffolding
   if(pathname === '/adventure' || pathname === '/adventure/') pathname = '/adventure.html';   // Choose Your Own Adventure: if / elif / else
   if(pathname === '/functions' || pathname === '/functions/') pathname = '/functions.html';   // Functions Lab: type 4 examples, write 4
+  if(pathname === '/advfunctions' || pathname === '/advfunctions/') pathname = '/advfunctions.html';   // Advanced Functions Lab: add, subtract, multiply, divide
   if(pathname === '/supports' || pathname === '/supports/') pathname = '/supports.html';   // teacher: accommodations + live board
   if(pathname === '/typing' || pathname === '/typing/') pathname = '/typing.html';      // Code Typing Practice (only some students)
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';
@@ -1012,7 +1013,7 @@ async function keepVersion(owner, S, text, t, by){
 /* a typed page (My Resume, Website Presentation, Game Website) the teacher has locked for a class:
    its students can open and read it, not change it, turn it in or unsubmit it (Classwork setting `locked`) */
 /* the Python labs a teacher can close per period: Classwork item -> py.code key */
-const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing' };
+const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing' };
 async function lockedPy(u){
   if(!u || u.role !== 'student' || !u.period) return [];
   const work = (((await store.getClass(String(u.period))) || {}).data || {}).work || {};

@@ -126,6 +126,13 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).functions;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).functions ? { state:'started', pct:50, text:'🧩' } : { state:'none', pct:0, text:'' }; } },
+      // Advanced Functions Lab: write add, subtract, multiply and divide. Starts hidden: the teacher shows it per period.
+      { id:'pyadvfuncs', kind:'assignment', hidden:true, at:'2026-12-10T15:00:00Z', icon:'🚀', title:{ en:'Advanced Functions Lab', es:'Laboratorio avanzado de funciones' },
+        href:'/advfunctions',
+        line:{ en:'Write 4 functions: add, subtract, multiply and divide.', es:'Escribe 4 funciones: add, subtract, multiply y divide.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).advfuncs;
+          if(at) return { state:'done', pct:100, text:'✓' };
+          return (x.code || {}).advfuncs ? { state:'started', pct:50, text:'🚀' } : { state:'none', pct:0, text:'' }; } },
       // Graphing Calculator: a Python project in plain-English steps (matplotlib draws the graph). Only for the students in "only".
       { id:'pygraph', kind:'assignment', only:['tommyh', 'student', 'student2'], at:'2026-12-08T14:00:00Z', icon:'📈', title:{ en:'Graphing Calculator in Python', es:'Calculadora gráfica en Python' },
         href:'/graphing',
