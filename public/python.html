@@ -78,28 +78,22 @@ const TOPICS = [
     say:['A # starts a note for people. Python skips it.', 'Un # empieza una nota para personas. Python la salta.'] },
   { icon:'🖨', en:'print()', es:'print()', re:/\bprint\(/,
     say:['print() shows words or numbers on the screen.', 'print() muestra palabras o números en la pantalla.'] },
-  { icon:'📦', en:'Variables', es:'Variables', re:/^\s*[a-z_]+ = /,
+  { icon:'📦', en:'Variables', es:'Variables', re:/^\s*[a-z_]+\d? = /,
     say:['A variable is a box with a name that holds a value.', 'Una variable es una caja con nombre que guarda un valor.'] },
   { icon:'⌨️', en:'input()', es:'input()', re:/\binput\(/,
     say:['input() asks the user a question and waits for an answer.', 'input() le hace una pregunta al usuario y espera la respuesta.'] },
   { icon:'🔢', en:'Numbers: float()', es:'Números: float()', re:/\bfloat\(/,
     say:['input() gives text. float() turns that text into a number.', 'input() da texto. float() convierte ese texto en número.'] },
-  { icon:'➕', en:'Math signs', es:'Signos de matemáticas', re:/return a [-+*/] b/,
-    say:['+ add, - subtract, * multiply, / divide.', '+ suma, - resta, * multiplica, / divide.'] },
+  { icon:'➕', en:'Math signs', es:'Signos de matemáticas', re:/return a (\*\*|[-+*/]) /,
+    say:['+ add, - subtract, * multiply, / divide, ** exponent. ** 0.5 is the square root.', '+ suma, - resta, * multiplica, / divide, ** exponente. ** 0.5 es la raíz cuadrada.'] },
   { icon:'🔀', en:'if / elif / else', es:'if / elif / else', re:/^\s*(if|elif|else)\b/,
     say:['if checks a question. elif checks another. else is for everything left.', 'if revisa una pregunta. elif revisa otra. else es para todo lo demás.'] },
-  { icon:'🧰', en:'Functions', es:'Funciones', re:/\bdef\b|\breturn\b|calculate\(/,
+  { icon:'🧰', en:'Functions', es:'Funciones', re:/\bdef\b|\breturn\b|\b(add|subtract|multiply|divide|exponent|sqrt)\(/,
     say:['def makes a function: a job with a name. return gives the answer back.', 'def crea una función: un trabajo con nombre. return devuelve la respuesta.'] },
-  { icon:'🔁', en:'while loop', es:'Ciclo while', re:/\bwhile\b|again/,
-    say:['while repeats the lines under it as long as the question is True.', 'while repite las líneas de abajo mientras la pregunta sea verdadera.'] },
-  { icon:'📋', en:'Lists', es:'Listas', re:/history/,
-    say:['A list holds many values in order. append() adds one more.', 'Una lista guarda muchos valores en orden. append() agrega uno más.'] },
-  { icon:'🔂', en:'for loop', es:'Ciclo for', re:/^\s*for\b|^\s{4}print\(answer\)/,
-    say:['for goes through every item in a list, one at a time.', 'for recorre cada cosa de una lista, una por una.'] },
-  { icon:'🧵', en:'f-strings', es:'f-strings', re:/f"/,
-    say:['f"…{name}…" puts a variable right inside the words.', 'f"…{name}…" pone una variable dentro de las palabras.'] },
-  { icon:'🛟', en:'try / except', es:'try / except', re:/^\s*(try|except)\b/,
-    say:['try runs code that might break. except catches the error so the program keeps going.', 'try corre código que puede fallar. except atrapa el error y el programa sigue.'] }
+  { icon:'⚖️', en:'Comparing: == <', es:'Comparar: == <', re:/ (==|<) /,
+    say:['== asks: are they equal? < asks: is the left one smaller? The answer is True or False.', '== pregunta: ¿son iguales? < pregunta: ¿es menor el de la izquierda? La respuesta es True o False.'] },
+  { icon:'🧵', en:'Glue text: + and str()', es:'Unir texto: + y str()', re:/print\(".*" \+ /,
+    say:['+ glues strings together. str() turns a number into text so it can be glued.', '+ une textos. str() convierte un número en texto para poder unirlo.'] }
 ];
 
 let SRC = '', lines = [];
@@ -108,7 +102,7 @@ const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 function color(line){
   // a small highlighter: comments, strings, keywords, numbers, function names
   const ci = line.search(/#(?=[^"]*$)/), code = ci < 0 ? line : line.slice(0, ci), note = ci < 0 ? '' : line.slice(ci);
-  let h = esc(code).replace(/(f?"[^"]*")|\b(def|return|if|elif|else|while|for|in|try|except)\b|\b(\d+)\b|\b(print|input|float|len|calculate|append|lower)\b(?=\()/g,
+  let h = esc(code).replace(/(f?"[^"]*")|\b(def|return|if|elif|else|while|for|in|try|except)\b|\b(\d+(?:\.\d+)?)\b|\b(print|input|float|str|add|subtract|multiply|divide|exponent|sqrt)\b(?=\()/g,
     (m, s, k, n, f) => s ? '<span class="s">' + s + '</span>' : k ? '<span class="k">' + k + '</span>' : n ? '<span class="n">' + n + '</span>' : '<span class="f">' + f + '</span>');
   return h + (note ? '<span class="c">' + esc(note) + '</span>' : '');
 }
