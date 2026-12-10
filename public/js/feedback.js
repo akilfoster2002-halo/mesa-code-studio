@@ -137,17 +137,12 @@ window.CLASSGAMES = (function(){
     if(panel){ closePanel(true); return; }
     if(reopen){ reopen.remove(); reopen = null; }
     let data = { checks:{}, ratings:{}, texts:{} };
-    try { const got = await api('/feedback/' + projectId); if(got.data) data = { checks:{}, ratings:{}, texts:{}, ...got.data }; } catch(e){}
+    try { const got = await api('/feedback/' + projectId); if(got.data) data = { checks:{}, ratings:{}, texts:{}, ...got.data }; }
+    catch(e){ UI.toast(L('Could not reach the server. Try again.', 'No se pudo conectar. Intenta otra vez.'), 'bad'); return; }   // an empty slip would save over theirs
     const status = h('span', { class:'fb-status' });
-    let timer = null;
-    const save = () => {
-      clearTimeout(timer);
-      status.textContent = L('Saving…', 'Guardando…');
-      timer = setTimeout(async () => {
-        try { await api('/feedback/' + projectId, { method:'PUT', body:JSON.stringify({ data }) }); showDone(); }
-        catch(e){ status.textContent = '⚠️ ' + L('Not saved — try again', 'No se guardó — intenta otra vez'); }
-      }, 500);
-    };
+    const auto = AUTOSAVE.saver(() => AUTOSAVE.request('/feedback/' + projectId, 'PUT', { data }), { wait:500, status:s => {
+      if(s === 'saved') showDone(); else status.textContent = s === 'saving' ? L('Saving…', 'Guardando…') : '⚠️ ' + L('Not saved yet', 'Sin guardar'); } });
+    const save = auto.mark;
     const doneBox = h('div', { class:'fb-done' });
     function missingList(){
       const missing = [];
@@ -197,9 +192,7 @@ window.CLASSGAMES = (function(){
     // the Feedback button in the top bar brings it back
     function hide(){ closePanel(); }
     async function submit(){
-      clearTimeout(timer);
-      try { await api('/feedback/' + projectId, { method:'PUT', body:JSON.stringify({ data }) }); }
-      catch(e){ status.textContent = '⚠️ ' + L('Not saved — try again', 'No se guardó — intenta otra vez'); return; }
+      auto.mark(); if(!(await auto.flush())) return;
       showDone();
       if(missingList().length){ doneBox.scrollIntoView({ behavior:'smooth', block:'center' }); return UI.toast(doneBox.textContent, 'bad'); }
       UI.toast(L('Feedback sent to ', 'Comentarios enviados a ') + ownerName + '!');

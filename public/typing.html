@@ -58,6 +58,7 @@
 <main id="main"></main>
 <script src="/js/html-lessons.js"></script>
 <script src="/js/classwork.js"></script>
+<script src="/js/autosave.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 function h(tag, attrs, ...kids){
@@ -202,18 +203,14 @@ const lineAt = k => { for(let p = 0; p < PROGS.length; p++){ if(k < PROGS[p].lin
 const startOf = p => PROGS.slice(0, p).reduce((n, x) => n + x.lines.length, 0);
 
 /* ---- the student ---- */
-async function student(){
-  let data = { code:{}, in:{} };
-  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){}
-  data.code = data.code || {}; data.in = data.in || {};
+async function student(me){
+  const main = $('main'), saved = h('span', { class:'es' });
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
+  try { await AS.load(); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  const DRAFT = 'typingdraft';   // the line being typed: "line number:text"
   let done = Math.min(TOTAL, parseInt(data.code[KEY], 10) || 0);
   let showRun = null;   // a program just finished: show it and Run before going on
-  const main = $('main'), saved = h('span', { class:'es' });
-  async function put(py){
-    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
-      data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; }
-    catch(e){ saved.textContent = '⚠️ Not saved yet · Sin guardar'; }
-  }
+  const put = py => AS.put(py);
   function bar(){
     const pct = Math.round(done / TOTAL * 100);
     return h('div', { class:'card' }, h('b', {}, '⌨️ ' + done + ' / ' + TOTAL + ' lines · líneas'), ' ', saved,
@@ -250,6 +247,7 @@ async function student(){
     const ta = h('input', { class:'type', type:'text', spellcheck:'false', autocapitalize:'off', autocomplete:'off', autocorrect:'off',
       placeholder:'Type the line here · Escribe la línea aquí' });
     const note = h('div', { class:'es' });
+    { const d = String(data.code[DRAFT] || ''), pre = done + ':'; if(d.startsWith(pre) && d.length < pre.length + want.length && want.startsWith(d.slice(pre.length))) ta.value = d.slice(pre.length); }
     let misses = 0;
     function paint(miss){
       const got = ta.value; fb.innerHTML = '';
@@ -275,7 +273,7 @@ async function student(){
       e.preventDefault(); misses++; paint(true);
       ta.classList.remove('shake'); void ta.offsetWidth; ta.classList.add('shake');
     });
-    ta.addEventListener('input', () => { if(!want.startsWith(ta.value)) ta.value = ''; paint(false); });
+    ta.addEventListener('input', () => { if(!want.startsWith(ta.value)) ta.value = ''; if(ta.value !== want) AS.code(DRAFT, done + ':' + ta.value); paint(false); });
     ['paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
     main.append(h('section', { class:'card mine' },
       h('h2', {}, PROGS[p].t, ' ', h('span', { class:'es' }, '· line ' + (l + 1) + ' of ' + PROGS[p].lines.length + ' · línea ' + (l + 1) + ' de ' + PROGS[p].lines.length)),
@@ -314,7 +312,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else student();
+  if(me.role === 'teacher') teacher(); else student(me);
 })();
 </script>
 </body>

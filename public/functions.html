@@ -80,6 +80,7 @@
 <header><a href="/">◀ Classroom</a><h1>🧩 Functions Lab · Laboratorio de funciones</h1><span id="who"></span></header>
 <main id="main"></main>
 <script src="/js/supports.js"></script>
+<script src="/js/autosave.js"></script>
 <script src="/js/cheatsheet.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -319,23 +320,18 @@ function programOf(done, only){
 const terminal = () => h('div', { class:'term' }, h('div', { class:'wait' }, '⚙️ Press Compile to see it run here', h('br'), 'Presiona Compilar para verlo aquí'));
 
 /* ---- the student: one line of code per screen, like Mad Libs ---- */
-async function student(){
+async function student(me){
   const main = $('main'), saved = h('span', { class:'es' });
-  let data = { code:{}, in:{} }, closed = false, timer;   // closed: the teacher closed this lab for the period, read only
-  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; closed = (r.closed || []).includes(KEY); }
-  catch(e){ main.append(h('section', { class:'card login' }, '⚠️ Your work could not load. Reload the page. ', h('span', { class:'es' }, 'Tu trabajo no cargó. Recarga la página.'))); return; }
-  data.code = data.code || {}; data.in = data.in || {};
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
+  let closed = false;   // closed: the teacher closed this lab for the period, read only
+  try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
   const turnedIn = () => !!data.in[KEY] || closed;
   const { done, draft } = parse(data.code[KEY]);
   const count = () => done.filter(Boolean).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
   let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
 
-  async function put(py){
-    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
-      data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
-    catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
-  }
-  const save = () => { clearTimeout(timer); return put({ code:{ [KEY]:JSON.stringify({ done, draft }) } }); };
+  const put = py => AS.put(py);
+  const save = () => put({ code:{ [KEY]:JSON.stringify({ done, draft }) } });
 
   const dotsRow = () => h('div', { class:'dots' }, ...S.map((_, i) => h('button', { type:'button', class:'dot' + (done[i] ? ' fill' : '') + (i === shown ? ' now' : ''),
       title:'Step ' + (i + 1), onclick:() => { shown = i; draw(); } }, String(i + 1))),
@@ -404,8 +400,8 @@ async function student(){
       else if(e.key === 'Enter') ins('\n' + cur.match(/^ */)[0] + (/:\s*$/.test(cur) ? '    ' : ''), a);
       else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(cur)) ins('', a - 4);
     });
-    if(!line) ta.addEventListener('input', () => { draft[at] = ta.value; if(box.querySelector('iframe')) box.replaceChildren(...terminal().childNodes);   // the old output (and its Play again) is for the old code
-      saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 800); });
+    ta.addEventListener('input', () => { draft[at] = ta.value; if(box.querySelector('iframe')) box.replaceChildren(...terminal().childNodes);   // the old output (and its Play again) is for the old code
+      AS.code(KEY, JSON.stringify({ done, draft })); });
     ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
 
     main.append(h('section', { class:'card mine' },
@@ -466,7 +462,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'functions'); CHEAT.show(CHEAT.FUNCS); student(); }
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'functions'); CHEAT.show(CHEAT.FUNCS); student(me); }
 })();
 </script>
 </body>

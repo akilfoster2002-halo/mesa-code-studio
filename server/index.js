@@ -184,6 +184,7 @@ function serveStatic(req, res, pathname){
   if(/^\/(resume|wiki|game)\/?$/.test(pathname)) pathname = '/resume.html';   // one editor for both pages
   if(pathname === '/review' || pathname === '/review/') pathname = '/review.html';     // the teacher's Review page
   if(pathname === '/python' || pathname === '/python/') pathname = '/python.html';
+  if(pathname === '/mycalc' || pathname === '/mycalc/') pathname = '/mycalc.html';   // My Calculator: prompt + editor, starter comments for students with supports
   if(pathname === '/trycalc' || pathname === '/trycalc/') pathname = '/trycalc.html';   // the calculator's output only, no code
   if(pathname === '/pyshop' || pathname === '/pyshop/') pathname = '/pyshop.html';     // Snack Shop (Python + HTML)
   if(pathname === '/quiz' || pathname === '/quiz/') pathname = '/quiz.html';
@@ -1014,7 +1015,7 @@ async function keepVersion(owner, S, text, t, by){
 /* a typed page (My Resume, Website Presentation, Game Website) the teacher has locked for a class:
    its students can open and read it, not change it, turn it in or unsubmit it (Classwork setting `locked`) */
 /* the Python labs a teacher can close per period: Classwork item -> py.code key */
-const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing' };
+const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing' };
 async function lockedPy(u){
   if(!u || u.role !== 'student' || !u.period) return [];
   const work = (((await store.getClass(String(u.period))) || {}).data || {}).work || {};

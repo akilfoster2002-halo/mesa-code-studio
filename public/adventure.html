@@ -87,6 +87,7 @@
 <header><a href="/">◀ Classroom</a><h1>🗺️ Choose Your Own Adventure · Elige tu propia aventura</h1><span id="who"></span></header>
 <main id="main"></main>
 <script src="/js/supports.js"></script>
+<script src="/js/autosave.js"></script>
 <script src="/js/cheatsheet.js"></script>
 <script>
 const KEY = 'adventure';
@@ -290,10 +291,11 @@ function stepText(s){
 }
 async function student(me, opt){
   opt = opt || {}; const S = opt.steps || STEPS, K = opt.key || KEY, demo = !!opt.demo;
-  let data = { code:{}, in:{} };
-  if(!demo){ try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){} }
-  data.code = data.code || {}; data.in = data.in || {};
   const main = opt.main || $('main'), saved = h('span', { class:'es' });
+  const AS = AUTOSAVE.learn(me && me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
+  if(!demo){ try { await AS.load(); } catch(e){ AUTOSAVE.loadFail(main); return; } }
+  // the lines being typed, not checked yet: { line number: text }
+  const DRAFT = 'advdraft'; let draft = {}; try { draft = JSON.parse(data.code[DRAFT]) || {}; } catch(e){}
   const turnedIn = () => !!data.in[K];
 
   // lines already done: the saved lines that match the steps, in order
@@ -310,12 +312,7 @@ async function student(me, opt){
   const count = () => done.filter(Boolean).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
   let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
 
-  async function put(py){
-    if(demo){ return true; }
-    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
-      data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
-    catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; return false; }
-  }
+  const put = async py => demo || AS.put(py);
   const program = () => done.map((x, i) => x ? (S[i].block ? x : '    '.repeat(S[i].indent || 0) + x) : null).filter(x => x != null).join('\n') + (count() ? '\n' : '');
 
   function draw(){
@@ -359,9 +356,10 @@ async function student(me, opt){
     const s = S[shown], isDone = !!done[shown];
     const nL = s.block ? lines(s.code).length : 1;
     const ta = h('textarea', { class:'one', rows:String(s.block ? nL + 1 : 1), spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:s.block ? 'Type all ' + nL + ' lines here. Enter = new line · Escribe las ' + nL + ' líneas aquí. Enter = línea nueva' : (s.indent ? '    (inside: 4 spaces added for you) ' : '') + 'Type line ' + (shown + 1) + ' here · Escribe la línea ' + (shown + 1) + ' aquí' });
-    ta.value = isDone ? done[shown] : '';
+    ta.value = isDone ? done[shown] : draft[shown] || '';
     ta.readOnly = isDone || turnedIn();
-    const msg = h('div', {});
+    const msg = h('div', {}), at = shown;
+    ta.addEventListener('input', () => { if(ta.readOnly) return; draft[at] = ta.value; if(!demo) AS.code(DRAFT, JSON.stringify(draft)); });
     const goOn = () => { const after = done.findIndex((x, j) => !x && j > shown); shown = after >= 0 ? after : firstOpen(); draw(); };
     const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next step · Siguiente ▶');
     const skip = h('button', { class:'btn light', type:'button', hidden:isDone || shown >= S.length - 1 && count() >= S.length - 1, onclick:() => { shown = Math.min(S.length - 1, shown + 1); draw(); } }, '⏭ Skip for now · Saltar por ahora');
@@ -371,7 +369,7 @@ async function student(me, opt){
         done[shown] = s.block ? lines(ta.value).join('\n') : ta.value.trim();
         msg.className = 'card done'; msg.textContent = '✅ Yes! ' + (s.block ? 'The whole block works.' : 'Step ' + (shown + 1) + ' works.') + ' · ¡Sí! ' + (s.block ? 'Todo el bloque funciona.' : 'El paso ' + (shown + 1) + ' funciona.');
         ta.readOnly = true; next.hidden = false; skip.hidden = true; checkBtn.hidden = true; next.focus();
-        await put({ code:{ [K]:program() } });
+        delete draft[at]; await put({ code:{ [K]:program(), [DRAFT]:JSON.stringify(draft) } });
       } else {
         const [en, es] = s.block ? blockHint(ta.value, s) : hintFor(ta.value, s.code);
         msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));

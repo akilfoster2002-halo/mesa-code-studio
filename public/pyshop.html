@@ -124,6 +124,7 @@ print("Total:", price * 3)
     <button class="btn in" id="turnin" type="button" hidden>📤 Turn in · Entregar</button>
   </div>
 </main>
+<script src="/js/autosave.js"></script>
 <script>
 if(/[?&]embed\b/.test(location.search)) document.body.classList.add('embed');
 const $ = id => document.getElementById(id);
@@ -179,18 +180,14 @@ function draw(){
   $('state').textContent = turnedIn() ? '✅ Turned in · Entregado' : '';
   if(viewing) $('saved').textContent = '👁 ' + viewing + (turnedIn() ? ' · turned in ' + String(data.in[KEY]).slice(0, 10) : ' · not turned in yet');
 }
-let saveT = null;
-function save(add){
-  clearTimeout(saveT);
-  saveT = setTimeout(async () => {
-    try { localStorage.setItem('pyshop-' + (me && me.username), $('src').value); } catch(e){}
-    if(!me) return;
-    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py:add } }) });
-      data = (r.data && r.data.py) || data; $('saved').textContent = '✓ Saved · Guardado'; draw(); }
-    catch(e){ $('saved').textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; }
-  }, add.in ? 0 : 1200);
+let AS = null;   // set once the student's work has loaded
+async function save(add){
+  if(!me){ try { localStorage.setItem('pyshop-' + (me && me.username), $('src').value); } catch(e){} return; }
+  if(!AS) return;
+  if(!add.in) return AS.code(KEY, add.code[KEY]);
+  await AS.put(add); draw();
 }
-$('src').addEventListener('input', () => { if(!$('src').readOnly){ $('saved').textContent = ''; save({ code:{ [KEY]:$('src').value } }); } });
+$('src').addEventListener('input', () => { if(!$('src').readOnly){ save({ code:{ [KEY]:$('src').value } }); } });
 $('src').addEventListener('keydown', e => {      // Tab = 4 spaces
   if(e.key !== 'Tab' || e.target.readOnly) return; e.preventDefault();
   const t = e.target; t.setRangeText('    ', t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input'));
@@ -209,8 +206,8 @@ $('turnin').onclick = () => {
   if(me && me.name) $('who').textContent = me.name;
   try {
     if(viewing){ const all = await api('/admin/learn'); const u = all.find(x => x.username === viewing); data = (u && u.py) || data; }
-    else if(me){ const r = await api('/learn'); data = (r.data && r.data.py) || data; }
-  } catch(e){}
+    else if(me){ const as = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show($('saved')) }); await as.load(); AS = as; data = as.data; }
+  } catch(e){ if(me && !viewing){ $('src').readOnly = true; $('turnin').hidden = true; $('saved').textContent = '⚠️ Your work could not load. Reload the page. · Tu trabajo no cargó. Recarga la página.'; return; } }
   data.code = data.code || {}; data.in = data.in || {};
   let code = data.code[KEY];
   if(code == null && !viewing) try { code = localStorage.getItem('pyshop-' + (me && me.username)); } catch(e){}

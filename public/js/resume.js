@@ -388,7 +388,7 @@
       }
     });
     addEventListener('beforeunload', e => { if(!o.readOnly && ed.value !== base){ push(); e.preventDefault(); } });
-    document.addEventListener('visibilitychange', () => { if(!document.hidden && !busy) push(); });
+    document.addEventListener('visibilitychange', () => { if(!busy && (!document.hidden || ed.value !== base)) push(); });   // leaving the tab: save now
 
     /* 🕘 History (a teacher): who wrote each line of the page now, and the page at each moment
        (GET /api/page/:owner/:key/history) */

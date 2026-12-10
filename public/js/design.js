@@ -115,6 +115,7 @@
     el.textContent = s === 'saved' ? '✓ ' + w('saved') : s === 'saving' ? w('saving') : '⚠ ' + w('offline');
     el.classList.toggle('bad', s === 'offline');
   }
+  document.addEventListener('visibilitychange', () => { if(document.hidden) flush(); });
   addEventListener('beforeunload', e => { if(SAVE.dirty){ flush(); e.preventDefault(); } });
 
   async function loadMine(){

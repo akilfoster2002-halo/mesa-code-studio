@@ -67,6 +67,7 @@
 <header><a href="/">◀ Classroom</a><h1>🐍 Python Quiz · Examen de Python</h1><span id="who"></span></header>
 <main id="main"></main>
 <script src="/js/supports.js"></script>
+<script src="/js/autosave.js"></script>
 <script>
 /* ---- the questions ---- */
 const MC = [
@@ -179,22 +180,15 @@ function quizView(a, { readOnly, teacher, onChange }){
 
 /* ---- the student ---- */
 async function student(me){
-  let data = { code:{}, in:{} };
-  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){}
-  data.code = data.code || {}; data.in = data.in || {};
-  const a = parse(data.code[KEY]);
   const main = $('main'), saved = h('span', { class:'es' });
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
+  try { await AS.load(); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  const a = parse(data.code[KEY]);
   const submitted = () => !!data.in[KEY];
 
-  let t = null;
-  function save(submit){
-    clearTimeout(t);
-    t = setTimeout(async () => {
-      const add = { code:{ [KEY]:JSON.stringify(a) }, ...(submit ? { in:{ [KEY]:true } } : {}) };
-      try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py:add } }) });
-        data = (r.data && r.data.py) || data; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; if(submit) draw(); }
-      catch(e){ saved.textContent = '⚠️ Not saved yet: keep this tab open · Sin guardar: deja esta pestaña abierta'; }
-    }, submit ? 0 : 1000);
+  async function save(submit){
+    if(!submit) return AS.code(KEY, JSON.stringify(a));
+    if(await AS.put({ code:{ [KEY]:JSON.stringify(a) }, in:{ [KEY]:true } })) draw();
   }
   function draw(){
     main.innerHTML = '';
@@ -207,7 +201,7 @@ async function student(me){
     // one question on the screen at a time: Back / Next, and a dot for each question (filled when answered)
     const ids = [...MC, ...CODE].map(q => q.id);
     const isDone = i => { const id = ids[i]; return i < MC.length ? !!a.mc[id] : !!(a.code[id] || '').trim(); };
-    const cards = quizView(a, { onChange:() => { saved.textContent = ''; dots(); save(false); } });
+    const cards = quizView(a, { onChange:() => { dots(); save(false); } });
     const slot = h('div', {}), dotRow = h('div', { class:'dots' }), nav = h('div', { class:'card row' });
     function dots(){
       dotRow.innerHTML = '';

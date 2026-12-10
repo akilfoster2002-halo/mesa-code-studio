@@ -531,15 +531,14 @@
   // the feedback slip (the same questions as the paper one); it saves by itself
   function slipForm(g, done){
     const F = window.FEEDBACK, box = h('div', { class:'cr-slip' });
-    let data = { checks:{}, ratings:{}, texts:{} }, timer = null;
-    const save = () => put('/feedback/' + g.id, { data });
-    const later = () => { clearTimeout(timer); timer = setTimeout(save, 700); };
+    let data = { checks:{}, ratings:{}, texts:{} };
+    const state = h('small', { class:'muted' }), auto = AUTOSAVE.saver(() => AUTOSAVE.request('/feedback/' + g.id, 'PUT', { data }), { status:AUTOSAVE.show(state) }), later = auto.mark;
     const LL = o => I18N.lang === 'es' ? o.es : o.en;
     const draw = () => {
       const levels = h('div', { class:'cr-levels' }, ...F.levels.map(l => h('button', { class:'cr-level' + (data.level === l.n ? ' on' : ''), type:'button',
         onclick:() => { data.level = l.n; later(); draw(); } }, h('b', {}, String(l.n)), h('small', {}, LL(l)))));
       const msg = h('small', { class:'cr-err' });
-      box.replaceChildren(h('b', { class:'cr-slip-h' }, '💬 ' + w('slip')),
+      box.replaceChildren(h('b', { class:'cr-slip-h' }, '💬 ' + w('slip')), state,
         ...F.checks.map(c => h('label', { class:'cr-slip-q' }, h('span', {}, c.icon + ' ' + LL(c)),
           h('input', { class:'inp', value:data.checks[c.id] || '', maxlength:F.CHECK_TEXT, oninput:e => { data.checks[c.id] = e.target.value; later(); } }))),
         h('div', { class:'cr-slip-q' }, h('span', {}, '📶 ' + w('levelQ')), levels),
@@ -549,11 +548,11 @@
         h('button', { class:'btn primary', type:'button', onclick:async () => {
           const clean = F.clean(data);
           if(!F.complete(clean)){ msg.textContent = '⚠ ' + w('slipMissing'); return; }
-          clearTimeout(timer); await save(); UI.toast && UI.toast('✅ ' + w('slipSent')); reviewing = null; done();
+          auto.mark(); if(!(await auto.flush())) return; UI.toast && UI.toast('✅ ' + w('slipSent')); reviewing = null; done();
         } }, '📤 ' + w('submitSlip')));
     };
     box.append(h('small', { class:'muted' }, t('Loading…')));
-    api('/feedback/' + g.id).then(r => { if(r && r.data) data = { checks:{}, ratings:{}, texts:{}, ...r.data }; draw(); }).catch(draw);
+    api('/feedback/' + g.id).then(r => { if(r && r.data) data = { checks:{}, ratings:{}, texts:{}, ...r.data }; draw(); }).catch(() => { box.replaceChildren(); AUTOSAVE.loadFail(box); });
     return box;
   }
 

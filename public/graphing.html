@@ -78,6 +78,7 @@
 <header><a href="/">◀ Classroom</a><h1>📈 Graphing Calculator in Python</h1><span id="who"></span></header>
 <main id="main"></main>
 <script src="/js/supports.js"></script>
+<script src="/js/autosave.js"></script>
 <script>
 const KEY = 'graphing';
 
@@ -208,25 +209,20 @@ function editor(ta){
 
 
 /* ---- the student: a blank editor and one short task ---- */
-async function student(){
+async function student(me){
   const main = $('main');
-  let data = { code:{}, in:{} };
-  try { const r = await api('/learn'); data = (r.data && r.data.py) || data; } catch(e){}
-  data.code = data.code || {}; data.in = data.in || {};
   const saved = h('span', { class:'es' });
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
+  try { await AS.load(); } catch(e){ AUTOSAVE.loadFail(main); return; }
   const turnedIn = () => !!data.in[KEY];
-  async function put(py){
-    try { const r = await api('/learn', { method:'PUT', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ data:{ py } }) });
-      data = (r.data && r.data.py) || data; data.code = data.code || {}; data.in = data.in || {}; saved.textContent = '✓ Saved · Guardado'; return true; }
-    catch(e){ saved.textContent = '⚠️ Not saved yet · Sin guardar'; return false; }
-  }
+  const put = py => AS.put(py);
   const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', placeholder:'# your graphing calculator' });
   ta.value = data.code[KEY] || '';
-  let timer; ta.addEventListener('input', () => { saved.textContent = '…'; clearTimeout(timer); timer = setTimeout(() => put({ code:{ [KEY]:ta.value } }), 800); });
-  ta.addEventListener('keydown', e => { if(e.key === 'Tab'){ e.preventDefault(); ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } });
+  ta.addEventListener('input', () => { if(!turnedIn()) AS.code(KEY, ta.value); });
+  ta.addEventListener('keydown', e => { if(e.key === 'Tab' && !ta.readOnly){ e.preventDefault(); ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } });
   const box = h('div', {});
   const turnBtn = h('button', { class:'btn go', type:'button' });
-  const label = () => { turnBtn.textContent = turnedIn() ? '↩ Unsubmit' : '📤 Turn in'; };
+  const label = () => { ta.readOnly = turnedIn(); turnBtn.textContent = turnedIn() ? '↩ Unsubmit' : '📤 Turn in'; };
   turnBtn.onclick = async () => {
     if(turnedIn()){ await put({ in:{ [KEY]:false } }); label(); return; }
     if(!ta.value.trim()) return;
@@ -249,7 +245,7 @@ async function student(){
     h('section', { class:'card how' }, h('h2', {}, '📄 graphing_calculator.py ', saved), editor(ta),
       h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, ta.value) }, '▶ Run'), turnBtn), box));
   ta.addEventListener('keydown', e => {   // Enter after a colon: 4 spaces in
-    if(e.key !== 'Enter') return; e.preventDefault();
+    if(e.key !== 'Enter' || ta.readOnly) return; e.preventDefault();
     const line = ta.value.slice(0, ta.selectionStart).split('\n').pop(), pad = line.match(/^ */)[0] + (/:\s*$/.test(line) ? '    ' : '');
     ta.setRangeText('\n' + pad, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
   });
@@ -300,7 +296,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'graphing'); student(); }
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, 'graphing'); student(me); }
 })();
 </script>
 </body>

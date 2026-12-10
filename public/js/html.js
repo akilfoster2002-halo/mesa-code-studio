@@ -81,7 +81,7 @@
     } catch(e){}
   }
   async function save(add){
-    try { const r = await api('/learn', { method:'PUT', body:JSON.stringify({ data:{ html:add } }) }); prog = r.data; prog.html = prog.html || {}; }
+    try { const r = await api('/learn', { method:'PUT', keepalive:JSON.stringify(add).length < 20000, body:JSON.stringify({ data:{ html:add } }) }); prog = r.data; prog.html = prog.html || {}; }
     catch(e){
       try {                                                   // keep it here and send it next time
         const local = JSON.parse(localStorage.getItem(localKey()) || '{"acts":{}}');
@@ -387,6 +387,7 @@
      A code box and the page it makes, side by side. Pictures are short
      names (star.png) swapped for the Code Studio pictures when shown. */
   const PICS = { bit:'bit-b', star:'star', rocket:'rocket', heart:'heart', dino:'dino-a', cat:'cat-blob', fish:'fish', apple:'apple' };
+  let pageAuto = null;
   function pageView(act){
     const ta = h('textarea', { class:'hx-editor', spellcheck:'false', autocapitalize:'none', autocorrect:'off' });
     ta.value = prog.html.page != null ? prog.html.page : PAGE_START;
@@ -399,16 +400,19 @@
       ta.focus(); ta.setSelectionRange(at, at); update();
     };
     const snip = (label, txt, inside) => h('button', { class:'hx-snip', type:'button', onclick:() => insert(txt, inside) }, label);
-    let timer = null;
+    // saved while typing; if it cannot be sent, save() keeps it on this computer
+    if(pageAuto) pageAuto.flush();
+    const auto = pageAuto = AUTOSAVE.saver(() => save({ page:ta.value }));
+    let first = true;
     function update(){
       const src = ta.value.replace(/src="(\w+)\.png"/g, (m, n) => PICS[n] ? 'src="' + LIBRARY.picURL(PICS[n]) + '"' : m);
       frame.srcdoc = '<style>body{font-family:system-ui,sans-serif;margin:14px;color:#222}img{max-width:120px;max-height:120px}</style>' + src;
       goals.replaceChildren(...GOALS.map(g => { const ok = g.test(ta.value); return h('div', { class:'hx-goal' + (ok ? ' ok' : '') }, h('span', {}, ok ? '✓' : '○'), L(g)); }));
-      clearTimeout(timer); timer = setTimeout(() => save({ page:ta.value }), 1500);
+      if(first) first = false; else auto.mark();
     }
     ta.oninput = update;
     ta.onkeydown = e => { if(e.key === 'Tab'){ e.preventDefault(); insert('  '); } };
-    const done = () => { clearTimeout(timer); save({ page:ta.value }); finish(act, score(GOALS.filter(g => g.test(ta.value)).length, GOALS.length), s); };
+    const done = () => { auto.mark(); auto.flush(); finish(act, score(GOALS.filter(g => g.test(ta.value)).length, GOALS.length), s); };
     const s = shell(act, h('div', { class:'hx-pagewrap' },
       h('div', { class:'hx-snips' },
         snip('<h1>', '<h1></h1>', 4), snip('<h2>', '<h2></h2>', 4), snip('<p>', '<p></p>', 3), snip('<b>', '<b></b>', 3), snip('<i>', '<i></i>', 3),

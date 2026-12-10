@@ -71,6 +71,13 @@
         href:'/trycalc',
         line:{ en:'Run the calculator and try each sign. See how it works before you build your own.', es:'Corre la calculadora y prueba cada signo. Mira cómo funciona antes de hacer la tuya.' },
         status:d => ((((d.learn && d.learn.py) || {}).in || {}).trycalc ? { state:'done', pct:100, text:'✓' } : { state:'none', pct:0, text:'' }) },
+      // My Calculator: the same prompt for everyone and an empty editor; students with a supports profile start with comments. Starts hidden.
+      { id:'pymycalc', kind:'assignment', hidden:true, at:'2026-12-10T17:00:00Z', icon:'🛠️', title:{ en:'My Calculator', es:'Mi calculadora' },
+        href:'/mycalc',
+        line:{ en:'Build your own calculator with 6 functions.', es:'Haz tu propia calculadora con 6 funciones.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).mycalc;
+          if(at) return { state:'done', pct:100, text:'✓' };
+          return (x.code || {}).mycalc ? { state:'started', pct:50, text:'🛠️' } : { state:'none', pct:0, text:'' }; } },
       // Python Class 1 build: a Snack Shop web page that Python fills in (variables, data types, if)
       { id:'pyshop', kind:'assignment', at:'2026-11-30T14:00:00Z', icon:'🍕', title:{ en:'Snack Shop Receipt', es:'Recibo de la tienda' },
         href:'/pyshop',     // opens full screen (no frame: the editor needs the whole width)
@@ -109,7 +116,7 @@
           es:'Programa tu propio Mad Lib: pide 5 palabras con input() e imprime un cuento chistoso con ellas.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).madlib;
           if(at) return { state:'done', pct:100, text:'✓' };
-          return (x.code || {}).madlib ? { state:'started', pct:50, text:'🎭' } : { state:'none', pct:0, text:'' }; } },
+          return (x.code || {}).madlib || (x.code || {}).madlibdraft ? { state:'started', pct:50, text:'🎭' } : { state:'none', pct:0, text:'' }; } },
       // My Own Mad Lib: low scaffolding. A blank editor and one line of directions.
       { id:'pymymadlib', kind:'assignment', at:'2026-12-03T15:00:00Z', icon:'✍️', title:{ en:'My Own Mad Lib', es:'Mi propio Mad Lib' },
         href:'/mymadlib',
@@ -123,7 +130,7 @@
         line:{ en:'Code a story where the player\'s answers choose what happens: if, elif, else.', es:'Programa un cuento donde las respuestas del jugador deciden qué pasa: if, elif, else.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).adventure;
           if(at) return { state:'done', pct:100, text:'✓' };
-          return (x.code || {}).adventure ? { state:'started', pct:50, text:'🗺️' } : { state:'none', pct:0, text:'' }; } },
+          return (x.code || {}).adventure || (x.code || {}).advdraft ? { state:'started', pct:50, text:'🗺️' } : { state:'none', pct:0, text:'' }; } },
       // Functions Lab: build 2 functions line by line from prompts, then write more with checklists
       { id:'pyfunctions', kind:'assignment', hidden:true, peek:['student2'], at:'2026-12-10T14:00:00Z', icon:'🧩', title:{ en:'Functions Lab', es:'Laboratorio de funciones' },
         href:'/functions',
