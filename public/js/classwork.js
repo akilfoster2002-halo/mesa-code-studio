@@ -131,8 +131,8 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).adventure;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).adventure || (x.code || {}).advdraft ? { state:'started', pct:50, text:'🗺️' } : { state:'none', pct:0, text:'' }; } },
-      // Functions Lab: build 2 functions line by line from prompts, then write more with checklists
-      { id:'pyfunctions', kind:'assignment', hidden:true, peek:['student2'], at:'2026-12-10T14:00:00Z', icon:'🧩', title:{ en:'Functions Lab', es:'Laboratorio de funciones' },
+      // Functions Lab: build 2 functions one line at a time, then write 6 more
+      { id:'pyfunctions', kind:'assignment', at:'2026-12-10T14:00:00Z', icon:'🧩', title:{ en:'Functions Lab', es:'Laboratorio de funciones' },
         href:'/functions',
         line:{ en:'Code 2 functions one line at a time, then write 6 of your own.', es:'Programa 2 funciones una línea a la vez y luego escribe 6 tuyas.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).functions;
