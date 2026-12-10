@@ -259,14 +259,15 @@
     // assignments are in the stream too, as in Google Classroom, by date with the posts
     // the teacher's card lists every student in the class by name, with where their work is
     const work = it => { const st = !teacher && mine ? status(it, mine) : null, due = setting(it).due;
-      const kids = teacher ? h('div', { class:'cr-work-kids' }, h('small', { class:'muted' }, t('Loading…'))) : null;
+      const task = it.kind === 'assignment';      // a material made for a few students (it.only) opens its page
+      const kids = teacher && task ? h('div', { class:'cr-work-kids' }, h('small', { class:'muted' }, t('Loading…'))) : null;
       if(kids) studentChips(period, it, kids);
-      return h('div', { class:'cr-card cr-work' }, h('a', { class:'cr-work-head', href:'#/c/' + period + '/a/' + it.id },
+      return h('div', { class:'cr-card cr-work' }, h('a', { class:'cr-work-head', href:task ? '#/c/' + period + '/a/' + it.id : it.href },
         h('span', { class:'cr-item-ico' + (it.custom ? ' own' : '') }, it.icon),
-        h('div', { class:'cr-work-t' }, h('b', {}, L(it.title)),
-          h('small', {}, (it.custom ? it.custom.by + ' · ' + fmtDate(it.custom.at.slice(0, 10)) : w('assignment') + (it.at ? ' · ' + fmtDate(it.at.slice(0, 10)) : '')) + (due ? ' · ' + w('due') + ' ' + fmtDate(due) : ''))),
+        h('div', { class:'cr-work-t' }, h('b', {}, L(it.title), teacher && it.only ? h('span', { class:'cr-chip off' }, '👤 ' + it.only.join(', ')) : null),
+          h('small', {}, (it.custom ? it.custom.by + ' · ' + fmtDate(it.custom.at.slice(0, 10)) : w(task ? 'assignment' : 'material') + (it.at ? ' · ' + fmtDate(it.at.slice(0, 10)) : '')) + (due ? ' · ' + w('due') + ' ' + fmtDate(due) : ''))),
         h('span', { class:'grow' }), st ? stateChip(st, it) : null), kids); };
-    const feed = [...allItems().filter(it => it.kind === 'assignment' && visible(it)).map(it => ({ it, at:it.custom ? it.custom.at : it.at || '' })), ...room.posts]
+    const feed = [...allItems().filter(it => (it.kind === 'assignment' || (it.only && it.only.length)) && visible(it)).map(it => ({ it, at:it.custom ? it.custom.at : it.at || '' })), ...room.posts]
       .sort((a, b) => b.at.localeCompare(a.at));        // newest first
     app.replaceChildren(topbar(period, ''), h('main', { class:'cr-main' },
       h('div', { class:'cr-banner', style:{ background:color(period) } }, h('b', {}, w('cls')), h('span', {}, w('period') + ' ' + period)),

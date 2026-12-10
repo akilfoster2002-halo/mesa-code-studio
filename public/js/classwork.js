@@ -153,7 +153,7 @@
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).graphing ? { state:'started', pct:50, text:'📈' } : { state:'none', pct:0, text:'' }; } },
       // Code Typing Practice: copy Python line by line (about 30 minutes, no problem solving). Only for the students listed in "only".
-      { id:'pytype', kind:'material', only:['nickolasr'], icon:'⌨️', title:{ en:'Code Typing Practice', es:'Práctica de escribir código' },
+      { id:'pytype', kind:'material', only:['nickolasr'], at:'2026-12-10T17:05:00Z', icon:'⌨️', title:{ en:'Code Typing Practice', es:'Práctica de escribir código' },
         href:'/typing',
         line:{ en:'Type each line of Python exactly as you see it. Green means right. Then run each program.',
           es:'Escribe cada línea de Python igualita. Verde significa correcto. Luego corre cada programa.' },
