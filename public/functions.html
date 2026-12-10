@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- =====================================================================
-     FUNCTIONS LAB. The same flow as the Mad Libs lab: one line of code per screen (Check, Next line,
+     FUNCTIONS LAB. The same flow as the Mad Libs lab: one line of code per screen (Compile, Next line,
      the program so far under it). 9 lines build 2 functions; then 6 screens where the student writes
-     a whole function (Check says the first thing that is missing). Lines inside a function get their 4 spaces for them (in:1).
+     a whole function (Compile runs it and says the first thing that is missing). Lines inside a function get their 4 spaces for them (in:1).
      Saved as py.code.functions = {"done":[code or null per step],"draft":{step:code}}, py.in.functions.
      ===================================================================== -->
 <title>Functions Lab</title>
@@ -106,9 +106,9 @@ input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px s
 </style><div id="t"><span class="w">⏳ Python is starting… · Python está empezando…</span></div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
 <script>(async () => {
-  const t = document.getElementById('t');
+  const t = document.getElementById('t'), tell = run => parent.postMessage({ run }, '*');   // the page hears how the run went
   const code = window.name ? decodeURIComponent(window.name) : '';
-  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; return; }
+  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; tell('noload'); return; }
   const PRE = 'import builtins, sys\\nclass NeedInput(BaseException): pass\\n_i = [0]\\n' +
     'def _input(prompt=""):\\n    sys.stdout.write(str(prompt)); sys.stdout.flush()\\n' +
     '    if _i[0] < len(_answers):\\n        a = _answers[_i[0]]; _i[0] += 1\\n        sys.stdout.write("\\\\x00" + a + "\\\\x01\\\\n"); sys.stdout.flush(); return a\\n' +
@@ -135,19 +135,24 @@ input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px s
     if(waiting){
       const box = document.createElement('input'); box.autocomplete = 'off'; box.spellcheck = false; t.append(box); box.focus();
       box.addEventListener('keydown', e => { if(e.key === 'Enter'){ answers.push(box.value); run(); } });
+      tell('wait');
     } else {
       if(err){ const d = document.createElement('div'); d.className = 'e'; d.textContent = '🐞 ' + err; t.append(d); }
       else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; t.append(d); }
       const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Play again · Otra vez';
       b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
+      tell(err ? 'error' : 'done');
     }
     t.scrollIntoView({ block:'end' });
   }
   run();
 })();</` + `script>`;
-function runInto(box, code){
+/* onRun hears: wait (input() needs an answer), error, done, noload (Python could not load) */
+window.addEventListener('message', e => { const f = [...document.querySelectorAll('iframe.out')].find(x => x.contentWindow === e.source); if(f && f.onRun && e.data) f.onRun(e.data.run); });
+function runInto(box, code, onRun){
   box.innerHTML = '';
   const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Terminal' });
+  f.onRun = onRun;
   f.name = encodeURIComponent(code);
   f.srcdoc = RUNNER; box.append(f);
 }
@@ -388,8 +393,9 @@ async function student(me){
       if(fits(ta.value, s)){
         done[at] = line ? ta.value.trim() : ta.value.trimEnd(); delete draft[at];
         msg.className = 'card done'; msg.textContent = line ? '✅ Yes! Line ' + (at + 1) + ' works. · ¡Sí! La línea ' + (at + 1) + ' funciona.' : '✅ Yes! You wrote a function. · ¡Sí! Escribiste una función.';
-        ta.readOnly = true; next.hidden = false; skip.hidden = true; checkBtn.hidden = true; change.hidden = line; next.focus();
+        ta.readOnly = true; next.hidden = false; skip.hidden = true; runBtn.hidden = line; change.hidden = line; next.focus();
         const d = dotsRow(), p = progCard(); dots.replaceWith(d); prog.replaceWith(p); dots = d; prog = p;
+        if(line && p.querySelector('.btn.run')) p.querySelector('.btn.run').click();   // the function has all its lines: run it
         await save();
       } else {
         const i = line ? -1 : passes(s, ta.value).indexOf(false);
@@ -397,8 +403,20 @@ async function student(me){
         msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
       }
     }
-    const checkBtn = h('button', { class:'btn run', type:'button', hidden:isDone || turnedIn(), onclick:check }, '✔ Check · Revisar');
-    const runBtn = line ? null : h('button', { class:'btn', type:'button', onclick:() => runInto(box, ta.value) }, '⚙️ Compile · Compilar');
+    // one button: run the code; the question is right only if it runs with no error and does what the steps say
+    function compile(){
+      const code = ta.value, say = (en, es) => { msg.className = 'card login'; msg.replaceChildren(h('div', {}, en), h('div', { class:'es' }, es)); };
+      if(line) return check();
+      if(!code.trim()) return say('🤔 Write your function first.', 'Primero escribe tu función.');
+      if(!ta.readOnly){ msg.className = ''; msg.replaceChildren(); }
+      runInto(box, code, how => {
+        if(ta.readOnly || ta.value !== code) return;
+        if(how === 'wait') say('⌨️ Your program is asking a question. Type an answer in the black box and press Enter.', 'Tu programa hace una pregunta. Escribe una respuesta en el cuadro negro y presiona Enter.');
+        else if(how === 'error') say('🐞 Not yet: Python found a mistake. Read the red message, fix it and compile again.', 'Todavía no: Python encontró un error. Lee el mensaje rojo, corrígelo y compila otra vez.');
+        else check();
+      });
+    }
+    const runBtn = h('button', { class:'btn run', type:'button', hidden:line && (isDone || turnedIn()), onclick:compile }, '⚙️ Compile · Compilar');
     ta.addEventListener('keydown', e => {
       if(ta.readOnly || e.isComposing) return;
       if(line){ if(e.key === 'Enter'){ e.preventDefault(); check(); } return; }
@@ -421,7 +439,7 @@ async function student(me){
       s.tip ? h('div', { class:'tip' }, '💡 ' + s.tip, h('div', { class:'es' }, s.tipEs)) : null,
       s.in ? h('div', { class:'inside' }, '↳ inside the function · dentro de la función (4 spaces added · 4 espacios puestos)') : null,
       line ? editor(ta) : h('div', { class:'side' }, editor(ta), box),
-      h('div', { class:'row' }, checkBtn, next, runBtn, change, skip),
+      h('div', { class:'row' }, runBtn, next, change, skip),
       msg), prog);
     if(!ta.readOnly) ta.focus({ preventScroll:true });
   }
