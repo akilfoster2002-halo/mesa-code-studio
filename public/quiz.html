@@ -182,7 +182,8 @@ function quizView(a, { readOnly, teacher, onChange }){
 async function student(me){
   const main = $('main'), saved = h('span', { class:'es' });
   const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
-  try { await AS.load(); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  let closed = false;   // the teacher locked this quiz for the period: read only
+  try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
   const a = parse(data.code[KEY]);
   const submitted = () => !!data.in[KEY];
 
@@ -192,6 +193,11 @@ async function student(me){
   }
   function draw(){
     main.innerHTML = '';
+    if(closed && !submitted()){
+      main.append(h('div', { class:'card login' }, '🔒 This quiz is locked. Your teacher will open it. · Este examen está cerrado. Tu maestro lo va a abrir.'));
+      main.append(...quizView(a, { readOnly:true }));
+      return;
+    }
     if(submitted()){
       main.append(h('div', { class:'card done' }, '✅ Submitted! Your teacher will check it. · ¡Entregado! Tu maestro lo va a revisar.',
         h('div', { class:'es' }, String(data.in[KEY]).slice(0, 10))));
