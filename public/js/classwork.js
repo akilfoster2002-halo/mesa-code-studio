@@ -145,6 +145,13 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).advfuncs;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).advfuncs ? { state:'started', pct:50, text:'🚀' } : { state:'none', pct:0, text:'' }; } },
+      // Advanced Functions 2: add, subtract, multiply, divide, each behind a sign check with if/else
+      { id:'pyadvfuncs2', kind:'assignment', at:'2026-12-14T15:00:00Z', icon:'🧠', title:{ en:'Advanced Functions 2', es:'Funciones avanzadas 2' },
+        href:'/advfunctions2',
+        line:{ en:'Ask for a sign, check it with if/else, then call add, subtract, multiply and divide.', es:'Pide un signo, revísalo con if/else y luego llama a add, subtract, multiply y divide.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).advfuncs2;
+          if(at) return { state:'done', pct:100, text:'✓' };
+          return (x.code || {}).advfuncs2 ? { state:'started', pct:50, text:'🧠' } : { state:'none', pct:0, text:'' }; } },
       // Python Basics Practice: 10 small programs with an example each (print, variables, types, input, casting, if / else). Only for the students in "only".
       { id:'pybasics', kind:'assignment', only:['tatiannam'], at:'2026-12-14T14:00:00Z', icon:'🐍', title:{ en:'Python Basics Practice', es:'Práctica de Python básico' },
         href:'/basics',
