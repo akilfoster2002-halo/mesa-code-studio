@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- =====================================================================
      ADVANCED FUNCTIONS LAB. Comes after the Functions Lab (functions.html), same screens, but no
-     line-by-line part: the student writes 4 whole functions, add, subtract, multiply and divide.
-     Each one takes 2 numbers and returns the answer; the numbers come from the user.
+     line-by-line part: 3 practice functions that return (double, square, hello), then
+     add, subtract and multiply. Each takes 2 numbers and returns the answer; the numbers come from the user.
+     Only add, subtract and multiply go in calculator.py (the practice ones are on their own).
      Saved as py.code.advfuncs = {"done":[code or null per function],"draft":{step:code}}, py.in.advfuncs.
      ===================================================================== -->
 <title>Advanced Functions Lab</title>
@@ -216,13 +217,61 @@ function printsAnswer(s, name){
     const m = x.match(new RegExp('^(\\w+)\\s*=\\s*' + call + '\\s*$'));
     return !!m && L.slice(i + 1).some(y => new RegExp('^print\\s*\\(.*\\b' + m[1] + '\\b').test(y)); });
 }
+/* practice: a function with one input that returns an answer (forms: what the return may be, with the input's name) */
+const oneIn = (s, name) => { const m = s.match(new RegExp('^def\\s+' + name + '\\s*\\(\\s*([A-Za-z_]\\w*)\\s*\\)\\s*:', 'm')); return m ? m[1] : null; };
+function returnsOne(s, name, forms){
+  const p = oneIn(s, name); if(!p) return false;
+  const body = bodyOf(s, name).split('\n').map(x => x.replace(/\s+/g, ' ').trim()), tight = x => x.replace(/ /g, '').replace(/^\((.*)\)$/, '$1');
+  const good = forms(p), ret = body.find(x => /^return\b/.test(x)); if(!ret) return false;
+  const what = tight(ret.slice(6)), before = body.slice(0, body.indexOf(ret));
+  return good.includes(what) || before.some(x => { const m = x.match(/^(\w+) ?= ?(.+)$/); return !!m && m[1] === what && good.includes(tight(m[2])); });
+}
+/* after the function (and the variable, if there is one) is made, call it and print what it returns */
+function printsCall(s, name, call, varName){
+  const L = s.split('\n'), at = re => L.findIndex(x => re.test(x));
+  const ready = Math.max(at(new RegExp('^def\\s+' + name + '\\b')), varName ? at(new RegExp('^' + varName + '\\s*=')) : -1);
+  return L.some((x, i) => { if(i <= ready) return false;
+    if(new RegExp('^print\\s*\\(.*\\b' + call).test(x)) return true;
+    const m = x.match(new RegExp('^(\\w+)\\s*=\\s*' + call + '\\s*$'));
+    return !!m && L.slice(i + 1).some(y => new RegExp('^print\\s*\\(.*\\b' + m[1] + '\\b').test(y)); });
+}
 const allClosed = s => s.split('\n').every(x => !/["']/.test(x.replace(/""/g, '')) && (x.match(/\(/g) || []).length === (x.match(/\)/g) || []).length);
-/* the 4 functions. [name, icon, sign, order does not matter, English, Spanish] */
-const TASKS = [
+const closedCheck = [allClosed, 'a quote or a ( ) is not closed', 'una comilla o un ( ) no está cerrado'];
+/* 3 practice functions that return an answer */
+const PRACTICE = [
+  { id:'double', icon:'✌️', t:'double(n)', prac:true,
+    steps:[ ['Make a new function called double. It takes an integer n.', 'Haz una función nueva llamada double. Recibe un entero n.'],
+      ['Inside the function, return n times 2.', 'Dentro de la función, devuelve n por 2.'],
+      ['Outside the function, call double(5) and print the answer.', 'Fuera de la función, llama a double(5) e imprime la respuesta.'] ],
+    checks:[ closedCheck,
+      [s => !!oneIn(s, 'double'), 'def double with 1 input and a colon :', 'def double con 1 entrada y dos puntos :'],
+      [s => returnsOne(s, 'double', p => [p + '*2', '2*' + p]), 'double returns n times 2 (4 spaces in)', 'double devuelve n por 2 (4 espacios adentro)'],
+      [s => printsCall(s, 'double', 'double\\s*\\(\\s*5\\s*\\)'), 'after the function, print double(5)', 'después de la función, imprime double(5)'] ] },
+  { id:'square', icon:'🟦', t:'square(n)', prac:true,
+    steps:[ ['Make a new function called square. It takes an integer n.', 'Haz una función nueva llamada square. Recibe un entero n.'],
+      ['Inside the function, return n times n.', 'Dentro de la función, devuelve n por n.'],
+      ['Outside the function, make a new variable called num. Ask the user for it with int(input()).', 'Fuera de la función, haz una variable nueva llamada num. Pídela al usuario con int(input()).'],
+      ['Call square with num and print the answer.', 'Llama a square con num e imprime la respuesta.'] ],
+    checks:[ closedCheck,
+      [s => !!oneIn(s, 'square'), 'def square with 1 input and a colon :', 'def square con 1 entrada y dos puntos :'],
+      [s => returnsOne(s, 'square', p => [p + '*' + p]), 'square returns n times n (4 spaces in)', 'square devuelve n por n (4 espacios adentro)'],
+      [/^num\s*=\s*(int|float)\s*\(\s*input\s*\(/m, 'num asks the user for a number', 'num le pide un número al usuario'],
+      [s => printsCall(s, 'square', 'square\\s*\\(\\s*num\\s*\\)', 'num'), 'after num, call square with num and print the answer', 'después de num, llama a square con num e imprime la respuesta'] ] },
+  { id:'hello', icon:'👋', t:'hello(name)', prac:true,
+    steps:[ ['Make a new function called hello. It takes a string name.', 'Haz una función nueva llamada hello. Recibe un string name.'],
+      ['Inside the function, return "Hi " + name.', 'Dentro de la función, devuelve "Hi " + name.'],
+      ['Outside the function, make a new variable called person. Ask the user for it with input().', 'Fuera de la función, haz una variable nueva llamada person. Pídela al usuario con input().'],
+      ['Call hello with person and print the answer.', 'Llama a hello con person e imprime la respuesta.'] ],
+    checks:[ closedCheck,
+      [s => !!oneIn(s, 'hello'), 'def hello with 1 input and a colon :', 'def hello con 1 entrada y dos puntos :'],
+      [s => returnsOne(s, 'hello', p => ['""+' + p]), 'hello returns "Hi " + name (4 spaces in)', 'hello devuelve "Hi " + name (4 espacios adentro)'],
+      [/^person\s*=\s*input\s*\(/m, 'person asks the user with input()', 'person le pregunta al usuario con input()'],
+      [s => printsCall(s, 'hello', 'hello\\s*\\(\\s*person\\s*\\)', 'person'), 'after person, call hello with person and print the answer', 'después de person, llama a hello con person e imprime la respuesta'] ] } ];
+/* the calculator functions. [name, icon, sign, order does not matter, English, Spanish] */
+const TASKS = [...PRACTICE, ...[
   ['add', '➕', '+', true, 'a plus b', 'a más b'],
   ['subtract', '➖', '-', false, 'a minus b', 'a menos b'],
-  ['multiply', '✖️', '*', true, 'a times b', 'a por b'],
-  ['divide', '➗', '/', false, 'a divided by b', 'a dividido entre b']
+  ['multiply', '✖️', '*', true, 'a times b', 'a por b']
 ].map(([name, icon, op, anyOrder, en, es]) => ({ id:name, icon, t:name + '(a, b)',
   steps:[ ['Make a new function called ' + name + '. It takes two numbers, a and b.', 'Haz una función nueva llamada ' + name + '. Recibe dos números, a y b.'],
     ['Inside the function, return ' + en + '.', 'Dentro de la función, devuelve ' + es + '.'],
@@ -234,7 +283,7 @@ const TASKS = [
     [s => returnsMath(s, name, op, anyOrder), name + ' returns ' + en + ' (4 spaces in)', name + ' devuelve ' + es + ' (4 espacios adentro)'],
     [/^num1\s*=\s*(float|int)\s*\(\s*input\s*\(/m, 'num1 asks the user for a number', 'num1 le pide un número al usuario'],
     [/^num2\s*=\s*(float|int)\s*\(\s*input\s*\(/m, 'num2 asks the user for a number', 'num2 le pide un número al usuario'],
-    [s => printsAnswer(s, name), 'after num1 and num2, call ' + name + ' with them and print the answer', 'después de num1 y num2, llama a ' + name + ' con ellos e imprime la respuesta'] ] }));
+    [s => printsAnswer(s, name), 'after num1 and num2, call ' + name + ' with them and print the answer', 'después de num1 y num2, llama a ' + name + ' con ellos e imprime la respuesta'] ] }))];
 const passes = (task, src) => { const s = bare(src || ''); return task.checks.map(([c]) => typeof c === 'function' ? c(s) : c.test(s)); };
 const S = TASKS;
 const fits = (text, s) => passes(s, text).every(Boolean);
@@ -249,7 +298,7 @@ function parse(raw){
   return st;
 }
 /* the finished functions as one file, a blank line between functions */
-const programOf = done => done.filter(Boolean).map(x => x + '\n').join('\n');
+const programOf = done => done.filter((x, i) => x && !S[i].prac).map(x => x + '\n').join('\n');
 
 const terminal = () => h('div', { class:'term' }, h('div', { class:'wait' }, '⚙️ Press Compile to see it run here', h('br'), 'Presiona Compilar para verlo aquí'));
 
@@ -261,7 +310,7 @@ async function student(me){
   try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
   const turnedIn = () => !!data.in[KEY] || closed;
   const { done, draft } = parse(data.code[KEY]);
-  const count = () => done.filter(Boolean).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
+  const count = () => done.filter(Boolean).length, calcCount = () => done.filter((x, i) => x && !S[i].prac).length, CALC = S.filter(x => !x.prac).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
   let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
 
   const put = py => AS.put(py);
@@ -273,8 +322,8 @@ async function student(me){
   // the program so far; Compile comes at the end (everything)
   function progCard(){
     const box = terminal(), so = h('pre', { class:'show hl' }), ready = shown >= S.length;
-    so.innerHTML = count() ? highlight(programOf(done)) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
-    return h('section', { class:'card how' }, h('h2', {}, '📄 calculator.py ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' functions · funciones')), ready ? h('div', { class:'side' }, so, box) : so,
+    so.innerHTML = calcCount() ? highlight(programOf(done)) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
+    return h('section', { class:'card how' }, h('h2', {}, '📄 calculator.py ', h('span', { class:'es' }, '· ' + calcCount() + ' / ' + CALC + ' functions · funciones')), ready ? h('div', { class:'side' }, so, box) : so,
       h('div', { class:'row' }, ready ? h('button', { class:'btn run', type:'button', onclick:() => runInto(box, programOf(done)) }, '⚙️ Compile · Compilar') : null, saved));
   }
 
@@ -348,7 +397,7 @@ async function student(me){
     ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
 
     main.append(h('section', { class:'card mine' },
-      h('h2', {}, h('span', { class:'num' }, String(at + 1)), s.icon + ' Your turn: ' + s.t, ' ', h('span', { class:'es' }, '· Te toca')),
+      h('h2', {}, h('span', { class:'num' }, String(at + 1)), s.icon + (s.prac ? ' Practice: ' : ' Your turn: ') + s.t, ' ', h('span', { class:'es' }, '· Te toca')),
       [h('ol', { class:'steps' }, ...s.steps.map(([en, es]) => h('li', {}, SUP.gloss(h('div', {}, en)), h('div', { class:'es' }, es)))),
           SUP.sayBtns(s.steps.map(x => x[0]).join(' '), s.steps.map(x => x[1]).join(' '))],
       h('div', { class:'side' }, editor(ta), box),
@@ -401,7 +450,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); CHEAT.show(CHEAT.FUNCS.map(r => r[0].startsWith('Plus, times') ? ['Plus, minus, times, divided by', 'a + b    a - b\na * b    a / b', '+ adds, - subtracts, * multiplies, / divides', '+ suma, - resta, * multiplica, / divide', r[4], r[5]] : r)); student(me); }
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); CHEAT.show(CHEAT.FUNCS.map(r => r[0].startsWith('Plus, times') ? ['Plus, minus, times, divided by', 'a + b    a - b\na * b    a / b', '+ adds, - subtracts, * multiplies, / divides', '+ suma, - resta, * multiplica, / divide', r[4], r[5]] : r).flatMap(r => r[0] === 'Call a function' ? [r, ['Return', 'return n * 2', 'gives the answer back to the code that called it', 'devuelve la respuesta al código que la llamó', 'Return sends the answer out of the function. Print it to see it.', 'Return manda la respuesta fuera de la función. Imprímela para verla.']] : [r])); student(me); }
 })();
 </script>
 </body>
