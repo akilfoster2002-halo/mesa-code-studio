@@ -240,30 +240,30 @@ const closedCheck = [allClosed, 'a quote or a ( ) is not closed', 'una comilla o
 /* 3 practice functions that return an answer */
 const PRACTICE = [
   { id:'double', icon:'✌️', t:'double(n)', prac:true,
-    steps:[ ['Make a new function called double. It takes an integer n.', 'Haz una función nueva llamada double. Recibe un entero n.'],
+    steps:[ ['Make a new function called double. It takes a parameter n. n is an integer.', 'Haz una función nueva llamada double. Recibe un parámetro n. n es un entero.'],
       ['Inside the function, return n times 2.', 'Dentro de la función, devuelve n por 2.'],
       ['Outside the function, call double(5) and print the answer.', 'Fuera de la función, llama a double(5) e imprime la respuesta.'] ],
     checks:[ closedCheck,
-      [s => !!oneIn(s, 'double'), 'def double with 1 input and a colon :', 'def double con 1 entrada y dos puntos :'],
+      [s => !!oneIn(s, 'double'), 'def double with 1 parameter and a colon :', 'def double con 1 parámetro y dos puntos :'],
       [s => returnsOne(s, 'double', p => [p + '*2', '2*' + p]), 'double returns n times 2 (4 spaces in)', 'double devuelve n por 2 (4 espacios adentro)'],
       [s => printsCall(s, 'double', 'double\\s*\\(\\s*5\\s*\\)'), 'after the function, print double(5)', 'después de la función, imprime double(5)'] ] },
   { id:'square', icon:'🟦', t:'square(n)', prac:true,
-    steps:[ ['Make a new function called square. It takes an integer n.', 'Haz una función nueva llamada square. Recibe un entero n.'],
+    steps:[ ['Make a new function called square. It takes a parameter n. n is an integer.', 'Haz una función nueva llamada square. Recibe un parámetro n. n es un entero.'],
       ['Inside the function, return n times n.', 'Dentro de la función, devuelve n por n.'],
       ['Outside the function, make a new variable called num. Ask the user for it with int(input()).', 'Fuera de la función, haz una variable nueva llamada num. Pídela al usuario con int(input()).'],
       ['Call square with num and print the answer.', 'Llama a square con num e imprime la respuesta.'] ],
     checks:[ closedCheck,
-      [s => !!oneIn(s, 'square'), 'def square with 1 input and a colon :', 'def square con 1 entrada y dos puntos :'],
+      [s => !!oneIn(s, 'square'), 'def square with 1 parameter and a colon :', 'def square con 1 parámetro y dos puntos :'],
       [s => returnsOne(s, 'square', p => [p + '*' + p]), 'square returns n times n (4 spaces in)', 'square devuelve n por n (4 espacios adentro)'],
       [/^num\s*=\s*(int|float)\s*\(\s*input\s*\(/m, 'num asks the user for a number', 'num le pide un número al usuario'],
       [s => printsCall(s, 'square', 'square\\s*\\(\\s*num\\s*\\)', 'num'), 'after num, call square with num and print the answer', 'después de num, llama a square con num e imprime la respuesta'] ] },
   { id:'hello', icon:'👋', t:'hello(name)', prac:true,
-    steps:[ ['Make a new function called hello. It takes a string name.', 'Haz una función nueva llamada hello. Recibe un string name.'],
+    steps:[ ['Make a new function called hello. It takes a parameter name. name is a string.', 'Haz una función nueva llamada hello. Recibe un parámetro name. name es un string.'],
       ['Inside the function, return "Hi " + name.', 'Dentro de la función, devuelve "Hi " + name.'],
       ['Outside the function, make a new variable called person. Ask the user for it with input().', 'Fuera de la función, haz una variable nueva llamada person. Pídela al usuario con input().'],
       ['Call hello with person and print the answer.', 'Llama a hello con person e imprime la respuesta.'] ],
     checks:[ closedCheck,
-      [s => !!oneIn(s, 'hello'), 'def hello with 1 input and a colon :', 'def hello con 1 entrada y dos puntos :'],
+      [s => !!oneIn(s, 'hello'), 'def hello with 1 parameter and a colon :', 'def hello con 1 parámetro y dos puntos :'],
       [s => returnsOne(s, 'hello', p => ['""+' + p]), 'hello returns "Hi " + name (4 spaces in)', 'hello devuelve "Hi " + name (4 espacios adentro)'],
       [/^person\s*=\s*input\s*\(/m, 'person asks the user with input()', 'person le pregunta al usuario con input()'],
       [s => printsCall(s, 'hello', 'hello\\s*\\(\\s*person\\s*\\)', 'person'), 'after person, call hello with person and print the answer', 'después de person, llama a hello con person e imprime la respuesta'] ] } ];
@@ -273,13 +273,13 @@ const TASKS = [...PRACTICE, ...[
   ['subtract', '➖', '-', false, 'a minus b', 'a menos b'],
   ['multiply', '✖️', '*', true, 'a times b', 'a por b']
 ].map(([name, icon, op, anyOrder, en, es]) => ({ id:name, icon, t:name + '(a, b)',
-  steps:[ ['Make a new function called ' + name + '. It takes two numbers, a and b.', 'Haz una función nueva llamada ' + name + '. Recibe dos números, a y b.'],
+  steps:[ ['Make a new function called ' + name + '. It takes two parameters, a and b. They are numbers.', 'Haz una función nueva llamada ' + name + '. Recibe dos parámetros, a y b. Son números.'],
     ['Inside the function, return ' + en + '.', 'Dentro de la función, devuelve ' + es + '.'],
     ['Outside the function, make a new variable called num1. Ask the user for it with float(input()).', 'Fuera de la función, haz una variable nueva llamada num1. Pídela al usuario con float(input()).'],
     ['Make a new variable called num2. Ask the user for it with float(input()).', 'Haz una variable nueva llamada num2. Pídela al usuario con float(input()).'],
     ['Call ' + name + ' with num1 and num2 and print the answer.', 'Llama a ' + name + ' con num1 y num2 e imprime la respuesta.'] ],
   checks:[ [allClosed, 'a quote or a ( ) is not closed', 'una comilla o un ( ) no está cerrado'],
-    [s => !!inputsOf(s, name), 'def ' + name + ' with 2 inputs and a colon :', 'def ' + name + ' con 2 entradas y dos puntos :'],
+    [s => !!inputsOf(s, name), 'def ' + name + ' with 2 parameters and a colon :', 'def ' + name + ' con 2 parámetros y dos puntos :'],
     [s => returnsMath(s, name, op, anyOrder), name + ' returns ' + en + ' (4 spaces in)', name + ' devuelve ' + es + ' (4 espacios adentro)'],
     [/^num1\s*=\s*(float|int)\s*\(\s*input\s*\(/m, 'num1 asks the user for a number', 'num1 le pide un número al usuario'],
     [/^num2\s*=\s*(float|int)\s*\(\s*input\s*\(/m, 'num2 asks the user for a number', 'num2 le pide un número al usuario'],
@@ -450,7 +450,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); CHEAT.show(CHEAT.FUNCS.map(r => r[0].startsWith('Plus, times') ? ['Plus, minus, times, divided by', 'a + b    a - b\na * b    a / b', '+ adds, - subtracts, * multiplies, / divides', '+ suma, - resta, * multiplica, / divide', r[4], r[5]] : r).flatMap(r => r[0] === 'Call a function' ? [r, ['Return', 'return n * 2', 'gives the answer back to the code that called it', 'devuelve la respuesta al código que la llamó', 'Return sends the answer out of the function. Print it to see it.', 'Return manda la respuesta fuera de la función. Imprímela para verla.']] : [r])); student(me); }
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); CHEAT.show(CHEAT.FUNCS.map(r => r[0].startsWith('Plus, times') ? ['Plus, minus, times, divided by', 'a + b    a - b\na * b    a / b', '+ adds, - subtracts, * multiplies, / divides', '+ suma, - resta, * multiplica, / divide', r[4], r[5]] : r).flatMap(r => r[0] === 'Call a function' ? [r, ['Parameter', 'def double(n):', 'the name in the ( ) that holds the input', 'el nombre en los ( ) que guarda la entrada', 'A parameter is a variable that gets its value when you call the function.', 'Un parámetro es una variable que recibe su valor cuando llamas a la función.'], ['Return', 'return n * 2', 'gives the answer back to the code that called it', 'devuelve la respuesta al código que la llamó', 'Return sends the answer out of the function. Print it to see it.', 'Return manda la respuesta fuera de la función. Imprímela para verla.']] : [r])); student(me); }
 })();
 </script>
 </body>
