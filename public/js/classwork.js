@@ -139,7 +139,7 @@
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).functions ? { state:'started', pct:50, text:'🧩' } : { state:'none', pct:0, text:'' }; } },
       // Advanced Functions Lab: write add, subtract, multiply and divide. Starts hidden: the teacher shows it per period.
-      { id:'pyadvfuncs', kind:'assignment', hidden:true, peek:['student', 'student2'], at:'2026-12-10T15:00:00Z', icon:'🚀', title:{ en:'Advanced Functions Lab', es:'Laboratorio avanzado de funciones' },
+      { id:'pyadvfuncs', kind:'assignment', at:'2026-12-10T15:00:00Z', icon:'🚀', title:{ en:'Advanced Functions Lab', es:'Laboratorio avanzado de funciones' },
         href:'/advfunctions',
         line:{ en:'Practice 3 functions that return, then write add, subtract and multiply.', es:'Practica 3 funciones que devuelven, luego escribe add, subtract y multiply.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).advfuncs;
