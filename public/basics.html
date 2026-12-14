@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     PYTHON BASICS PRACTICE. 10 small programs, one per screen, each with an example first:
+     print, string, integer, boolean, several variables, input(), int(input()), comparisons,
+     if / else, and input + if / else. A task is right when it runs with no error and does what the steps say.
+     Saved as py.code.basics = {"done":[code or null per task],"draft":{step:code}}, py.in.basics.
+     ===================================================================== -->
+<title>Python Basics Practice</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; --pink:#e0457b; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:900px; margin:0 auto; padding:16px; }
+  .es{ color:var(--muted); font-size:15px; }
+  .card{ background:#fff; border-radius:12px; padding:14px 18px; margin:0 0 14px; border-left:6px solid var(--yellow); }
+  .card h2{ margin:0 0 6px; font-size:20px; }
+  .card.play{ border-left-color:var(--pink); } .card.how{ border-left-color:var(--blue); } .card.mine{ border-left-color:var(--green); } .card.bonus{ border-left-color:#f0a020; }
+  pre, code, textarea{ font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; }
+  code.k{ background:#eef4fb; padding:1px 6px; border-radius:5px; }
+  /* the editor: a see-through textarea on top of a colored copy of the code */
+  .ed{ position:relative; margin-top:8px; border-radius:8px; background:var(--panel); }
+  .ed textarea, .ed pre.hl{ margin:0; border:0; padding:10px 12px; font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace;
+    tab-size:4; white-space:pre; overflow-wrap:normal; letter-spacing:0; }
+  .ed textarea{ position:relative; z-index:1; display:block; width:100%; min-height:260px; resize:vertical; border-radius:8px;
+    background:transparent; color:transparent; caret-color:#fff; overflow:auto; }
+  .ed textarea::selection{ background:rgba(120,160,255,.35); color:transparent; }
+  .ed pre.hl{ position:absolute; inset:0; overflow:hidden; color:var(--code); pointer-events:none; }
+  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; font-style:italic; }
+  .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
+  .legend{ display:flex; flex-wrap:wrap; gap:12px; font:600 14px system-ui; margin-top:6px; color:var(--muted); }
+  .legend b{ font:600 15px "Ubuntu Mono", ui-monospace, Menlo, monospace; padding:1px 6px; border-radius:5px; background:var(--panel); }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); } .btn.go{ background:var(--blue); } .btn.light{ background:#e6ebf5; color:var(--ink); }
+  iframe.out{ width:100%; height:240px; border:2px solid #dde3ef; border-radius:8px; background:#111722; margin-top:8px; }
+  .checks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chk{ border-radius:20px; padding:4px 12px; font-size:15px; font-weight:700; background:#eef1f7; color:var(--muted); }
+  .chk.ok{ background:#e8f7ec; color:#1d7a39; }
+  .done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
+  .login{ border-left-color:#c33; }
+  details summary{ cursor:pointer; font-weight:700; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs .btn{ background:#e6ebf5; color:var(--ink); } .tabs .btn.on{ background:var(--blue); color:#fff; }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; }
+  td.c{ text-align:center; } tr.pick{ cursor:pointer; } tr.pick:hover{ background:#f4f8fd; }
+  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  .muted{ color:var(--muted); }
+  .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .dot{ width:36px; height:36px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
+  .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
+  .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
+  .steps{ margin:6px 0; padding-left:28px; font-size:18px; font-weight:600; } .steps li{ margin:5px 0; }
+  .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
+  .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
+  .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
+  .card.done, .card.login{ margin:10px 0 0; }
+  .inside{ color:var(--muted); font-size:14px; font-weight:600; margin-top:8px; }
+  .ed textarea.many{ min-height:220px; }
+  .ex{ background:#eef4fb; border-radius:10px; padding:10px 14px; margin:8px 0 10px; } .ex pre.show{ margin:6px 0 0; }
+  /* the code on the left, the compiler on the right (one under the other on a small screen) */
+  main{ max-width:1500px; }
+  .side{ display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:14px; align-items:stretch; }
+  .side > .term{ display:flex; min-height:300px; margin-top:8px; } .side iframe.out{ flex:1; height:auto; margin:0; } .side pre.show{ min-height:300px; }
+  .wait{ flex:1; display:flex; align-items:center; justify-content:center; text-align:center; background:#111722; color:#8a97b3; border:2px solid #dde3ef; border-radius:8px; padding:16px; }
+  @media (max-width:800px){ .side{ grid-template-columns:minmax(0, 1fr); gap:0; } }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🐍 Python Basics Practice · Práctica de Python básico</h1><span id="who"></span></header>
+<main id="main"></main>
+<script src="/js/supports.js"></script>
+<script src="/js/autosave.js"></script>
+<script src="/js/cheatsheet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat(2).filter(k => k != null && k !== false));
+  return el;
+}
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
+  if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
+  if(!r.ok) throw new Error(r.statusText); return r.json(); }
+
+
+const RUNNER = `<style>
+body{margin:0;background:#111722;color:#e8ecf5;font:600 16px/1.5 ui-monospace,Menlo,monospace}
+#t{padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px solid #ffd43b;outline:0;padding:0 4px;min-width:12ch}
+.w{color:#8a97b3;font-family:system-ui}.e{color:#ff8a8a}.a{color:#ffd43b}.again{margin-top:8px;font:700 14px system-ui;background:#2fa84f;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style><div id="t"><span class="w">⏳ Python is starting… · Python está empezando…</span></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
+<script>(async () => {
+  const t = document.getElementById('t'), tell = run => parent.postMessage({ run }, '*');   // the page hears how the run went
+  const code = window.name ? decodeURIComponent(window.name) : '';
+  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; tell('noload'); return; }
+  const PRE = 'import builtins, sys\\nclass NeedInput(BaseException): pass\\n_i = [0]\\n' +
+    'def _input(prompt=""):\\n    sys.stdout.write(str(prompt)); sys.stdout.flush()\\n' +
+    '    if _i[0] < len(_answers):\\n        a = _answers[_i[0]]; _i[0] += 1\\n        sys.stdout.write("\\\\x00" + a + "\\\\x01\\\\n"); sys.stdout.flush(); return a\\n' +
+    '    raise NeedInput(str(prompt))\\nbuiltins.input = _input\\n';
+  const answers = [];
+  let out = '';
+  py.setStdout({ raw:c => { out += String.fromCharCode(c); } });
+  py.setStderr({ raw:c => { out += String.fromCharCode(c); } });
+  function paint(){
+    t.innerHTML = '';
+    out.split(/(\\x00[^\\x01]*\\x01)/).forEach(part => {
+      if(part.startsWith('\\x00')){ const s = document.createElement('span'); s.className = 'a'; s.textContent = part.slice(1, -1); t.append(s); }
+      else t.append(document.createTextNode(part));
+    });
+  }
+  async function run(){
+    out = '';
+    const g = py.toPy({ _answers:answers });
+    let waiting = false, err = '';
+    try { await py.runPythonAsync(PRE, { globals:g }); await py.runPythonAsync(code, { globals:g }); }
+    catch(e){ const m = String(e.message || e); if(m.includes('NeedInput')) waiting = true; else { const at = [...m.matchAll(/File "<exec>", line (\\d+)/g)].pop(); err = (at ? 'Line · Línea ' + at[1] + ': ' : '') + m.trim().split('\\n').pop(); } }
+    g.destroy();
+    paint();
+    if(waiting){
+      const box = document.createElement('input'); box.autocomplete = 'off'; box.spellcheck = false; t.append(box); box.focus();
+      box.addEventListener('keydown', e => { if(e.key === 'Enter'){ answers.push(box.value); run(); } });
+      tell('wait');
+    } else {
+      if(err){ const d = document.createElement('div'); d.className = 'e'; d.textContent = '🐞 ' + err; t.append(d); }
+      else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; t.append(d); }
+      const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Play again · Otra vez';
+      b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
+      tell(err ? 'error' : 'done');
+    }
+    t.scrollIntoView({ block:'end' });
+  }
+  run();
+})();</` + `script>`;
+/* onRun hears: wait (input() needs an answer), error, done, noload (Python could not load) */
+window.addEventListener('message', e => { const f = [...document.querySelectorAll('iframe.out')].find(x => x.contentWindow === e.source); if(f && f.onRun && e.data) f.onRun(e.data.run); });
+function runInto(box, code, onRun){
+  box.innerHTML = '';
+  const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Terminal' });
+  f.onRun = onRun;
+  f.name = encodeURIComponent(code);
+  f.srcdoc = RUNNER; box.append(f);
+}
+
+/* color coding: strings green, functions blue, variables yellow, numbers orange, = + pink */
+const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type']);
+const KWS = new Set(['if','elif','else','while','for','in','and','or','not','True','False','None','def','return','import','from','try','except']);
+function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function highlight(src){
+  return src.replace(/(#[^\n]*)|("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([=+\-*/<>!]+)|([^#"'\w=+\-*/<>!]+)/g,
+    (m, c, str, num, word, op, other) => {
+      if(c) return '<span class="c">' + esc(c) + '</span>';
+      if(str) return '<span class="s">' + esc(str) + '</span>';
+      if(num) return '<span class="n">' + num + '</span>';
+      if(word) return '<span class="' + (FUNCS.has(word) ? 'f' : KWS.has(word) ? 'k' : 'v') + '">' + word + '</span>';
+      if(op) return '<span class="o">' + esc(op) + '</span>';
+      return esc(other);
+    }) + '\n';
+}
+
+function editor(ta){
+  const pre = h('pre', { class:'hl', 'aria-hidden':'true' });
+  const paint = () => { pre.innerHTML = highlight(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  ta.addEventListener('input', paint); ta.addEventListener('scroll', paint);
+  new ResizeObserver(paint).observe(ta);
+  paint();
+  return h('div', {}, h('div', { class:'ed' }, pre, ta),
+    h('div', { class:'legend' }, h('span', {}, h('b', { class:'hl' }, h('span', { class:'f' }, 'print')), ' function · función'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'s' }, '"text"')), ' string'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'v' }, 'name')), ' variable'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'n' }, '5')), ' number · número'),
+      h('span', {}, h('b', { class:'hl' }, h('span', { class:'o' }, '= +')), ' operator · operador')));
+}
+
+
+const KEY = 'basics';
+const bare = src => src.replace(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|#[^\n]*/g, (m, q) => q ? '""' : '');
+const allClosed = s => s.split('\n').every(x => !/["']/.test(x.replace(/""/g, '')) && (x.match(/\(/g) || []).length === (x.match(/\)/g) || []).length);
+const closedCheck = [allClosed, 'a quote or a ( ) is not closed', 'una comilla o un ( ) no está cerrado'];
+/* a line of code, with the quoted text taken out by bare(): "" stands for any string */
+const line = (s, re) => new RegExp('^' + re + '[ \\t]*$', 'm').test(s);
+const P = '\\s*', OPEN = '\\(' + P, CLOSE = P + '\\)';
+/* if <test>: print(...) else: print(...), indented under each */
+const ifElse = test => new RegExp('^if\\s+' + test + P + ':[ \\t]*\\n(?:[ \\t]*\\n)* {2,}print' + P + '\\([^\\n]*\\)[ \\t]*\\n(?:[ \\t]*\\n)*else' + P + ':[ \\t]*\\n(?:[ \\t]*\\n)* {2,}print' + P + '\\(', 'm');
+const TASKS = [
+  { id:'hello', icon:'👋', t:'print()',
+    learn:['print() shows something on the screen. Words go inside quotes: that is a string.', 'print() muestra algo en la pantalla. Las palabras van entre comillas: eso es un string.'],
+    ex:'print("Good morning!")',
+    steps:[ ['Print the words Hello, world!', 'Imprime las palabras Hello, world!'] ],
+    checks:[ closedCheck, [(s, raw) => line(s, 'print' + OPEN + '""' + CLOSE) && /hello/i.test(raw), 'print("Hello, world!") with quotes', 'print("Hello, world!") con comillas'] ] },
+  { id:'string', icon:'🔤', t:'a string variable',
+    learn:['A variable is a box with a name. = puts a value in the box. Then print the box by its name, with no quotes.', 'Una variable es una caja con nombre. = pone un valor en la caja. Luego imprime la caja por su nombre, sin comillas.'],
+    ex:'color = "blue"\nprint(color)',
+    steps:[ ['Make a variable called name. Make it contain the string "Maya".', 'Haz una variable llamada name. Que contenga el string "Maya".'],
+      ['Print name.', 'Imprime name.'] ],
+    checks:[ closedCheck, [s => line(s, 'name' + P + '=' + P + '""'), 'name = "Maya" (with quotes)', 'name = "Maya" (con comillas)'],
+      [s => line(s, 'print' + OPEN + 'name' + CLOSE), 'print(name), with no quotes around name', 'print(name), sin comillas en name'] ] },
+  { id:'integer', icon:'🔢', t:'an integer',
+    learn:['An integer is a whole number. No quotes! Python can do math with it: + - * /', 'Un entero es un número entero. ¡Sin comillas! Python puede hacer matemáticas con él: + - * /'],
+    ex:'cookies = 4\nprint(cookies + 10)',
+    steps:[ ['Make a variable called apples. Make it contain the integer 3.', 'Haz una variable llamada apples. Que contenga el entero 3.'],
+      ['Print apples + 2.', 'Imprime apples + 2.'] ],
+    checks:[ closedCheck, [s => line(s, 'apples' + P + '=' + P + '3'), 'apples = 3 (no quotes)', 'apples = 3 (sin comillas)'],
+      [s => line(s, 'print' + OPEN + 'apples' + P + '\\+' + P + '2' + CLOSE), 'print(apples + 2)', 'print(apples + 2)'] ] },
+  { id:'boolean', icon:'✅', t:'a boolean',
+    learn:['A boolean is True or False. Capital T or F, and no quotes.', 'Un booleano es True o False. Con T o F mayúscula y sin comillas.'],
+    ex:'raining = False\nprint(raining)',
+    steps:[ ['Make a variable called sunny. Make it contain the boolean True.', 'Haz una variable llamada sunny. Que contenga el booleano True.'],
+      ['Print sunny.', 'Imprime sunny.'] ],
+    checks:[ closedCheck, [s => line(s, 'sunny' + P + '=' + P + 'True'), 'sunny = True (capital T, no quotes)', 'sunny = True (T mayúscula, sin comillas)'],
+      [s => line(s, 'print' + OPEN + 'sunny' + CLOSE), 'print(sunny)', 'print(sunny)'] ] },
+  { id:'three', icon:'🐶', t:'3 variables',
+    learn:['You can print more than one thing: put a comma between them.', 'Puedes imprimir más de una cosa: pon una coma entre ellas.'],
+    ex:'food = "tacos"\nhow_many = 2\nprint(food, how_many)',
+    steps:[ ['Make a variable called pet. Make it contain the string "dog".', 'Haz una variable llamada pet. Que contenga el string "dog".'],
+      ['Make a variable called age. Make it contain the integer 5.', 'Haz una variable llamada age. Que contenga el entero 5.'],
+      ['Make a variable called happy. Make it contain the boolean True.', 'Haz una variable llamada happy. Que contenga el booleano True.'],
+      ['Print pet, age and happy on one line, with commas between them.', 'Imprime pet, age y happy en una línea, con comas entre ellas.'] ],
+    checks:[ closedCheck, [s => line(s, 'pet' + P + '=' + P + '""'), 'pet = "dog"', 'pet = "dog"'], [s => line(s, 'age' + P + '=' + P + '5'), 'age = 5 (no quotes)', 'age = 5 (sin comillas)'],
+      [s => line(s, 'happy' + P + '=' + P + 'True'), 'happy = True', 'happy = True'],
+      [s => line(s, 'print' + OPEN + 'pet' + P + ',' + P + 'age' + P + ',' + P + 'happy' + CLOSE), 'print(pet, age, happy)', 'print(pet, age, happy)'] ] },
+  { id:'ask', icon:'💬', t:'input()',
+    learn:['input() asks the user a question and waits. Save the answer in a variable with =.', 'input() le hace una pregunta al usuario y espera. Guarda la respuesta en una variable con =.'],
+    ex:'city = input("Where do you live? ")\nprint("I like", city)',
+    steps:[ ['Make a variable called name. Make it store input("What is your name? ").', 'Haz una variable llamada name. Que guarde input("What is your name? ").'],
+      ['Print "Hi" and name, with a comma between them.', 'Imprime "Hi" y name, con una coma entre ellos.'] ],
+    checks:[ closedCheck, [s => line(s, 'name' + P + '=' + P + 'input' + OPEN + '""' + CLOSE), 'name = input("What is your name? ")', 'name = input("What is your name? ")'],
+      [(s, raw) => line(s, 'print' + OPEN + '""' + P + ',' + P + 'name' + CLOSE) && /print\s*\(\s*["']\s*hi/i.test(raw), 'print("Hi", name)', 'print("Hi", name)'] ] },
+  { id:'cast', icon:'🎂', t:'int(input())',
+    learn:['input() always gives back a string, even "12". int() turns it into an integer so you can do math.', 'input() siempre devuelve un string, aunque sea "12". int() lo convierte en entero para hacer matemáticas.'],
+    ex:'pets = int(input("How many pets? "))\nprint(pets * 2)',
+    steps:[ ['Make a variable called age. Make it store int(input("How old are you? ")).', 'Haz una variable llamada age. Que guarde int(input("How old are you? ")).'],
+      ['Print age + 1.', 'Imprime age + 1.'] ],
+    checks:[ closedCheck, [s => line(s, 'age' + P + '=' + P + 'int' + OPEN + 'input' + OPEN + '""' + CLOSE + CLOSE), 'age = int(input("How old are you? "))', 'age = int(input("How old are you? "))'],
+      [s => line(s, 'print' + OPEN + 'age' + P + '\\+' + P + '1' + CLOSE), 'print(age + 1)', 'print(age + 1)'] ] },
+  { id:'compare', icon:'⚖️', t:'comparisons',
+    learn:['A comparison gives True or False.  > greater than   < less than   == equal to   != not equal to', 'Una comparación da True o False.  > mayor que   < menor que   == igual a   != no es igual a'],
+    ex:'n = 4\nprint(n < 10)\nprint(n != 4)',
+    steps:[ ['Make a variable called x. Make it contain the integer 7.', 'Haz una variable llamada x. Que contenga el entero 7.'],
+      ['Print x > 5.', 'Imprime x > 5.'], ['Print x == 7.', 'Imprime x == 7.'] ],
+    checks:[ closedCheck, [s => line(s, 'x' + P + '=' + P + '7'), 'x = 7', 'x = 7'], [s => line(s, 'print' + OPEN + 'x' + P + '>' + P + '5' + CLOSE), 'print(x > 5)', 'print(x > 5)'],
+      [s => line(s, 'print' + OPEN + 'x' + P + '==' + P + '7' + CLOSE), 'print(x == 7) (two = signs)', 'print(x == 7) (dos signos =)'] ] },
+  { id:'ifelse', icon:'🔀', t:'if / else',
+    learn:['if runs the lines under it only when the test is True. else runs when it is False. Both end with a colon :, and the lines under them start 4 spaces in.', 'if corre las líneas de abajo solo si la prueba es True. else corre cuando es False. Los dos terminan con dos puntos :, y las líneas de abajo empiezan 4 espacios adentro.'],
+    ex:'temp = 90\nif temp > 80:\n    print("Hot")\nelse:\n    print("Not hot")',
+    steps:[ ['Make a variable called score. Make it contain the integer 85.', 'Haz una variable llamada score. Que contenga el entero 85.'],
+      ['If score is greater than 70, print "Pass".', 'Si score es mayor que 70, imprime "Pass".'], ['else, print "Try again".', 'else, imprime "Try again".'] ],
+    checks:[ closedCheck, [s => line(s, 'score' + P + '=' + P + '85'), 'score = 85', 'score = 85'],
+      [s => ifElse('score' + P + '>' + P + '70').test(s), 'if score > 70: then else:, each with a print 4 spaces in under it', 'if score > 70: y else:, cada uno con un print 4 espacios adentro'] ] },
+  { id:'game', icon:'🎲', t:'input + if / else',
+    learn:['Put it all together: ask for a number, then decide what to print.', 'Junta todo: pide un número y luego decide qué imprimir.'],
+    ex:'hour = int(input("What hour is it? "))\nif hour < 12:\n    print("Good morning")\nelse:\n    print("Good afternoon")',
+    steps:[ ['Make a variable called number. Make it store int(input("Pick a number: ")).', 'Haz una variable llamada number. Que guarde int(input("Pick a number: ")).'],
+      ['If number is greater than 10, print "Big".', 'Si number es mayor que 10, imprime "Big".'], ['else, print "Small".', 'else, imprime "Small".'] ],
+    checks:[ closedCheck, [s => line(s, 'number' + P + '=' + P + 'int' + OPEN + 'input' + OPEN + '""' + CLOSE + CLOSE), 'number = int(input("Pick a number: "))', 'number = int(input("Pick a number: "))'],
+      [s => ifElse('number' + P + '>' + P + '10').test(s), 'if number > 10: then else:, each with a print 4 spaces in under it', 'if number > 10: y else:, cada uno con un print 4 espacios adentro'] ] } ];
+const passes = (task, src) => { const s = bare(src || ''); return task.checks.map(([c]) => typeof c === 'function' ? c(s, src || '') : c.test(s)); };
+const S = TASKS;
+const fits = (text, s) => passes(s, text).every(Boolean);
+/* what is saved: { done, draft } */
+function parse(raw){
+  const st = { done:S.map(() => null), draft:{} };
+  if(!raw) return st;
+  try { const o = JSON.parse(raw);
+    if(Array.isArray(o.done)) S.forEach((s, i) => { if(typeof o.done[i] === 'string' && fits(o.done[i], s)) st.done[i] = o.done[i]; });
+    if(o.draft) st.draft = o.draft;
+  } catch(e){}
+  return st;
+}
+/* the finished functions as one file, a blank line between functions */
+const programOf = done => done.map((x, i) => x ? '# ' + (i + 1) + '. ' + S[i].t + '\n' + x + '\n' : '').filter(Boolean).join('\n');
+
+const terminal = () => h('div', { class:'term' }, h('div', { class:'wait' }, '⚙️ Press Compile to see it run here', h('br'), 'Presiona Compilar para verlo aquí'));
+
+/* ---- the student: one function per screen ---- */
+async function student(me){
+  const main = $('main'), saved = h('span', { class:'es' });
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
+  let closed = false;   // closed: the teacher closed this lab for the period, read only
+  try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  const turnedIn = () => !!data.in[KEY] || closed;
+  const { done, draft } = parse(data.code[KEY]);
+  const count = () => done.filter(Boolean).length, calcCount = count, CALC = S.length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
+  let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
+
+  const put = py => AS.put(py);
+  const save = () => put({ code:{ [KEY]:JSON.stringify({ done, draft }) } });
+
+  const dotsRow = () => h('div', { class:'dots' }, ...S.map((_, i) => h('button', { type:'button', class:'dot' + (done[i] ? ' fill' : '') + (i === shown ? ' now' : ''),
+      title:S[i].t, onclick:() => { shown = i; draw(); } }, String(i + 1))),
+    h('button', { type:'button', class:'dot' + (shown >= S.length ? ' now' : ''), disabled:count() < S.length, title:'Run it', onclick:() => { shown = S.length; draw(); } }, '🎉'));
+  // the program so far; Compile comes at the end (everything)
+  function progCard(){
+    const box = terminal(), so = h('pre', { class:'show hl' }), ready = shown >= S.length;
+    so.innerHTML = calcCount() ? highlight(programOf(done)) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
+    return h('section', { class:'card how' }, h('h2', {}, '📄 practice.py ', h('span', { class:'es' }, '· ' + calcCount() + ' / ' + CALC + ' done · listos')), ready ? h('div', { class:'side' }, so, box) : so,
+      h('div', { class:'row' }, ready ? h('button', { class:'btn run', type:'button', onclick:() => runInto(box, programOf(done)) }, '⚙️ Compile · Compilar') : null, saved));
+  }
+
+  function draw(){
+    main.innerHTML = ''; window.scrollTo(0, 0);
+    let dots = dotsRow(), prog = progCard();
+    main.append(dots);
+    if(shown >= S.length){
+      const turnBtn = h('button', { class:'btn go', type:'button' }, turnedIn() ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar');
+      turnBtn.onclick = async () => {
+        if(turnedIn()){ await put({ in:{ [KEY]:false } }); draw(); return; }
+        if(!confirm('Turn in your practice? · ¿Entregar tu práctica?')) return;
+        if(await save()) await put({ in:{ [KEY]:true } });
+        draw();
+      };
+      main.append(h('section', { class:'card ' + (turnedIn() ? 'done' : 'mine') },
+        h('h2', {}, closed && !data.in[KEY] ? '🔒 Closed · Cerrado' : turnedIn() ? '✅ Turned in! · ¡Entregado!' : '🎉 You finished all 10! · ¡Terminaste los 10!'),
+        h('div', {}, 'All your programs are in one file. Press Compile to run them, then turn it in.'), h('div', { class:'es' }, 'Todos tus programas están en un archivo. Presiona Compilar y luego entrégalo.'),
+        closed ? h('div', { class:'card login' }, '🔒 This lab is closed. No more changes. · Este laboratorio está cerrado. No más cambios.') : h('div', { class:'row' }, turnBtn)), prog);
+      return;
+    }
+
+    const at = shown, s = S[at], isDone = !!done[at];
+    const ta = h('textarea', { class:'many', spellcheck:'false', autocapitalize:'off', autocomplete:'off',
+      placeholder:'# write your code here · escribe tu código aquí' });
+    ta.value = done[at] || draft[at] || '';
+    ta.readOnly = isDone || turnedIn();
+    const msg = h('div', {}), box = terminal();
+    const goOn = () => { const after = done.findIndex((x, j) => !x && j > at); shown = after >= 0 ? after : firstOpen(); draw(); };
+    const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next · Siguiente ▶');
+    const skip = h('button', { class:'btn light', type:'button', hidden:isDone || at >= S.length - 1, onclick:() => { shown = at + 1; draw(); } }, '⏭ Skip for now · Saltar por ahora');
+    const change = h('button', { class:'btn light', type:'button', hidden:!isDone || turnedIn(), onclick:() => { draft[at] = done[at]; done[at] = null; save(); draw(); } }, '✏️ Change it · Cambiar');
+    async function check(){
+      if(ta.readOnly) return;
+      if(fits(ta.value, s)){
+        done[at] = ta.value.trimEnd(); delete draft[at];
+        msg.className = 'card done'; msg.textContent = '✅ Yes! It works. · ¡Sí! Funciona.';
+        ta.readOnly = true; next.hidden = false; skip.hidden = true; change.hidden = false; next.focus();
+        const d = dotsRow(), p = progCard(); dots.replaceWith(d); prog.replaceWith(p); dots = d; prog = p;
+        await save();
+      } else {
+        const i = passes(s, ta.value).indexOf(false);
+        const [en, es] = !ta.value.trim() ? ['Write your code first.', 'Primero escribe tu código.'] : ['Not yet: ' + s.checks[i][1], 'Todavía no: ' + s.checks[i][2]];
+        msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
+      }
+    }
+    // one button: run the code; the question is right only if it runs with no error and does what the steps say
+    function compile(){
+      const code = ta.value, say = (en, es) => { msg.className = 'card login'; msg.replaceChildren(h('div', {}, en), h('div', { class:'es' }, es)); };
+      if(!code.trim()) return say('🤔 Write your code first.', 'Primero escribe tu código.');
+      if(!ta.readOnly){ msg.className = ''; msg.replaceChildren(); }
+      runInto(box, code, how => {
+        if(ta.readOnly || ta.value !== code) return;
+        if(how === 'wait') say('⌨️ Your program is asking a question. Type an answer in the black box and press Enter.', 'Tu programa hace una pregunta. Escribe una respuesta en el cuadro negro y presiona Enter.');
+        else if(how === 'error') say('🐞 Not yet: Python found a mistake. Read the red message, fix it and compile again.', 'Todavía no: Python encontró un error. Lee el mensaje rojo, corrígelo y compila otra vez.');
+        else check();
+      });
+    }
+    const runBtn = h('button', { class:'btn run', type:'button', hidden:false, onclick:compile }, '⚙️ Compile · Compilar');
+    ta.addEventListener('keydown', e => {
+      if(ta.readOnly || e.isComposing) return;
+      // Enter after a colon goes 4 spaces in, Backspace takes the 4 spaces out
+      const a = ta.selectionStart, b = ta.selectionEnd, cur = ta.value.slice(0, a).split('\n').pop();
+      const ins = (t, from) => { e.preventDefault(); ta.setRangeText(t, from, b, 'end'); ta.dispatchEvent(new Event('input')); };
+      if(e.key === 'Tab' && !e.shiftKey) ins('    ', a);
+      else if(e.key === 'Enter') ins('\n' + cur.match(/^ */)[0] + (/:\s*$/.test(cur) ? '    ' : ''), a);
+      else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(cur)) ins('', a - 4);
+    });
+    ta.addEventListener('input', () => { draft[at] = ta.value; if(box.querySelector('iframe')) box.replaceChildren(...terminal().childNodes);   // the old output (and its Play again) is for the old code
+      AS.code(KEY, JSON.stringify({ done, draft })); });
+    ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
+
+    main.append(h('section', { class:'card mine' },
+      h('h2', {}, h('span', { class:'num' }, String(at + 1)), s.icon + ' ' + s.t),
+      h('div', { class:'ex' }, SUP.gloss(h('div', { class:'big' }, s.learn[0])), h('div', { class:'es' }, s.learn[1]), h('div', { class:'muted', style:'margin-top:6px;font-weight:700' }, 'Example · Ejemplo'), (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(s.ex); return p; })()),
+      h('div', { class:'muted', style:'font-weight:700' }, 'Your turn · Te toca'),
+      [h('ol', { class:'steps' }, ...s.steps.map(([en, es]) => h('li', {}, SUP.gloss(h('div', {}, en)), h('div', { class:'es' }, es)))),
+          SUP.sayBtns(s.learn[0] + ' ' + s.steps.map(x => x[0]).join(' '), s.learn[1] + ' ' + s.steps.map(x => x[1]).join(' '))],
+      h('div', { class:'side' }, editor(ta), box),
+      h('div', { class:'row' }, runBtn, next, change, skip),
+      msg), prog);
+    if(!ta.readOnly) ta.focus({ preventScroll:true });
+  }
+  draw();
+}
+
+/* ---- the teacher: every student's functions, by period ---- */
+async function teacher(){
+  const main = $('main');
+  let rows = [];
+  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
+  let period = new URLSearchParams(location.search).get('p') || periods[0];
+  const of = r => { const py = r.py || {}, raw = (py.code || {})[KEY]; return { raw, ...parse(raw), at:(py.in || {})[KEY] || null }; };
+  function list(){
+    main.innerHTML = '';
+    const mine = rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name));
+    main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
+    main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · click a student to see and run their code')));
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), ...TASKS.map(t => h('th', { class:'c', title:t.t }, t.icon + ' ' + t.t.split('(')[0]))),
+      ...mine.map(r => { const x = of(r);
+        return h('tr', { class:'pick', onclick:() => one(r) },
+          h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)),
+          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.raw ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
+          ...TASKS.map((t, i) => { const d = x.draft[i]; return h('td', { class:'c' }, x.done[i] ? '✓' : d ? passes(t, d).filter(Boolean).length + '/' + t.checks.length : '—'); }));
+      })));
+  }
+  function one(r){
+    const x = of(r), show = src => { const box = h('div', {}), p = h('pre', { class:'show hl' }); p.innerHTML = highlight(src);
+      return [p, h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, src) }, '▶ Run')), box]; };
+    main.innerHTML = '';
+    main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)));
+    main.append(h('section', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username),
+      x.at ? 'Turned in ' + x.at.slice(0, 10) : x.raw ? 'Not turned in yet (still working)' : 'Has not started', x.done.some(Boolean) ? show(programOf(x.done)) : null));
+    TASKS.forEach((t, i) => { const d = x.draft[i]; if(d && d.trim()) main.append(h('section', { class:'card how' }, h('h2', {}, t.icon + ' ' + t.t + ' (not finished)'), ...show(d))); });
+    window.scrollTo(0, 0);
+  }
+  list();
+}
+
+(async () => {
+  let me = null;
+  try { me = await api('/me'); me = me && (me.user || me); } catch(e){}
+  if(!me || !me.username){
+    $('main').append(h('div', { class:'card login' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
+    return;
+  }
+  $('who').textContent = me.name || me.username;
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); CHEAT.show([...CHEAT.BASIC, ...CHEAT.DECIDE.filter(r => !/elif/.test(r[1]))]); student(me); }
+})();
+</script>
+</body>
+</html>

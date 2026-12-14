@@ -145,6 +145,13 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).advfuncs;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).advfuncs ? { state:'started', pct:50, text:'🚀' } : { state:'none', pct:0, text:'' }; } },
+      // Python Basics Practice: 10 small programs with an example each (print, variables, types, input, casting, if / else). Only for the students in "only".
+      { id:'pybasics', kind:'assignment', only:['tatiannam'], at:'2026-12-14T14:00:00Z', icon:'🐍', title:{ en:'Python Basics Practice', es:'Práctica de Python básico' },
+        href:'/basics',
+        line:{ en:'10 small programs: print, variables, input, and if / else. An example comes first each time.', es:'10 programas cortos: print, variables, input e if / else. Cada vez hay un ejemplo primero.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).basics;
+          if(at) return { state:'done', pct:100, text:'✓' };
+          return (x.code || {}).basics ? { state:'started', pct:50, text:'🐍' } : { state:'none', pct:0, text:'' }; } },
       // Graphing Calculator: a Python project in plain-English steps (matplotlib draws the graph). Only for the students in "only".
       { id:'pygraph', kind:'assignment', only:['tommyh', 'student', 'student2'], at:'2026-12-08T14:00:00Z', icon:'📈', title:{ en:'Graphing Calculator in Python', es:'Calculadora gráfica en Python' },
         href:'/graphing',
