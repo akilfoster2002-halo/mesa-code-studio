@@ -255,7 +255,7 @@ const PRACTICE = [
     checks:[ closedCheck,
       [s => !!oneIn(s, 'square'), 'def square with 1 parameter and a colon :', 'def square con 1 parámetro y dos puntos :'],
       [s => returnsOne(s, 'square', p => [p + '*' + p]), 'square returns n times n (4 spaces in)', 'square devuelve n por n (4 espacios adentro)'],
-      [/^num\s*=\s*(int|float)\s*\(\s*input\s*\(/m, 'num asks the user for a number', 'num le pide un número al usuario'],
+      [s => /^num\s*=\s*(int|float)\s*\(\s*input\s*\(/m.test(s) || /^num\s*=\s*input\s*\([^\n]*\n(?:[^\n]*\n)*?num\s*=\s*int\s*\(\s*num\s*\)/m.test(s), 'num asks the user for an input and casts it with int()', 'num le pide un número al usuario'],
       [s => printsCall(s, 'square', 'square\\s*\\(\\s*num\\s*\\)', 'num'), 'after num, result = square(num), then print(result)', 'después de num, result = square(num) y luego print(result)'] ] },
   { id:'hello', icon:'👋', t:'hello(name)', prac:true,
     steps:[ ['Make a new function called hello. It takes a parameter name. name is a string.', 'Haz una función nueva llamada hello. Recibe un parámetro name. name es un string.'],
