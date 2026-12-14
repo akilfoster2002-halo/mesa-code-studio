@@ -276,15 +276,15 @@ const TASKS = [...PRACTICE, ...[
 ].map(([name, icon, op, anyOrder, en, es]) => ({ id:name, icon, t:name + '(a, b)',
   steps:[ ['Make a new function called ' + name + '. It takes two parameters, a and b. They are numbers.', 'Haz una función nueva llamada ' + name + '. Recibe dos parámetros, a y b. Son números.'],
     ['Inside the function, return ' + en + '.', 'Dentro de la función, devuelve ' + es + '.'],
-    ['Outside the function, make a new variable called num1. Ask the user for it with float(input()).', 'Fuera de la función, haz una variable nueva llamada num1. Pídela al usuario con float(input()).'],
-    ['Make a new variable called num2. Ask the user for it with float(input()).', 'Haz una variable nueva llamada num2. Pídela al usuario con float(input()).'],
+    ['Outside the function, make a new variable called num1. Ask the user for an input, then cast it into a float with float().', 'Fuera de la función, haz una variable nueva llamada num1. Pide al usuario una entrada y luego conviértela en un float con float().'],
+    ['Make a new variable called num2. Ask the user for an input, then cast it into a float with float().', 'Haz una variable nueva llamada num2. Pide al usuario una entrada y luego conviértela en un float con float().'],
     ['Make a new variable called result. Set it to ' + name + '(num1, num2).', 'Haz una variable nueva llamada result. Ponle ' + name + '(num1, num2).'],
     ['Print result.', 'Imprime result.'] ],
   checks:[ [allClosed, 'a quote or a ( ) is not closed', 'una comilla o un ( ) no está cerrado'],
     [s => !!inputsOf(s, name), 'def ' + name + ' with 2 parameters and a colon :', 'def ' + name + ' con 2 parámetros y dos puntos :'],
     [s => returnsMath(s, name, op, anyOrder), name + ' returns ' + en + ' (4 spaces in)', name + ' devuelve ' + es + ' (4 espacios adentro)'],
-    [/^num1\s*=\s*(float|int)\s*\(\s*input\s*\(/m, 'num1 asks the user for a number', 'num1 le pide un número al usuario'],
-    [/^num2\s*=\s*(float|int)\s*\(\s*input\s*\(/m, 'num2 asks the user for a number', 'num2 le pide un número al usuario'],
+    [s => /^num1\s*=\s*(float|int)\s*\(\s*input\s*\(/m.test(s) || /^num1\s*=\s*input\s*\([^\n]*\n(?:[^\n]*\n)*?num1\s*=\s*(float|int)\s*\(\s*num1\s*\)/m.test(s), 'num1 asks the user for an input and casts it with float()', 'num1 le pide una entrada al usuario y la convierte con float()'],
+    [s => /^num2\s*=\s*(float|int)\s*\(\s*input\s*\(/m.test(s) || /^num2\s*=\s*input\s*\([^\n]*\n(?:[^\n]*\n)*?num2\s*=\s*(float|int)\s*\(\s*num2\s*\)/m.test(s), 'num2 asks the user for an input and casts it with float()', 'num2 le pide una entrada al usuario y la convierte con float()'],
     [s => printsAnswer(s, name), 'after num1 and num2, result = ' + name + '(num1, num2), then print(result)', 'después de num1 y num2, result = ' + name + '(num1, num2) y luego print(result)'] ] }))];
 const passes = (task, src) => { const s = bare(src || ''); return task.checks.map(([c]) => typeof c === 'function' ? c(s) : c.test(s)); };
 const S = TASKS;
