@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- =====================================================================
-     MY CALCULATOR: the student builds the whole calculator in their own editor.
-     Everyone sees the same prompt. The editor starts empty; a student with a
-     supports profile (IEP, 504, ELL: set at /supports) starts with one comment per step.
-     Saved as py.code.mycalc, turned in as py.in.mycalc.
+     MY CALCULATOR: the final functions project, in the same style as the Advanced Functions Lab (advfunctions.html).
+     8 parts, one per screen: the 6 functions, then ask for the sign and the numbers, then the if statements.
+     Together they are calculator.py. The last part is right only if the calculator works for all 6 signs.
+     A student with a supports profile (IEP, 504, ELL: set at /supports) starts each part with one comment per step.
+     Saved as py.code.mycalc = {"done":[code or null per part],"draft":{part:code},"old":code}, py.in.mycalc.
+     Work from the first version of this page was one plain program: it is kept as "old", shown to the student
+     and the teacher, and its finished functions are already filled in.
      ===================================================================== -->
 <title>My Calculator</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
@@ -60,12 +63,20 @@
   .dot{ width:36px; height:36px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
   .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
   .num{ display:inline-block; min-width:32px; height:32px; line-height:32px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-weight:700; margin-right:8px; }
+  .steps{ margin:6px 0; padding-left:28px; font-size:18px; font-weight:600; } .steps li{ margin:5px 0; }
   .big{ font-size:20px; font-weight:600; margin:4px 0 2px; }
   .tip{ background:#fff8e1; border-radius:8px; padding:8px 12px; margin-top:8px; }
   .ed textarea.one{ min-height:0; height:auto; resize:none; overflow:hidden; }
   .card.done, .card.login{ margin:10px 0 0; }
+  .inside{ color:var(--muted); font-size:14px; font-weight:600; margin-top:8px; }
+  .ed textarea.many{ min-height:300px; }
+  /* the code on the left, the compiler on the right (one under the other on a small screen) */
+  main{ max-width:1500px; }
+  .side{ display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:14px; align-items:stretch; }
+  .side > .term{ display:flex; min-height:300px; margin-top:8px; } .side iframe.out{ flex:1; height:auto; margin:0; } .side pre.show{ min-height:300px; }
+  .wait{ flex:1; display:flex; align-items:center; justify-content:center; text-align:center; background:#111722; color:#8a97b3; border:2px solid #dde3ef; border-radius:8px; padding:16px; }
+  @media (max-width:800px){ .side{ grid-template-columns:minmax(0, 1fr); gap:0; } }
   [hidden]{ display:none !important; }
-  .ed textarea{ height:60vh; }
 </style>
 </head>
 <body>
@@ -73,10 +84,8 @@
 <main id="main"></main>
 <script src="/js/supports.js"></script>
 <script src="/js/autosave.js"></script>
+<script src="/js/cheatsheet.js"></script>
 <script>
-const KEY = 'mycalc';
-
-/* ---- helpers ---- */
 const $ = id => document.getElementById(id);
 function h(tag, attrs, ...kids){
   const el = document.createElement(tag);
@@ -84,48 +93,14 @@ function h(tag, attrs, ...kids){
     if(v == null || v === false) continue;
     if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
   }
-  el.append(...kids.flat().filter(k => k != null && k !== false));
+  el.append(...kids.flat(2).filter(k => k != null && k !== false));
   return el;
 }
 async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
   if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
   if(!r.ok) throw new Error(r.statusText); return r.json(); }
 
-/* the 6 functions; the code without its comments (the starter comments are not the student's work) */
-const NAMES = ['add', 'subtract', 'multiply', 'divide', 'exponent', 'sqrt'];
-const bare = src => src.replace(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|#[^\n]*/g, (m, q) => q || '');
-function checks(src){
-  const s = bare(src);
-  return { made:NAMES.filter(n => new RegExp('^def\\s+' + n + '\\s*\\(', 'm').test(s)).length,
-    inputs:(s.match(/\binput\s*\(/g) || []).length, ifs:(s.match(/^\s*if\b/gm) || []).length, any:!!s.trim() };
-}
 
-/* the prompt, the same for every student */
-const PROMPT = [
-  ['Make 6 functions: add, subtract, multiply, divide, exponent and sqrt. Each one returns the answer.', 'Haz 6 funciones: add, subtract, multiply, divide, exponent y sqrt. Cada una devuelve la respuesta.'],
-  ['Ask the user for a sign, then for the numbers. sqrt needs only 1 number.', 'Pide un signo al usuario y luego los números. sqrt necesita solo 1 número.'],
-  ['Use if statements to call the right function and print the answer.', 'Usa if para llamar a la función correcta e imprimir la respuesta.']
-];
-const NEW = ['New: 2 ** 3 is an exponent. 9 ** 0.5 is a square root.', 'Nuevo: 2 ** 3 es un exponente. 9 ** 0.5 es una raíz cuadrada.'];
-
-/* the starter comments: one per step, with room to type under each */
-const two = (n, en, es) => ['Make a function called ' + n + '. It takes a and b. Return ' + en + '.', 'Haz una función llamada ' + n + '. Recibe a y b. Devuelve ' + es + '.'];
-const when = (sign, n) => ['If the sign is "' + sign + '", call ' + n + ' with num1 and num2. Print the answer.', 'Si el signo es "' + sign + '", llama a ' + n + ' con num1 y num2. Imprime la respuesta.'];
-const STEPS = [
-  two('add', 'a plus b', 'a más b'), two('subtract', 'a minus b', 'a menos b'), two('multiply', 'a times b', 'a por b'), two('divide', 'a divided by b', 'a dividido entre b'),
-  two('exponent', 'a ** b', 'a ** b'),
-  ['Make a function called sqrt. It takes only a. Return a ** 0.5.', 'Haz una función llamada sqrt. Recibe solo a. Devuelve a ** 0.5.'],
-  ['Ask the user for a sign. Keep it in a variable called sign.', 'Pide un signo al usuario. Guárdalo en una variable llamada sign.'],
-  ['Ask for the first number with float(input()). Call it num1.', 'Pide el primer número con float(input()). Llámalo num1.'],
-  ['If the sign is not "sqrt", ask for the second number. Call it num2.', 'Si el signo no es "sqrt", pide el segundo número. Llámalo num2.'],
-  when('+', 'add'), when('-', 'subtract'), when('*', 'multiply'), when('/', 'divide'), when('**', 'exponent'),
-  ['If the sign is "sqrt", call sqrt with num1. Print the answer.', 'Si el signo es "sqrt", llama a sqrt con num1. Imprime la respuesta.']
-];
-const hasSupports = u => !!(u && u.supports && Object.keys(u.supports).length);
-/* Spanish goes under the English for students set to Spanish */
-const starter = u => !hasSupports(u) ? '' : STEPS.map(([en, es], i) => '# ' + (i + 1) + '. ' + en + (u.supports.es ? '\n#    ' + es : '') + '\n\n').join('\n');
-
-/* ---- the terminal: Python in a sandboxed frame, input() asks in a box ---- */
 const RUNNER = `<style>
 body{margin:0;background:#111722;color:#e8ecf5;font:600 16px/1.5 ui-monospace,Menlo,monospace}
 #t{padding:10px 12px;white-space:pre-wrap;word-break:break-word}
@@ -134,17 +109,18 @@ input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px s
 </style><div id="t"><span class="w">⏳ Python is starting… · Python está empezando…</span></div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></` + `script>
 <script>(async () => {
-  const t = document.getElementById('t');
-  const code = window.name ? decodeURIComponent(window.name) : '';
-  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; return; }
+  const t = document.getElementById('t'), tell = run => parent.postMessage({ run }, '*');   // the page hears how the run went
+  const job = JSON.parse(decodeURIComponent(window.name)), code = job.code;
+  let py; try { py = await loadPyodide(); } catch(e){ t.textContent = '⚠️ Python could not load.'; tell('noload'); return; }
   const PRE = 'import builtins, sys\\nclass NeedInput(BaseException): pass\\n_i = [0]\\n' +
     'def _input(prompt=""):\\n    sys.stdout.write(str(prompt)); sys.stdout.flush()\\n' +
     '    if _i[0] < len(_answers):\\n        a = _answers[_i[0]]; _i[0] += 1\\n        sys.stdout.write("\\\\x00" + a + "\\\\x01\\\\n"); sys.stdout.flush(); return a\\n' +
     '    raise NeedInput(str(prompt))\\nbuiltins.input = _input\\n';
   const answers = [];
   let out = '';
-  py.setStdout({ raw:c => { out += String.fromCharCode(c); } });
-  py.setStderr({ raw:c => { out += String.fromCharCode(c); } });
+  const dec = new TextDecoder(), put = c => { out += dec.decode(new Uint8Array([c]), { stream:true }); };   // letters like ñ are more than one byte
+  py.setStdout({ raw:put });
+  py.setStderr({ raw:put });
   function paint(){
     t.innerHTML = '';
     out.split(/(\\x00[^\\x01]*\\x01)/).forEach(part => {
@@ -152,36 +128,60 @@ input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px s
       else t.append(document.createTextNode(part));
     });
   }
+  async function play(g){
+    await py.runPythonAsync(PRE, { globals:g, filename:'<pre>' });
+    if(job.pre) await py.runPythonAsync(job.pre, { globals:g, filename:'<pre>' });
+    await py.runPythonAsync(code, { globals:g });
+    if(job.post) await py.runPythonAsync(job.post, { globals:g, filename:'<pre>' });
+  }
+  /* the last part: the whole calculator is run once per sign; the first one that is wrong goes back to the page */
+  async function tryAll(){
+    const keep = out; let bad = null;
+    for(const [answers, want] of job.tests || []){
+      out = ''; const g = py.toPy({ _answers:answers }); let ok = true;
+      try { await play(g); } catch(e){ ok = false; }
+      g.destroy();
+      const nums = (out.split('\\x01').pop().match(/-?\\d+(?:\\.\\d+)?/g) || []).map(Number);
+      if(!ok || !nums.some(n => Math.abs(n - want) < 1e-6)){ bad = answers[0]; break; }
+    }
+    out = keep; return bad;
+  }
   async function run(){
     out = '';
     const g = py.toPy({ _answers:answers });
     let waiting = false, err = '';
-    try { await py.runPythonAsync(PRE, { globals:g }); await py.runPythonAsync(code, { globals:g }); }
+    try { await play(g); }
     catch(e){ const m = String(e.message || e); if(m.includes('NeedInput')) waiting = true; else { const at = [...m.matchAll(/File "<exec>", line (\\d+)/g)].pop(); err = (at ? 'Line · Línea ' + at[1] + ': ' : '') + m.trim().split('\\n').pop(); } }
     g.destroy();
     paint();
     if(waiting){
       const box = document.createElement('input'); box.autocomplete = 'off'; box.spellcheck = false; t.append(box); box.focus();
       box.addEventListener('keydown', e => { if(e.key === 'Enter'){ answers.push(box.value); run(); } });
+      tell('wait');
     } else {
       if(err){ const d = document.createElement('div'); d.className = 'e'; d.textContent = '🐞 ' + err; t.append(d); }
       else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; t.append(d); }
       const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Play again · Otra vez';
       b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
+      if(err) tell('error'); else { const bad = await tryAll(); tell(bad ? 'bad:' + bad : 'done'); }
     }
     t.scrollIntoView({ block:'end' });
   }
   run();
 })();</` + `script>`;
-function runInto(box, code){
+/* onRun hears: wait (input() needs an answer), error, done, noload (Python could not load) */
+window.addEventListener('message', e => { const f = [...document.querySelectorAll('iframe.out')].find(x => x.contentWindow === e.source); if(f && f.onRun && e.data) f.onRun(e.data.run); });
+/* job: the code, or { pre, code, post, tests } */
+function runInto(box, job, onRun){
   box.innerHTML = '';
   const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Terminal' });
-  f.name = encodeURIComponent(code);
+  f.onRun = onRun;
+  f.name = encodeURIComponent(JSON.stringify(typeof job === 'string' ? { code:job } : job));
   f.srcdoc = RUNNER; box.append(f);
 }
 
 /* color coding: strings green, functions blue, variables yellow, numbers orange, = + pink */
-const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type']);
+const FUNCS = new Set(['print','input','float','Decimal','int','str','len','round','abs','type']);
 const KWS = new Set(['if','elif','else','while','for','in','and','or','not','True','False','None','def','return','import','from','try','except']);
 function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function highlight(src){
@@ -195,6 +195,7 @@ function highlight(src){
       return esc(other);
     }) + '\n';
 }
+
 function editor(ta){
   const pre = h('pre', { class:'hl', 'aria-hidden':'true' });
   const paint = () => { pre.innerHTML = highlight(ta.value); pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
@@ -210,39 +211,257 @@ function editor(ta){
 }
 
 
-/* ---- the student: the prompt and an editor ---- */
+const KEY = 'mycalc';
+/* the indented lines under "def name(...):"  */
+function bodyOf(src, name){
+  const L = src.split('\n'), i = L.findIndex(x => new RegExp('^def\\s+' + name + '\\b').test(x)), out = [];
+  if(i >= 0) for(let j = i + 1; j < L.length && (!L[j].trim() || /^\s/.test(L[j])); j++) out.push(L[j]);
+  return out.join('\n');
+}
+/* the code without comments, and with the text inside quotes taken out (so a ( or # in a question is not code) */
+const bare = src => src.replace(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|#[^\n]*/g, (m, q) => q ? '""' : '');
+const inputsOf = (s, name) => { const m = s.match(new RegExp('^def\\s+' + name + '\\s*\\(\\s*([A-Za-z_]\\w*)\\s*,\\s*([A-Za-z_]\\w*)\\s*\\)\\s*:', 'm')); return m && m[1] !== m[2] ? [m[1], m[2]] : null; };
+/* returns a (op) b, with the function's own input names: "return a - b", or "answer = a - b" and "return answer" */
+function returnsMath(s, name, op, anyOrder){
+  const p = inputsOf(s, name); if(!p) return false;
+  const body = bodyOf(s, name).split('\n').map(x => x.replace(/\s+/g, ' ').trim()), tight = x => x.replace(/ /g, '').replace(/^\((.*)\)$/, '$1');
+  const good = [p[0] + op + p[1], ...(anyOrder ? [p[1] + op + p[0]] : [])];
+  const ret = body.find(x => /^return\b/.test(x)); if(!ret) return false;
+  const what = tight(ret.slice(6)), before = body.slice(0, body.indexOf(ret));
+  return good.includes(what) || before.some(x => { const m = x.match(/^(\w+) ?= ?(.+)$/); return !!m && m[1] === what && good.includes(tight(m[2])); });
+}
+/* num1 and num2 are asked for first, then the function (already made) is called with them and the answer is printed */
+function printsAnswer(s, name){
+  const L = s.split('\n'), at = re => L.findIndex(x => re.test(x)), call = name + '\\s*\\(\\s*num1\\s*,\\s*num2\\s*\\)';
+  const ready = Math.max(at(new RegExp('^def\\s+' + name + '\\b')), at(/^num1\s*=/), at(/^num2\s*=/));
+  return L.some((x, i) => { if(i <= ready) return false;
+    const m = x.match(new RegExp('^(\\w+)\\s*=\\s*' + call + '\\s*$'));
+    return !!m && L.slice(i + 1).some(y => new RegExp('^print\\s*\\(\\s*' + m[1] + '\\s*\\)').test(y)); });
+}
+/* practice: a function with one input that returns an answer (forms: what the return may be, with the input's name) */
+const oneIn = (s, name) => { const m = s.match(new RegExp('^def\\s+' + name + '\\s*\\(\\s*([A-Za-z_]\\w*)\\s*\\)\\s*:', 'm')); return m ? m[1] : null; };
+function returnsOne(s, name, forms){
+  const p = oneIn(s, name); if(!p) return false;
+  const body = bodyOf(s, name).split('\n').map(x => x.replace(/\s+/g, ' ').trim()), tight = x => x.replace(/ /g, '').replace(/^\((.*)\)$/, '$1');
+  const good = forms(p), ret = body.find(x => /^return\b/.test(x)); if(!ret) return false;
+  const what = tight(ret.slice(6)), before = body.slice(0, body.indexOf(ret));
+  return good.includes(what) || before.some(x => { const m = x.match(/^(\w+) ?= ?(.+)$/); return !!m && m[1] === what && good.includes(tight(m[2])); });
+}
+/* after the function (and the variable, if there is one) is made, call it and print what it returns */
+function printsCall(s, name, call, varName){
+  const L = s.split('\n'), at = re => L.findIndex(x => re.test(x));
+  const ready = Math.max(at(new RegExp('^def\\s+' + name + '\\b')), varName ? at(new RegExp('^' + varName + '\\s*=')) : -1);
+  return L.some((x, i) => { if(i <= ready) return false;
+    const m = x.match(new RegExp('^(\\w+)\\s*=\\s*' + call + '\\s*$'));
+    return !!m && L.slice(i + 1).some(y => new RegExp('^print\\s*\\(\\s*' + m[1] + '\\s*\\)').test(y)); });
+}
+const allClosed = s => s.split('\n').every(x => !/["']/.test(x.replace(/""/g, '')) && (x.match(/\(/g) || []).length === (x.match(/\)/g) || []).length);
+const closedCheck = [allClosed, 'a quote or a ( ) is not closed', 'una comilla o un ( ) no está cerrado'];
+const lines = s => s.split('\n').map(x => x.trim());
+const esq = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/* num1 = float(input(...)), or num1 = input(...) and then num1 = float(num1). Decimal is right too: no float math bug like 0.1 + 0.2 */
+const CAST = '(?:float|int|Decimal|decimal\\s*\\.\\s*Decimal)\\s*\\(\\s*';
+const numIn = (s, v) => { const L = lines(s), at = re => L.findIndex(x => re.test(x));
+  if(at(new RegExp('^' + v + '\\s*=\\s*' + CAST + 'input\\s*\\(')) >= 0) return true;
+  const ask = at(new RegExp('^' + v + '\\s*=\\s*input\\s*\\('));
+  return ask >= 0 && L.slice(ask + 1).some(x => new RegExp('^' + v + '\\s*=\\s*' + CAST + v + '\\s*\\)').test(x)); };
+/* a function part holds only the function (and imports): the questions come in part 7 */
+const onlyDef = s => s.split('\n').every(x => !x.trim() || /^\s/.test(x) || /^(def|from|import)\b/.test(x));
+const onlyCheck = [onlyDef, 'keep only the function here. The questions come in part 7.', 'deja solo la función aquí. Las preguntas vienen en la parte 7.'];
+const DEC = ['To use Decimal, make this line 1: ', 'Para usar Decimal, esta es la línea 1.', 'from decimal import Decimal'];
+/* the 4 functions from the labs, and exponent: 2 parameters. [name, icon, sign, order does not matter, English, Spanish] */
+const OPS = [
+  ['add', '➕', '+', true, 'a plus b', 'a más b'],
+  ['subtract', '➖', '-', false, 'a minus b', 'a menos b'],
+  ['multiply', '✖️', '*', true, 'a times b', 'a por b'],
+  ['divide', '➗', '/', false, 'a divided by b', 'a dividido entre b'],
+  ['exponent', '🚀', '**', false, 'a to the power of b', 'a elevado a b'] ];
+const SIGNS = [...OPS.map(([name, , op]) => [op, name, 'num1, num2']), ['sqrt', 'sqrt', 'num1']];
+/* what each sign must give, with the answers typed in: 6 and 3, or 9 for sqrt */
+const TESTS = [[['+', '6', '3'], 9], [['-', '6', '3'], 3], [['*', '6', '3'], 18], [['/', '6', '3'], 2], [['**', '6', '3'], 216], [['sqrt', '9'], 3]];
+/* run after the function: calls it and shows the answer, so the student sees it work */
+const tryLine = call => 'print("▶ ' + call + ' =", ' + call + ')';
+const TASKS = [
+  ...OPS.map(([name, icon, op, anyOrder, en, es]) => ({ id:name, icon, t:name + '(a, b)', post:tryLine(name + '(6, 3)'),
+    tip:op === '**' ? ['New: ** is the power sign. 2 to the power of 3 is ', 'Nuevo: ** es el signo de potencia.', '2 ** 3'] : null,
+    steps:[ ['Make a new function called ' + name + '. It takes two parameters, a and b. They are numbers.', 'Haz una función nueva llamada ' + name + '. Recibe dos parámetros, a y b. Son números.'],
+      ['Inside the function, return ' + en + '.', 'Dentro de la función, devuelve ' + es + '.'] ],
+    checks:[ closedCheck,
+      [s => !!inputsOf(s, name), 'def ' + name + ' with 2 parameters and a colon :', 'def ' + name + ' con 2 parámetros y dos puntos :'],
+      [s => returnsMath(s, name, op, anyOrder), name + ' returns ' + en + ' (4 spaces in)', name + ' devuelve ' + es + ' (4 espacios adentro)'],
+      onlyCheck ] })),
+  { id:'sqrt', icon:'🌱', t:'sqrt(a)', post:tryLine('sqrt(9)'),
+    tip:['New: a square root is the power of 0.5. The square root of 9 is ', 'Nuevo: la raíz cuadrada es la potencia de 0.5.', '9 ** 0.5'],
+    tip2:['If you will use Decimal, import it on line 1 and use ', 'Si vas a usar Decimal, impórtalo en la línea 1 y usa esto.', 'Decimal("0.5")'],
+    steps:[ ['Make a new function called sqrt. It takes one parameter, a. It is a number.', 'Haz una función nueva llamada sqrt. Recibe un parámetro, a. Es un número.'],
+      ['Inside the function, return a to the power of 0.5.', 'Dentro de la función, devuelve a elevado a 0.5.'] ],
+    checks:[ closedCheck,
+      [s => !!oneIn(s, 'sqrt'), 'def sqrt with 1 parameter and a colon :', 'def sqrt con 1 parámetro y dos puntos :'],
+      [s => returnsOne(s, 'sqrt', p => ['0.5', '.5', '(0.5)', '(1/2)', 'Decimal("")', 'Decimal(0.5)'].map(x => p + '**' + x)), 'sqrt returns a to the power of 0.5 (4 spaces in)', 'sqrt devuelve a elevado a 0.5 (4 espacios adentro)'],
+      onlyCheck ] },
+  { id:'ask', icon:'⌨️', t:'ask for the numbers', tip:DEC,
+    steps:[ ['Make a new variable called sign. Ask the user for an input.', 'Haz una variable nueva llamada sign. Pide al usuario una entrada.'],
+      ['Make a new variable called num1. Ask the user for an input, then cast it into a float or a Decimal.', 'Haz una variable nueva llamada num1. Pide al usuario una entrada y luego conviértela en un float o un Decimal.'],
+      ['If sign is not equal to "sqrt": make a new variable called num2. Ask the user for an input, then cast it into a float or a Decimal.', 'Si sign no es igual a "sqrt": haz una variable nueva llamada num2. Pide al usuario una entrada y luego conviértela en un float o un Decimal.'] ],
+    checks:[ closedCheck,
+      [/^sign\s*=\s*input\s*\(/m, 'sign asks the user for an input', 'sign le pide una entrada al usuario'],
+      [s => numIn(s, 'num1'), 'num1 asks for an input and casts it into a float or a Decimal', 'num1 pide una entrada y la convierte en un float o un Decimal'],
+      [(s, raw) => /^if\s*\(?\s*sign\s*!=\s*["']sqrt["']\s*\)?\s*:/m.test(raw), 'if sign is not equal to "sqrt", with a colon :', 'si sign no es igual a "sqrt", con dos puntos :'],
+      [s => numIn(s, 'num2') && /^\s+num2\s*=/m.test(s) && !/^num2\s*=/m.test(s), 'inside the if, num2 asks for an input and casts it into a float or a Decimal', 'dentro del if, num2 pide una entrada y la convierte en un float o un Decimal'] ] },
+  { id:'if', icon:'🔀', t:'pick the function', all:true,
+    steps:SIGNS.map(([op, name, args]) => ['If sign is equal to "' + op + '": make a new variable called result. Set it to ' + name + '(' + args + '). Print result.',
+      'Si sign es igual a "' + op + '": haz una variable nueva llamada result. Ponle ' + name + '(' + args + '). Imprime result.']),
+    checks:[ closedCheck,
+      ...SIGNS.map(([op, name, args]) => [(s, raw) => new RegExp('^\\s*(?:if|elif)\\s*\\(?\\s*sign\\s*==\\s*["\']' + esq(op) + '["\']\\s*\\)?\\s*:', 'm').test(raw) && new RegExp('\\b' + name + '\\s*\\(\\s*' + args.replace(', ', '\\s*,\\s*') + '\\s*\\)').test(s),
+        'if sign is equal to "' + op + '", call ' + name + '(' + args + ')', 'si sign es igual a "' + op + '", llama a ' + name + '(' + args + ')']),
+      [/\bprint\s*\(/, 'print the result', 'imprime el resultado'] ] } ];
+const passes = (task, src) => { const s = bare(src || ''); return task.checks.map(([c]) => typeof c === 'function' ? c(s, src || '') : c.test(s)); };
+const S = TASKS;
+const fits = (text, s) => passes(s, text).every(Boolean);
+/* a function by itself, taken out of a whole program (from the first version of this page) */
+function cutDef(src, name){
+  const L = src.split('\n'), i = L.findIndex(x => new RegExp('^def\\s+' + name + '\\b').test(x)); if(i < 0) return '';
+  let j = i + 1; while(j < L.length && (!L[j].trim() || /^\s/.test(L[j]))) j++;
+  return L.slice(i, j).join('\n').trimEnd();
+}
+/* what is saved: { done, draft, old } */
+function parse(raw){
+  const st = { done:S.map(() => null), draft:{}, old:'' };
+  if(!raw) return st;
+  let o = null; try { o = JSON.parse(raw); } catch(e){}
+  if(o && typeof o === 'object' && Array.isArray(o.done)){
+    S.forEach((s, i) => { if(typeof o.done[i] === 'string' && fits(o.done[i], s)) st.done[i] = o.done[i]; else if(typeof o.done[i] === 'string' && o.done[i]) st.draft[i] = o.done[i]; });
+    if(o.draft) Object.assign(st.draft, o.draft);
+    if(typeof o.old === 'string') st.old = o.old;
+  } else if(bare(raw).trim()){   // one plain program; only the starter comments is not work
+    st.old = raw;
+    S.forEach((s, i) => { const d = cutDef(raw, s.id); if(d && fits(d, s)) st.done[i] = d; });
+  }
+  return st;
+}
+/* the finished functions as one file, a blank line between functions */
+const programOf = done => done.filter(Boolean).map(x => x + '\n').join('\n');
+
+const terminal = () => h('div', { class:'term' }, h('div', { class:'wait' }, '⚙️ Press Compile to see it run here', h('br'), 'Presiona Compilar para verlo aquí'));
+
+const hasSupports = u => !!(u && u.supports && Object.keys(u.supports).length);
+
+/* ---- the student: one part per screen ---- */
 async function student(me){
   const main = $('main'), saved = h('span', { class:'es' });
   const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
-  let closed = false;
-  // no editor if the saved work did not load: typing would save over it
+  let closed = false;   // closed: the teacher closed this lab for the period, read only
   try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
-  const turnedIn = () => !!data.in[KEY];
+  const turnedIn = () => !!data.in[KEY] || closed;
+  const { done, draft, old } = parse(data.code[KEY]), packed = () => JSON.stringify({ done, draft, ...(old ? { old } : {}) });
+  const count = () => done.filter(Boolean).length, firstOpen = () => { const i = done.findIndex(x => !x); return i < 0 ? S.length : i; };
+  let shown = count() >= S.length || turnedIn() ? S.length : firstOpen();
+
   const put = py => AS.put(py);
-  const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', 'aria-label':'calculator.py' });
-  ta.value = typeof data.code[KEY] === 'string' ? data.code[KEY] : starter(me);   // the comments only the first time
-  ta.addEventListener('input', () => AS.code(KEY, ta.value));
-  ta.addEventListener('keydown', e => { if(e.key === 'Tab' && !ta.readOnly){ e.preventDefault(); ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles:true })); } });
-  const box = h('div', {}), turnBtn = h('button', { class:'btn go', type:'button' });
-  const label = () => { turnBtn.textContent = turnedIn() ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar'; ta.readOnly = turnedIn() || closed; turnBtn.hidden = closed; };
-  turnBtn.onclick = async () => {
-    if(turnedIn()){ await put({ in:{ [KEY]:false } }); label(); return; }
-    if(!checks(ta.value).any){ saved.textContent = 'Write some code first · Primero escribe código'; return; }
-    if(!confirm('Turn in your calculator? · ¿Entregar tu calculadora?')) return;
-    if(await put({ code:{ [KEY]:ta.value } })) await put({ in:{ [KEY]:true } });
-    label();
-  };
-  label();
-  const spoken = k => ['Build a calculator.', 'Haz una calculadora.'][k] + ' ' + PROMPT.map(x => x[k]).join(' ');
-  main.append(h('section', { class:'card mine' },
-    h('h2', {}, '🛠️ Build a calculator. ', h('span', { class:'es' }, 'Haz una calculadora.')),
-    h('ol', {}, ...PROMPT.map(([en, es]) => h('li', {}, en, h('div', { class:'es' }, es)))),
-    h('div', {}, '✨ ' + NEW[0]), h('div', { class:'es' }, NEW[1]),
-    h('div', { class:'row' }, h('a', { class:'btn light', href:'/trycalc', target:'_blank', rel:'noopener' }, '🧮 See how it works · Mira cómo funciona')),
-    SUP.sayBtns(spoken(0), spoken(1))),
-    ...(closed ? [h('section', { class:'card login' }, '🔒 This is closed. No more changes. · Está cerrado. No más cambios.')] : []),
-    h('section', { class:'card how' }, h('h2', {}, '📄 calculator.py ', saved), editor(ta),
-      h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, ta.value) }, '⚙️ Compile · Compilar'), turnBtn), box));
+  const save = () => put({ code:{ [KEY]:packed() } });
+
+  const dotsRow = () => h('div', { class:'dots' }, ...S.map((_, i) => h('button', { type:'button', class:'dot' + (done[i] ? ' fill' : '') + (i === shown ? ' now' : ''),
+      title:'Part ' + (i + 1) + ': ' + S[i].t, onclick:() => { shown = i; draw(); } }, String(i + 1))),
+    h('button', { type:'button', class:'dot' + (shown >= S.length ? ' now' : ''), disabled:count() < S.length, title:'Run it', onclick:() => { shown = S.length; draw(); } }, '🎉'));
+  // the program so far; Compile comes at the end (everything)
+  function progCard(){
+    const box = terminal(), so = h('pre', { class:'show hl' }), ready = shown >= S.length;
+    so.innerHTML = count() ? highlight(programOf(done)) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
+    return h('section', { class:'card how' }, h('h2', {}, '📄 calculator.py ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' parts · partes')), ready ? h('div', { class:'side' }, so, box) : so,
+      h('div', { class:'row' }, ready ? h('button', { class:'btn run', type:'button', onclick:() => runInto(box, programOf(done)) }, '⚙️ Compile · Compilar') : null,
+        h('a', { class:'btn light', href:'/trycalc', target:'_blank', rel:'noopener' }, '🧮 See how it works · Mira cómo funciona'), saved));
+  }
+  // the program from the first version of this page: kept to look at
+  const oldCard = () => old ? h('details', { class:'card' }, h('summary', {}, '📦 Your code from before · Tu código de antes'), (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(old); return p; })()) : null;
+  // students with a supports profile start each part with one comment per step, Spanish under it if they are set to Spanish
+  const starter = s => !hasSupports(me) ? '' : s.steps.map(([en, es], i) => '# ' + (i + 1) + '. ' + en + (me.supports.es ? '\n#    ' + es : '') + '\n\n').join('');
+
+  function draw(){
+    main.innerHTML = ''; window.scrollTo(0, 0);
+    let dots = dotsRow(), prog = progCard();
+    main.append(dots);
+    if(shown >= S.length){
+      const turnBtn = h('button', { class:'btn go', type:'button' }, turnedIn() ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar');
+      turnBtn.onclick = async () => {
+        if(turnedIn()){ await put({ in:{ [KEY]:false } }); draw(); return; }
+        if(!confirm('Turn in your calculator? · ¿Entregar tu calculadora?')) return;
+        if(await save()) await put({ in:{ [KEY]:true } });
+        draw();
+      };
+      main.append(h('section', { class:'card ' + (turnedIn() ? 'done' : 'mine') },
+        h('h2', {}, closed && !data.in[KEY] ? '🔒 Closed · Cerrado' : turnedIn() ? '✅ Turned in! · ¡Entregado!' : count() < S.length ? '📄 Your calculator so far · Tu calculadora hasta ahora' : '🎉 You built a calculator! · ¡Hiciste una calculadora!'),
+        h('div', {}, 'All your parts are in one script. Press Compile to run it, then turn it in.'), h('div', { class:'es' }, 'Todas tus partes están en un programa. Presiona Compilar y luego entrégalo.'),
+        closed ? h('div', { class:'card login' }, '🔒 This lab is closed. No more changes. · Este laboratorio está cerrado. No más cambios.') : h('div', { class:'row' }, turnBtn)), prog, oldCard() || '');
+      return;
+    }
+
+    const at = shown, s = S[at], isDone = !!done[at];
+    const ta = h('textarea', { class:'many', spellcheck:'false', autocapitalize:'off', autocomplete:'off',
+      placeholder:'# write your code here · escribe tu código aquí' });
+    ta.value = done[at] || (draft[at] != null ? draft[at] : starter(s));
+    ta.readOnly = isDone || turnedIn();
+    const msg = h('div', {}), box = terminal();
+    const goOn = () => { const after = done.findIndex((x, j) => !x && j > at); shown = after >= 0 ? after : firstOpen(); draw(); };
+    const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next · Siguiente ▶');
+    const skip = h('button', { class:'btn light', type:'button', hidden:isDone || at >= S.length - 1, onclick:() => { shown = at + 1; draw(); } }, '⏭ Skip for now · Saltar por ahora');
+    const change = h('button', { class:'btn light', type:'button', hidden:!isDone || turnedIn(), onclick:() => { draft[at] = done[at]; done[at] = null; save(); draw(); } }, '✏️ Change it · Cambiar');
+    async function check(){
+      if(ta.readOnly) return;
+      if(fits(ta.value, s)){
+        done[at] = ta.value.trimEnd(); delete draft[at];
+        msg.className = 'card done'; msg.textContent = s.all ? '✅ Yes! Your calculator works for all 6 signs. · ¡Sí! Tu calculadora funciona con los 6 signos.' : '✅ Yes! Part ' + (at + 1) + ' is done. · ¡Sí! La parte ' + (at + 1) + ' está lista.';
+        ta.readOnly = true; next.hidden = false; skip.hidden = true; change.hidden = false; next.focus();
+        const d = dotsRow(), p = progCard(); dots.replaceWith(d); prog.replaceWith(p); dots = d; prog = p;
+        await save();
+      } else {
+        const i = passes(s, ta.value).indexOf(false);
+        const [en, es] = ['Not yet: ' + s.checks[i][1], 'Todavía no: ' + s.checks[i][2]];
+        msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
+      }
+    }
+    // one button: run the code; the question is right only if it runs with no error and does what the steps say
+    function compile(){
+      const code = ta.value, say = (en, es) => { msg.className = 'card login'; msg.replaceChildren(h('div', {}, en), h('div', { class:'es' }, es)); };
+      if(!bare(code).trim()) return say('🤔 Write your code first.', 'Primero escribe tu código.');
+      // the last part uses all the others
+      const gap = s.all ? done.findIndex((x, i) => !x && i < at) : -1;
+      if(gap >= 0) return say('🧩 Finish part ' + (gap + 1) + ' first: ' + S[gap].t + '. This part uses it.', 'Primero termina la parte ' + (gap + 1) + '. Esta parte la usa.');
+      // say what is missing before Python says the name is not defined
+      const right = fits(code, s);
+      if(!ta.readOnly){ msg.className = ''; msg.replaceChildren(); }
+      runInto(box, { pre:s.all ? programOf(done.slice(0, at)) : '', code, post:right ? s.post : '', tests:s.all && right ? TESTS : null }, how => {
+        if(ta.readOnly || ta.value !== code) return;
+        if(how === 'wait') say('⌨️ Your program is asking a question. Type an answer in the black box and press Enter.', 'Tu programa hace una pregunta. Escribe una respuesta en el cuadro negro y presiona Enter.');
+        else if(how === 'error') say('🐞 Not yet: Python found a mistake. Read the red message, fix it and compile again.', 'Todavía no: Python encontró un error. Lee el mensaje rojo, corrígelo y compila otra vez.');
+        else if(String(how).startsWith('bad:')){ const sg = how.slice(4); say('🤔 Not yet: it runs, but the sign "' + sg + '" does not print the right answer. Compile again and try ' + sg + '.', 'Todavía no: corre, pero el signo "' + sg + '" no imprime la respuesta correcta. Compila otra vez y prueba ' + sg + '.'); }
+        else if(how === 'done') check();
+      });
+    }
+    const runBtn = h('button', { class:'btn run', type:'button', hidden:false, onclick:compile }, '⚙️ Compile · Compilar');
+    ta.addEventListener('keydown', e => {
+      if(ta.readOnly || e.isComposing) return;
+      // a whole function: Enter after a colon goes 4 spaces in, Backspace takes the 4 spaces out
+      const a = ta.selectionStart, b = ta.selectionEnd, cur = ta.value.slice(0, a).split('\n').pop();
+      const ins = (t, from) => { e.preventDefault(); ta.setRangeText(t, from, b, 'end'); ta.dispatchEvent(new Event('input')); };
+      if(e.key === 'Tab' && !e.shiftKey) ins('    ', a);
+      else if(e.key === 'Enter') ins('\n' + cur.match(/^ */)[0] + (/:\s*$/.test(cur) ? '    ' : ''), a);
+      else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(cur)) ins('', a - 4);
+    });
+    ta.addEventListener('input', () => { draft[at] = ta.value; if(box.querySelector('iframe')) box.replaceChildren(...terminal().childNodes);   // the old output (and its Play again) is for the old code
+      AS.code(KEY, packed()); });
+    ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
+
+    main.append(h('section', { class:'card mine' },
+      h('h2', {}, h('span', { class:'num' }, String(at + 1)), s.icon + ' Your turn: ' + s.t, ' ', h('span', { class:'es' }, '· Te toca')),
+      [h('ol', { class:'steps' }, ...s.steps.map(([en, es]) => h('li', {}, SUP.gloss(h('div', {}, en)), h('div', { class:'es' }, es)))),
+          SUP.sayBtns(s.steps.map(x => x[0]).join(' '), s.steps.map(x => x[1]).join(' '))],
+...[s.tip, s.tip2].filter(Boolean).map(([en, es, k]) => h('div', { class:'tip' }, '💡 ' + en, h('code', { class:'k' }, k), h('div', { class:'es' }, es))),
+      h('div', { class:'side' }, editor(ta), box),
+      h('div', { class:'row' }, runBtn, next, change, skip),
+      msg), prog, oldCard() || '');
+    if(!ta.readOnly) ta.focus({ preventScroll:true });
+  }
+  draw();
 }
 
 /* ---- the teacher: every student's calculator, by period ---- */
@@ -252,31 +471,29 @@ async function teacher(){
   try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
   const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort();
   let period = new URLSearchParams(location.search).get('p') || periods[0];
-  const of = r => { const py = r.py || {}; const src = (py.code || {})[KEY]; return { src, at:(py.in || {})[KEY] || null, c:src ? checks(src) : null }; };
+  const of = r => { const py = r.py || {}, raw = (py.code || {})[KEY]; return { raw, ...parse(raw), at:(py.in || {})[KEY] || null }; };
   function list(){
     main.innerHTML = '';
-    const mine = rows.filter(r => r.period === period).sort((x, y) => x.name.localeCompare(y.name));
-    main.append(h('section', { class:'card' }, h('h2', {}, '🛠️ My Calculator'), h('div', {}, 'Every student gets the prompt and an empty editor. Students with a profile in ', h('a', { href:'/supports' }, 'Supports'), ' (💬) start with a comment for each step.'),
-      h('details', {}, h('summary', {}, '💬 See the comments'), h('pre', { class:'show' }, starter({ supports:{ read:1 } })))));
+    const mine = rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name));
     main.append(h('div', { class:'tabs' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' on' : ''), type:'button', onclick:() => { period = p; list(); } }, 'Period ' + p))));
     main.append(h('p', {}, h('b', {}, mine.filter(r => of(r).at).length + ' of ' + mine.length + ' turned in'), h('span', { class:'muted' }, ' · click a student to see and run their calculator')));
-    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), h('th', { class:'c' }, 'Functions'), h('th', { class:'c' }, 'input()'), h('th', { class:'c' }, 'if')),
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), ...TASKS.map(t => h('th', { class:'c', title:t.t }, t.icon + ' ' + t.id))),
       ...mine.map(r => { const x = of(r);
         return h('tr', { class:'pick', onclick:() => one(r) },
-          h('td', {}, h('b', {}, r.name), hasSupports(r) ? h('span', { title:'starts with comments' }, ' 💬') : null, h('div', { class:'muted' }, r.username)),
-          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.src ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
-          h('td', { class:'c' }, x.c ? x.c.made + ' / ' + NAMES.length : '—'),
-          h('td', { class:'c' }, x.c ? String(x.c.inputs) : '—'),
-          h('td', { class:'c' }, x.c ? String(x.c.ifs) : '—'));
+          h('td', {}, h('b', {}, r.name), hasSupports(r) ? h('span', { title:'starts each part with comments' }, ' 💬') : null, h('div', { class:'muted' }, r.username)),
+          h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.raw ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
+          ...TASKS.map((t, i) => { const d = x.draft[i]; return h('td', { class:'c' }, x.done[i] ? '✓' : d ? passes(t, d).filter(Boolean).length + '/' + t.checks.length : '—'); }));
       })));
   }
   function one(r){
-    const x = of(r), box = h('div', {});
+    const x = of(r), show = src => { const box = h('div', {}), p = h('pre', { class:'show hl' }); p.innerHTML = highlight(src);
+      return [p, h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, src) }, '▶ Run')), box]; };
     main.innerHTML = '';
     main.append(h('div', { class:'row' }, h('button', { class:'btn light', type:'button', onclick:list }, '◀ Period ' + period)));
     main.append(h('section', { class:'card' + (x.at ? ' done' : '') }, h('h2', {}, r.name + ' · ' + r.username),
-      x.at ? 'Turned in ' + x.at.slice(0, 10) : x.src ? 'Not turned in yet (still working)' : 'Has not started',
-      x.src ? [(() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(x.src); return p; })(), h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:() => runInto(box, x.src) }, '▶ Run'))] : null, box));
+      x.at ? 'Turned in ' + x.at.slice(0, 10) : x.raw ? 'Not turned in yet (still working)' : 'Has not started', x.done.some(Boolean) ? show(programOf(x.done)) : null));
+    TASKS.forEach((t, i) => { const d = x.draft[i]; if(d && d.trim()) main.append(h('section', { class:'card how' }, h('h2', {}, t.icon + ' ' + t.t + ' (not finished)'), ...show(d))); });
+    if(x.old) main.append(h('section', { class:'card how' }, h('h2', {}, '📦 Their code from the first version of this page'), ...show(x.old)));
     window.scrollTo(0, 0);
   }
   list();
@@ -290,7 +507,7 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); student(me); }
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); CHEAT.show(CHEAT.FUNCS.map(r => r[0].startsWith('Plus, times') ? ['Plus, minus, times, divided by', 'a + b    a - b\na * b    a / b', '+ adds, - subtracts, * multiplies, / divides', '+ suma, - resta, * multiplica, / divide', r[4], r[5]] : r).flatMap(r => r[0] === 'Call a function' ? [r, ['Parameter', 'def double(n):', 'the name in the ( ) that holds the input', 'el nombre en los ( ) que guarda la entrada', 'A parameter is a variable that gets its value when you call the function.', 'Un parámetro es una variable que recibe su valor cuando llamas a la función.'], ['Return', 'return n * 2', 'gives the answer back to the code that called it', 'devuelve la respuesta al código que la llamó', 'Return sends the answer out of the function. Print it to see it.', 'Return manda la respuesta fuera de la función. Imprímela para verla.']] : [r])); student(me); }
 })();
 </script>
 </body>
