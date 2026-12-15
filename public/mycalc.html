@@ -272,7 +272,6 @@ const TASKS = [
       [s => returnsMath(s, name, op, anyOrder), name + ' returns ' + en + ' (4 spaces in)', name + ' devuelve ' + es + ' (4 espacios adentro)'] ] })),
   { id:'sqrt', icon:'🌱', t:'sqrt(a)',
     tip:['New: a square root is the power of 0.5. The square root of 9 is ', 'Nuevo: la raíz cuadrada es la potencia de 0.5.', '9 ** 0.5'],
-    tip2:['If you will use Decimal, import it on line 1 and use ', 'Si vas a usar Decimal, impórtalo en la línea 1 y usa esto.', 'Decimal("0.5")'],
     steps:[ ['Make a new function called sqrt. It takes one parameter, a. It is a number.', 'Haz una función nueva llamada sqrt. Recibe un parámetro, a. Es un número.'],
       ['Inside the function, return a to the power of 0.5.', 'Dentro de la función, devuelve a elevado a 0.5.'] ],
     checks:[ closedCheck,
@@ -426,7 +425,7 @@ async function student(me){
       h('h2', {}, h('span', { class:'num' }, String(at + 1)), s.icon + ' Your turn: ' + s.t, ' ', h('span', { class:'es' }, '· Te toca')),
       [h('ol', { class:'steps' }, ...s.steps.map(([en, es]) => h('li', {}, SUP.gloss(h('div', {}, en)), h('div', { class:'es' }, es)))),
           SUP.sayBtns(s.steps.map(x => x[0]).join(' '), s.steps.map(x => x[1]).join(' '))],
-...[s.tip, s.tip2].filter(Boolean).map(([en, es, k]) => h('div', { class:'tip' }, '💡 ' + en, h('code', { class:'k' }, k), h('div', { class:'es' }, es))),
+...[s.tip].filter(Boolean).map(([en, es, k]) => h('div', { class:'tip' }, '💡 ' + en, h('code', { class:'k' }, k), h('div', { class:'es' }, es))),
       h('div', { class:'side' }, editor(ta), box),
       h('div', { class:'row' }, runBtn, next, skip),
       msg), prog, oldCard() || '');
