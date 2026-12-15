@@ -6,7 +6,8 @@
 <!-- =====================================================================
      MY CALCULATOR: the final functions project, in the same style as the Advanced Functions Lab (advfunctions.html).
      8 parts, one per screen: the 6 functions, then ask for the sign and the numbers, then the if statements.
-     Together they are calculator.py. The last part is right only if the calculator works for all 6 signs.
+     Together they are calculator.py. Compile runs only the student's own code and never says
+     right or wrong: they read what it prints. A part is done once it runs with no error. Only the teacher sees the checks.
      A student with a supports profile (IEP, 504, ELL: set at /supports) starts each part with one comment per step.
      Saved as py.code.mycalc = {"done":[code or null per part],"draft":{part:code},"old":code}, py.in.mycalc.
      Work from the first version of this page was one plain program: it is kept as "old", shown to the student
@@ -132,19 +133,6 @@ input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px s
     await py.runPythonAsync(PRE, { globals:g, filename:'<pre>' });
     if(job.pre) await py.runPythonAsync(job.pre, { globals:g, filename:'<pre>' });
     await py.runPythonAsync(code, { globals:g });
-    if(job.post) await py.runPythonAsync(job.post, { globals:g, filename:'<pre>' });
-  }
-  /* the last part: the whole calculator is run once per sign; the first one that is wrong goes back to the page */
-  async function tryAll(){
-    const keep = out; let bad = null;
-    for(const [answers, want] of job.tests || []){
-      out = ''; const g = py.toPy({ _answers:answers }); let ok = true;
-      try { await play(g); } catch(e){ ok = false; }
-      g.destroy();
-      const nums = (out.split('\\x01').pop().match(/-?\\d+(?:\\.\\d+)?/g) || []).map(Number);
-      if(!ok || !nums.some(n => Math.abs(n - want) < 1e-6)){ bad = answers[0]; break; }
-    }
-    out = keep; return bad;
   }
   async function run(){
     out = '';
@@ -163,7 +151,7 @@ input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px s
       else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; t.append(d); }
       const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Play again · Otra vez';
       b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
-      if(err) tell('error'); else { const bad = await tryAll(); tell(bad ? 'bad:' + bad : 'done'); }
+      tell(err ? 'error' : 'done');
     }
     t.scrollIntoView({ block:'end' });
   }
@@ -171,7 +159,7 @@ input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px s
 })();</` + `script>`;
 /* onRun hears: wait (input() needs an answer), error, done, noload (Python could not load) */
 window.addEventListener('message', e => { const f = [...document.querySelectorAll('iframe.out')].find(x => x.contentWindow === e.source); if(f && f.onRun && e.data) f.onRun(e.data.run); });
-/* job: the code, or { pre, code, post, tests } */
+/* job: the code, or { pre, code }: pre is the student's earlier parts */
 function runInto(box, job, onRun){
   box.innerHTML = '';
   const f = h('iframe', { class:'out', sandbox:'allow-scripts', title:'Terminal' });
@@ -265,9 +253,6 @@ const numIn = (s, v) => { const L = lines(s), at = re => L.findIndex(x => re.tes
   if(at(new RegExp('^' + v + '\\s*=\\s*' + CAST + 'input\\s*\\(')) >= 0) return true;
   const ask = at(new RegExp('^' + v + '\\s*=\\s*input\\s*\\('));
   return ask >= 0 && L.slice(ask + 1).some(x => new RegExp('^' + v + '\\s*=\\s*' + CAST + v + '\\s*\\)').test(x)); };
-/* a function part holds only the function (and imports): the questions come in part 7 */
-const onlyDef = s => s.split('\n').every(x => !x.trim() || /^\s/.test(x) || /^(def|from|import)\b/.test(x));
-const onlyCheck = [onlyDef, 'keep only the function here. The questions come in part 7.', 'deja solo la función aquí. Las preguntas vienen en la parte 7.'];
 const DEC = ['To use Decimal, make this line 1: ', 'Para usar Decimal, esta es la línea 1.', 'from decimal import Decimal'];
 /* the 4 functions from the labs, and exponent: 2 parameters. [name, icon, sign, order does not matter, English, Spanish] */
 const OPS = [
@@ -277,28 +262,22 @@ const OPS = [
   ['divide', '➗', '/', false, 'a divided by b', 'a dividido entre b'],
   ['exponent', '🚀', '**', false, 'a to the power of b', 'a elevado a b'] ];
 const SIGNS = [...OPS.map(([name, , op]) => [op, name, 'num1, num2']), ['sqrt', 'sqrt', 'num1']];
-/* what each sign must give, with the answers typed in: 6 and 3, or 9 for sqrt */
-const TESTS = [[['+', '6', '3'], 9], [['-', '6', '3'], 3], [['*', '6', '3'], 18], [['/', '6', '3'], 2], [['**', '6', '3'], 216], [['sqrt', '9'], 3]];
-/* run after the function: calls it and shows the answer, so the student sees it work */
-const tryLine = call => 'print("▶ ' + call + ' =", ' + call + ')';
 const TASKS = [
-  ...OPS.map(([name, icon, op, anyOrder, en, es]) => ({ id:name, icon, t:name + '(a, b)', post:tryLine(name + '(6, 3)'),
+  ...OPS.map(([name, icon, op, anyOrder, en, es]) => ({ id:name, icon, t:name + '(a, b)',
     tip:op === '**' ? ['New: ** is the power sign. 2 to the power of 3 is ', 'Nuevo: ** es el signo de potencia.', '2 ** 3'] : null,
     steps:[ ['Make a new function called ' + name + '. It takes two parameters, a and b. They are numbers.', 'Haz una función nueva llamada ' + name + '. Recibe dos parámetros, a y b. Son números.'],
       ['Inside the function, return ' + en + '.', 'Dentro de la función, devuelve ' + es + '.'] ],
     checks:[ closedCheck,
       [s => !!inputsOf(s, name), 'def ' + name + ' with 2 parameters and a colon :', 'def ' + name + ' con 2 parámetros y dos puntos :'],
-      [s => returnsMath(s, name, op, anyOrder), name + ' returns ' + en + ' (4 spaces in)', name + ' devuelve ' + es + ' (4 espacios adentro)'],
-      onlyCheck ] })),
-  { id:'sqrt', icon:'🌱', t:'sqrt(a)', post:tryLine('sqrt(9)'),
+      [s => returnsMath(s, name, op, anyOrder), name + ' returns ' + en + ' (4 spaces in)', name + ' devuelve ' + es + ' (4 espacios adentro)'] ] })),
+  { id:'sqrt', icon:'🌱', t:'sqrt(a)',
     tip:['New: a square root is the power of 0.5. The square root of 9 is ', 'Nuevo: la raíz cuadrada es la potencia de 0.5.', '9 ** 0.5'],
     tip2:['If you will use Decimal, import it on line 1 and use ', 'Si vas a usar Decimal, impórtalo en la línea 1 y usa esto.', 'Decimal("0.5")'],
     steps:[ ['Make a new function called sqrt. It takes one parameter, a. It is a number.', 'Haz una función nueva llamada sqrt. Recibe un parámetro, a. Es un número.'],
       ['Inside the function, return a to the power of 0.5.', 'Dentro de la función, devuelve a elevado a 0.5.'] ],
     checks:[ closedCheck,
       [s => !!oneIn(s, 'sqrt'), 'def sqrt with 1 parameter and a colon :', 'def sqrt con 1 parámetro y dos puntos :'],
-      [s => returnsOne(s, 'sqrt', p => ['0.5', '.5', '(0.5)', '(1/2)', 'Decimal("")', 'Decimal(0.5)'].map(x => p + '**' + x)), 'sqrt returns a to the power of 0.5 (4 spaces in)', 'sqrt devuelve a elevado a 0.5 (4 espacios adentro)'],
-      onlyCheck ] },
+      [s => returnsOne(s, 'sqrt', p => ['0.5', '.5', '(0.5)', '(1/2)', 'Decimal("")', 'Decimal(0.5)'].map(x => p + '**' + x)), 'sqrt returns a to the power of 0.5 (4 spaces in)', 'sqrt devuelve a elevado a 0.5 (4 espacios adentro)'] ] },
   { id:'ask', icon:'⌨️', t:'ask for the numbers', tip:DEC,
     steps:[ ['Make a new variable called sign. Ask the user for an input.', 'Haz una variable nueva llamada sign. Pide al usuario una entrada.'],
       ['Make a new variable called num1. Ask the user for an input, then cast it into a float or a Decimal.', 'Haz una variable nueva llamada num1. Pide al usuario una entrada y luego conviértela en un float o un Decimal.'],
@@ -330,7 +309,7 @@ function parse(raw){
   if(!raw) return st;
   let o = null; try { o = JSON.parse(raw); } catch(e){}
   if(o && typeof o === 'object' && Array.isArray(o.done)){
-    S.forEach((s, i) => { if(typeof o.done[i] === 'string' && fits(o.done[i], s)) st.done[i] = o.done[i]; else if(typeof o.done[i] === 'string' && o.done[i]) st.draft[i] = o.done[i]; });
+    S.forEach((s, i) => { if(typeof o.done[i] === 'string' && o.done[i].trim()) st.done[i] = o.done[i]; });
     if(o.draft) Object.assign(st.draft, o.draft);
     if(typeof o.old === 'string') st.old = o.old;
   } else if(bare(raw).trim()){   // one plain program; only the starter comments is not work
@@ -399,45 +378,35 @@ async function student(me){
     const ta = h('textarea', { class:'many', spellcheck:'false', autocapitalize:'off', autocomplete:'off',
       placeholder:'# write your code here · escribe tu código aquí' });
     ta.value = done[at] || (draft[at] != null ? draft[at] : starter(s));
-    ta.readOnly = isDone || turnedIn();
+    ta.readOnly = turnedIn();
     const msg = h('div', {}), box = terminal();
     const goOn = () => { const after = done.findIndex((x, j) => !x && j > at); shown = after >= 0 ? after : firstOpen(); draw(); };
     const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next · Siguiente ▶');
     const skip = h('button', { class:'btn light', type:'button', hidden:isDone || at >= S.length - 1, onclick:() => { shown = at + 1; draw(); } }, '⏭ Skip for now · Saltar por ahora');
-    const change = h('button', { class:'btn light', type:'button', hidden:!isDone || turnedIn(), onclick:() => { draft[at] = done[at]; done[at] = null; save(); draw(); } }, '✏️ Change it · Cambiar');
-    async function check(){
-      if(ta.readOnly) return;
-      if(fits(ta.value, s)){
-        done[at] = ta.value.trimEnd(); delete draft[at];
-        msg.className = 'card done'; msg.textContent = s.all ? '✅ Yes! Your calculator works for all 6 signs. · ¡Sí! Tu calculadora funciona con los 6 signos.' : '✅ Yes! Part ' + (at + 1) + ' is done. · ¡Sí! La parte ' + (at + 1) + ' está lista.';
-        ta.readOnly = true; next.hidden = false; skip.hidden = true; change.hidden = false; next.focus();
-        const d = dotsRow(), p = progCard(); dots.replaceWith(d); prog.replaceWith(p); dots = d; prog = p;
-        await save();
-      } else {
-        const i = passes(s, ta.value).indexOf(false);
-        const [en, es] = ['Not yet: ' + s.checks[i][1], 'Todavía no: ' + s.checks[i][2]];
-        msg.className = 'card login'; msg.innerHTML = ''; msg.append(h('div', {}, '🤔 ' + en), h('div', { class:'es' }, es));
-      }
+    // it ran with no error: keep it and open Next. No right or wrong here: the student reads what it printed
+    async function ran(){
+      const said = /\bprint\s*\(/.test(bare(ta.value));
+      done[at] = ta.value.trimEnd(); delete draft[at];
+      msg.className = 'tip'; msg.replaceChildren(
+        h('div', {}, s.all ? '👀 Look at what it printed. Is it the answer you want? Play again and try all 6 signs.' : said ? '👀 Look at what it printed. Is it what you want?' : '👀 It ran. Nothing is printed, because there is no print() in this code.'),
+        h('div', { class:'es' }, s.all ? 'Mira lo que imprimió. ¿Es la respuesta que quieres? Juega otra vez y prueba los 6 signos.' : said ? 'Mira lo que imprimió. ¿Es lo que quieres?' : 'Corrió. No imprime nada, porque no hay print() en este código.'));
+      next.hidden = false; skip.hidden = true; parts();
+      await save();
     }
-    // one button: run the code; the question is right only if it runs with no error and does what the steps say
+    const parts = () => { const d = dotsRow(), p = progCard(); dots.replaceWith(d); prog.replaceWith(p); dots = d; prog = p; };
+    // one button: run the student's code, with their earlier parts for the last part, and nothing else
     function compile(){
       const code = ta.value, say = (en, es) => { msg.className = 'card login'; msg.replaceChildren(h('div', {}, en), h('div', { class:'es' }, es)); };
       if(!bare(code).trim()) return say('🤔 Write your code first.', 'Primero escribe tu código.');
-      // the last part uses all the others
-      const gap = s.all ? done.findIndex((x, i) => !x && i < at) : -1;
-      if(gap >= 0) return say('🧩 Finish part ' + (gap + 1) + ' first: ' + S[gap].t + '. This part uses it.', 'Primero termina la parte ' + (gap + 1) + '. Esta parte la usa.');
-      // say what is missing before Python says the name is not defined
-      const right = fits(code, s);
-      if(!ta.readOnly){ msg.className = ''; msg.replaceChildren(); }
-      runInto(box, { pre:s.all ? programOf(done.slice(0, at)) : '', code, post:right ? s.post : '', tests:s.all && right ? TESTS : null }, how => {
-        if(ta.readOnly || ta.value !== code) return;
+      msg.className = ''; msg.replaceChildren();
+      runInto(box, { pre:s.all ? programOf(done.slice(0, at)) : '', code }, how => {
+        if(ta.value !== code) return;
         if(how === 'wait') say('⌨️ Your program is asking a question. Type an answer in the black box and press Enter.', 'Tu programa hace una pregunta. Escribe una respuesta en el cuadro negro y presiona Enter.');
-        else if(how === 'error') say('🐞 Not yet: Python found a mistake. Read the red message, fix it and compile again.', 'Todavía no: Python encontró un error. Lee el mensaje rojo, corrígelo y compila otra vez.');
-        else if(String(how).startsWith('bad:')){ const sg = how.slice(4); say('🤔 Not yet: it runs, but the sign "' + sg + '" does not print the right answer. Compile again and try ' + sg + '.', 'Todavía no: corre, pero el signo "' + sg + '" no imprime la respuesta correcta. Compila otra vez y prueba ' + sg + '.'); }
-        else if(how === 'done') check();
+        else if(how === 'error') say('🐞 Python found a mistake. Read the red message, fix it and compile again.', 'Python encontró un error. Lee el mensaje rojo, corrígelo y compila otra vez.');
+        else if(how === 'done'){ if(!ta.readOnly) ran(); else { msg.className = ''; msg.replaceChildren(); } }
       });
     }
-    const runBtn = h('button', { class:'btn run', type:'button', hidden:false, onclick:compile }, '⚙️ Compile · Compilar');
+    const runBtn = h('button', { class:'btn run', type:'button', onclick:compile }, '⚙️ Compile · Compilar');
     ta.addEventListener('keydown', e => {
       if(ta.readOnly || e.isComposing) return;
       // a whole function: Enter after a colon goes 4 spaces in, Backspace takes the 4 spaces out
@@ -447,7 +416,9 @@ async function student(me){
       else if(e.key === 'Enter') ins('\n' + cur.match(/^ */)[0] + (/:\s*$/.test(cur) ? '    ' : ''), a);
       else if(e.key === 'Backspace' && a === b && /^( {4})+$/.test(cur)) ins('', a - 4);
     });
-    ta.addEventListener('input', () => { draft[at] = ta.value; if(box.querySelector('iframe')) box.replaceChildren(...terminal().childNodes);   // the old output (and its Play again) is for the old code
+    ta.addEventListener('input', () => { draft[at] = ta.value; msg.className = ''; msg.replaceChildren();
+      if(done[at]){ done[at] = null; next.hidden = true; skip.hidden = at >= S.length - 1; parts(); }   // changed: compile it again
+      if(box.querySelector('iframe')) box.replaceChildren(...terminal().childNodes);   // the old output (and its Play again) is for the old code
       AS.code(KEY, packed()); });
     ['copy','cut','paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
 
@@ -457,7 +428,7 @@ async function student(me){
           SUP.sayBtns(s.steps.map(x => x[0]).join(' '), s.steps.map(x => x[1]).join(' '))],
 ...[s.tip, s.tip2].filter(Boolean).map(([en, es, k]) => h('div', { class:'tip' }, '💡 ' + en, h('code', { class:'k' }, k), h('div', { class:'es' }, es))),
       h('div', { class:'side' }, editor(ta), box),
-      h('div', { class:'row' }, runBtn, next, change, skip),
+      h('div', { class:'row' }, runBtn, next, skip),
       msg), prog, oldCard() || '');
     if(!ta.readOnly) ta.focus({ preventScroll:true });
   }
@@ -482,7 +453,7 @@ async function teacher(){
         return h('tr', { class:'pick', onclick:() => one(r) },
           h('td', {}, h('b', {}, r.name), hasSupports(r) ? h('span', { title:'starts each part with comments' }, ' 💬') : null, h('div', { class:'muted' }, r.username)),
           h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.raw ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
-          ...TASKS.map((t, i) => { const d = x.draft[i]; return h('td', { class:'c' }, x.done[i] ? '✓' : d ? passes(t, d).filter(Boolean).length + '/' + t.checks.length : '—'); }));
+          ...TASKS.map((t, i) => { const d = x.done[i] || x.draft[i]; return h('td', { class:'c' }, d && fits(d, t) ? '✓' : d ? passes(t, d).filter(Boolean).length + '/' + t.checks.length : '—'); }));
       })));
   }
   function one(r){
