@@ -134,7 +134,10 @@
   // a teacher's own assignment carries its due date; a built-in one has the class's setting, or its own default (`due` in classwork.js)
   const setting = it => it.custom ? { due:it.custom.due } : (room && room.work[it.id]) || { ...(it.due ? { due:it.due } : {}), ...(it.hidden ? { hidden:true } : {}) };
   // it.only: an item for just these students (the teacher sees it, with their names)
-  const visible = it => me.role === 'teacher' || ((!setting(it).hidden || (it.peek || []).includes(me.username)) && (!it.only || it.only.includes(me.username)));
+  // SEE_ALL: test accounts that see every item, hidden ones and one-student ones too (not the teacher-only items, only:[])
+  const SEE_ALL = ['student2'];
+  const visible = it => me.role === 'teacher' || (SEE_ALL.includes(me.username) ? !it.only || it.only.length > 0
+    : (!setting(it).hidden || (it.peek || []).includes(me.username)) && (!it.only || it.only.includes(me.username)));
   // a teacher's assignment given to some students only: their names (none = the whole class)
   const forNames = a => a && Array.isArray(a.to) && a.to.length ? a.to.map(u => ((room.students || []).find(k => k.username === u) || { name:u }).name) : null;
   const isFor = (a, username) => !a || !Array.isArray(a.to) || !a.to.length || a.to.includes(username);
@@ -310,7 +313,7 @@
       const set = setting(it), st = !teacher && mine ? status(it, mine) : null, isOpen = openItem === it.id;
       const head = h('button', { class:'cr-item-head', type:'button', 'aria-expanded':String(isOpen), onclick:() => { openItem = isOpen ? null : it.id; workView(period); } },
         h('span', { class:'cr-item-ico' + (it.kind === 'material' ? ' mat' : '') + (it.custom ? ' own' : '') + (set.hidden ? ' off' : '') }, it.icon),
-        h('span', { class:'cr-item-t' }, L(it.title), set.hidden ? h('span', { class:'cr-chip off' }, '🙈 ' + w('hidden')) : null, it.only ? h('span', { class:'cr-chip off' }, '👤 ' + (it.only.join(', ') || 'teacher only')) : null,
+        h('span', { class:'cr-item-t' }, L(it.title), set.hidden ? h('span', { class:'cr-chip off' }, '🙈 ' + w('hidden')) : null, teacher && it.only ? h('span', { class:'cr-chip off' }, '👤 ' + (it.only.join(', ') || 'teacher only')) : null,
           teacher && forNames(it.custom) ? h('span', { class:'cr-chip' }, '👤 ' + forNames(it.custom).join(', ')) : null),
         h('span', { class:'grow' }),
         set.due ? h('small', { class:'cr-due' + (set.due < today() && (!st || st.state !== 'done') ? ' late' : '') }, w('due') + ' ' + fmtDate(set.due)) : null,
