@@ -158,7 +158,7 @@ function runInto(box, code, onRun){
 }
 
 /* color coding: strings green, functions blue, variables yellow, numbers orange, = + pink */
-const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type']);
+const FUNCS = new Set(['print','input','float','Decimal','int','str','len','round','abs','type']);
 const KWS = new Set(['if','elif','else','while','for','in','and','or','not','True','False','None','def','return','import','from','try','except']);
 function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function highlight(src){
@@ -239,7 +239,12 @@ const lines = s => s.split('\n').map(x => x.trim());
 const esq = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /* the sign line: if sign == "+":  (raw code, so the sign inside the quotes can be read) */
 const ifSign = (raw, op) => new RegExp('^if\\s+sign\\s*==\\s*["\']' + esq(op) + '["\']\\s*:', 'm').test(raw) || new RegExp('^while\\s+sign\\s*!=\\s*["\']' + esq(op) + '["\']\\s*:', 'm').test(raw);
-const numIn = (s, v) => new RegExp('^\\s*' + v + '\\s*=\\s*(float|int)\\s*\\(\\s*input\\s*\\(', 'm').test(s);
+/* num1 = float(input(...)), or num1 = input(...) and then num1 = float(num1). Decimal is right too: no float math bug like 0.1 + 0.2 */
+const CAST = '(?:float|int|Decimal|decimal\\s*\\.\\s*Decimal)\\s*\\(\\s*';
+const numIn = (s, v) => { const L = lines(s), at = re => L.findIndex(x => re.test(x));
+  if(at(new RegExp('^' + v + '\\s*=\\s*' + CAST + 'input\\s*\\(')) >= 0) return true;
+  const ask = at(new RegExp('^' + v + '\\s*=\\s*input\\s*\\('));
+  return ask >= 0 && L.slice(ask + 1).some(x => new RegExp('^' + v + '\\s*=\\s*' + CAST + v + '\\s*\\)').test(x)); };
 /* result = name(num1, num2) after num1 and num2, then print(result) */
 function callsAndPrints(s, name){
   const L = lines(s), at = re => L.findIndex(x => re.test(x));
@@ -256,7 +261,7 @@ const TASKS = [
   ['subtract', '➖', '-', false, 'a minus b', 'a menos b', 'minus', 'menos'],
   ['multiply', '✖️', '*', true, 'a times b', 'a por b', 'times', 'por'],
   ['divide', '➗', '/', false, 'a divided by b', 'a dividido entre b', 'divide', 'dividir']
-].map(([name, icon, op, anyOrder, en, es, wEn, wEs]) => { const div = name === 'divide', fl = 'Make a new variable called NUM. Ask the user for an input, then cast it into a float.', fe = 'Haz una variable nueva llamada NUM. Pide al usuario una entrada y luego conviértela en un float.';
+].map(([name, icon, op, anyOrder, en, es, wEn, wEs]) => { const div = name === 'divide', fl = 'Make a new variable called NUM. Ask the user for an input, then cast it into a float or a Decimal.', fe = 'Haz una variable nueva llamada NUM. Pide al usuario una entrada y luego conviértela en un float o un Decimal.';
   const inner = [[fl.replace('NUM', 'num1'), fe.replace('NUM', 'num1')], [fl.replace('NUM', 'num2'), fe.replace('NUM', 'num2')]];
   if(div) inner.push(['If num2 is equal to 0, print "You cannot divide by zero."', 'Si num2 es igual a 0, imprime "You cannot divide by zero."'],
     ['Else: make a new variable called result. Set it to divide(num1, num2). Print result.', 'Si no: haz una variable nueva llamada result. Ponle divide(num1, num2). Imprime result.']);
@@ -274,8 +279,8 @@ const TASKS = [
     [s => returnsMath(s, name, op, anyOrder), name + ' returns ' + en + ' (4 spaces in)', name + ' devuelve ' + es + ' (4 espacios adentro)'],
     [/^sign\s*=\s*input\s*\(/m, 'outside the function, sign = input(...)', 'fuera de la función, sign = input(...)'],
     [(s, raw) => ifSign(raw, op), 'if sign == "' + op + '": with a colon', 'if sign == "' + op + '": con dos puntos'],
-    [s => numIn(s, 'num1'), 'inside the if, num1 asks for an input and casts it into a float', 'dentro del if, num1 pide una entrada y la convierte en un float'],
-    [s => numIn(s, 'num2'), 'inside the if, num2 asks for an input and casts it into a float', 'dentro del if, num2 pide una entrada y la convierte en un float'],
+    [s => numIn(s, 'num1'), 'inside the if, num1 asks for an input and casts it into a float or a Decimal', 'dentro del if, num1 pide una entrada y la convierte en un float o un Decimal'],
+    [s => numIn(s, 'num2'), 'inside the if, num2 asks for an input and casts it into a float or a Decimal', 'dentro del if, num2 pide una entrada y la convierte en un float o un Decimal'],
     ...(div ? [[zeroCheck, 'if num2 == 0: then print a message (inside the first if)', 'if num2 == 0: y luego imprime un mensaje (dentro del primer if)']] : []),
     [s => callsAndPrints(s, name), 'result = ' + name + '(num1, num2), then print(result)', 'result = ' + name + '(num1, num2) y luego print(result)'],
     [elseMsg, 'else: then print the "not the sign" message (4 spaces in)', 'else: y luego imprime el mensaje (4 espacios adentro)'] ] }; });
@@ -395,6 +400,7 @@ async function student(me){
       h('h2', {}, h('span', { class:'num' }, String(at + 1)), s.icon + (s.prac ? ' Practice: ' : ' Your turn: ') + s.t, ' ', h('span', { class:'es' }, '· Te toca')),
       [h('ol', { class:'steps' }, ...s.steps.map(([en, es]) => h('li', {}, SUP.gloss(h('div', {}, en)), h('div', { class:'es' }, es)))),
           SUP.sayBtns(s.steps.map(x => x[0]).join(' '), s.steps.map(x => x[1]).join(' '))],
+      h('div', { class:'tip' }, '💡 To use Decimal, make this line 1: ', h('code', { class:'k' }, 'from decimal import Decimal'), h('div', { class:'es' }, 'Para usar Decimal, esta es la línea 1.')),
       h('div', { class:'side' }, editor(ta), box),
       h('div', { class:'row' }, runBtn, next, change, skip),
       msg), prog);
