@@ -1,0 +1,112 @@
+/* the Terminal page: the pretend computer (shell.js) and its missions */
+const test = require('node:test'), assert = require('node:assert');
+const Shell = require('../public/js/shell.js'), { MISSIONS } = require('../public/js/shell-missions.js');
+
+function make(o = {}){
+  const seen = []; const host = { write:(t, c) => seen.push([t, c]), clear:() => { seen.length = 0; }, nano:async p => o.nano && o.nano(sh, p), python:async j => { (o.python || (() => {}))(sh, j); return 0; } };
+  const sh = new Shell({ user:'ana', host, files:o.files, cwd:o.cwd });
+  const go = async line => { seen.length = 0; const r = await sh.run(line); return { r, out:seen.filter(x => x[1] !== 'err' && x[1] !== 'tip').map(x => x[0]).join(''), err:seen.filter(x => x[1] === 'err').map(x => x[0]).join(''), tip:seen.filter(x => x[1] === 'tip').map(x => x[0]).join('') }; };
+  return { sh, go };
+}
+
+test('move around: pwd, ls, cd', async () => {
+  const { sh, go } = make();
+  assert.strictEqual((await go('pwd')).out, '/home/ana\n');
+  assert.strictEqual((await go('ls')).out, 'Documents   Games   Pictures   readme.txt\n');
+  await go('cd Documents'); assert.strictEqual(sh.prompt.join(''), 'ana@mesa:~/Documents$ ');
+  await go('cd ../Games/..'); assert.strictEqual(sh.cwd, '/home/ana');
+  await go('cd /'); assert.strictEqual((await go('ls')).out, 'bin   home   tmp\n');
+  await go('cd -'); assert.strictEqual(sh.cwd, '/home/ana');
+  assert.match((await go('cd nope')).err, /cd: nope: No such file or directory/);
+  assert.match((await go('cd readme.txt')).err, /Not a directory/);
+  assert.strictEqual(sh.cwd, '/home/ana');
+});
+
+test('make, copy, rename, delete', async () => {
+  const { sh, go } = make();
+  await go('mkdir robots && cd robots && echo "I build robots" > plan.txt');
+  assert.strictEqual((await go('cat plan.txt')).out, 'I build robots\n');
+  await go('echo more >> plan.txt'); assert.strictEqual((await go('wc -l < plan.txt')).out, '2\n');
+  await go('cp plan.txt b.txt; mv b.txt c.txt'); assert.strictEqual((await go('ls')).out, 'c.txt   plan.txt\n');
+  await go('cd ..'); assert.match((await go('rm robots')).err, /Is a directory/);
+  await go('cp -r robots bots'); assert.strictEqual((await go('ls bots')).out, 'c.txt   plan.txt\n');
+  await go('echo x >> bots/plan.txt'); assert.strictEqual((await go('cat robots/plan.txt')).out, 'I build robots\nmore\n', 'a copy is its own file');
+  assert.match((await go('mv robots robots/in')).err, /inside itself/); assert.ok(sh.node('robots'));
+  await go('mv robots bots'); assert.ok(sh.node('bots/robots/plan.txt'));
+  await go('cd bots/robots'); await go('rm -r ../../bots'); assert.strictEqual(sh.cwd, '/home/ana', 'the folder you were in is gone');
+  assert.match((await go('mv readme.txt readme.txt')).err, /same file/); assert.ok(sh.node('readme.txt'));
+});
+
+test('quotes, *, $names, pipes, && and ||', async () => {
+  const { go } = make();
+  await go('mkdir "my stuff"; touch "my stuff/a b.txt"'); assert.strictEqual((await go('ls my\\ stuff')).out, 'a b.txt\n');
+  assert.strictEqual((await go('echo *.txt "*.txt" D*/h*')).out, 'readme.txt *.txt Documents/homework.txt\n');
+  assert.strictEqual((await go('echo *.zip')).out, '*.zip\n');
+  assert.strictEqual((await go(`name="Ana B"; echo "Hi $name" 'no $name' $HOME`)).out, 'Hi Ana B no $name /home/ana\n');
+  assert.strictEqual((await go('cat Games/scores.txt | sort | head -n 1')).out, 'Ana 88\n');
+  assert.strictEqual((await go('grep -r -n robot Documents')).out, 'Documents/story.txt:1:A robot woke up in a dark room.\n');
+  assert.strictEqual((await go('find . -name "*.txt" -type f | wc -l')).out, '5\n');
+  assert.strictEqual((await go('cat nope && echo yes || echo no')).out, 'no\n');
+  assert.match((await go('echo "hi')).err, /missing closing "/);
+  assert.match((await go('ls |')).err, /syntax error/);
+  assert.strictEqual((await go('')).r.cmds.length, 0);
+});
+
+test('mistakes get a tip; only the home folder can change', async () => {
+  const { sh, go } = make();
+  assert.match((await go('LS')).tip, /Did you mean: ls/); assert.match((await go('sl')).tip, /Did you mean: ls/); assert.match((await go('cd..')).tip, /cd \.\./);
+  assert.match((await go('constructor')).err, /command not found/);
+  for(const x of ['rm -rf /', 'rm -rf ~', 'rm -rf /home', 'touch /tmp/x', 'mkdir /x', 'echo a > /bin/ls', 'mv /bin ~']) assert.match((await go(x)).err, /Permission denied/, x);
+  assert.ok(sh.node('/bin/ls') && sh.node('~/readme.txt'));
+  await go('mkdir __proto__ constructor; touch __proto__/a'); assert.strictEqual((await go('ls __proto__')).out, 'a\n');
+});
+
+test('saved and loaded the same; a full computer says so and changes nothing', async () => {
+  const { sh, go } = make(); await go('mkdir a; echo "ñ 🙂" > a/b; cd a');
+  const again = make({ files:JSON.parse(JSON.stringify(sh.pack())), cwd:sh.cwd });
+  assert.strictEqual((await again.go('cat b')).out, 'ñ 🙂\n'); assert.strictEqual(again.sh.cwd, '/home/ana/a');
+  assert.strictEqual(make({ files:sh.pack(), cwd:'/home/ana/gone' }).sh.cwd, '/home/ana');
+  sh.save('~/big', 'x'.repeat(9000)); assert.match((await go('cp ~/big ~/big2')).err, /No space left/);
+  assert.ok(!sh.node('~/big2') && sh.node('~/big')); assert.ok(sh.size() <= Shell.MAX);
+  assert.throws(() => sh.save('~/big3', 'x'.repeat(9000)), /No space/);
+});
+
+test('Tab fills in names', () => {
+  const { sh } = make();
+  assert.strictEqual(sh.complete('cd Doc').text, 'cd Documents/'); assert.strictEqual(sh.complete('cat Documents/h').text, 'cat Documents/homework.txt ');
+  assert.strictEqual(sh.complete('pw').text, 'pwd '); assert.deepStrictEqual(sh.complete('cd r').options, []);
+  sh.need('~/my stuff'); assert.strictEqual(sh.complete('cd my').text, 'cd my\\ stuff/');
+  sh.need('~/Docs'); const c = sh.complete('cd D'); assert.strictEqual(c.text, 'cd Doc'); assert.deepStrictEqual(c.options, ['Docs/', 'Documents/']);
+});
+
+test('what Python leaves is put back in the files', () => {
+  const { sh } = make(), f = sh.flat(); f['new.txt'] = 'hi'; f['out/'] = null; f['out/a.txt'] = '1'; delete f['readme.txt']; f['Games/scores.txt'] = 'Z'; sh.sync(f);
+  assert.strictEqual(sh.node('~/new.txt').f, 'hi'); assert.strictEqual(sh.node('~/out/a.txt').f, '1'); assert.ok(!sh.node('~/readme.txt')); assert.strictEqual(sh.node('~/Games/scores.txt').f, 'Z'); assert.deepStrictEqual(sh.flat(), f);
+});
+
+test('every mission: its own command finishes it, and not before', async () => {
+  const { sh, go } = make({ nano:(s, p) => s.save(p, 'name = input("Name? ")\nprint("Hi " + name)\n') });
+  for(const m of MISSIONS){
+    assert.ok(m.en && m.es && m.cmd, m.id);
+    if(m.need) m.need(sh);
+    const idle = await go('date'); assert.ok(!m.ok(idle.r, sh), m.id + ' is not done yet');
+    if(m.at && sh.short(sh.cwd) !== m.at) await go('cd ' + m.at);
+    let x = await go(m.cmd.replace('THE-CODE', 'BLUE-FOX-42')); if(m.id === 'input') x = await go('python hello.py');
+    assert.ok(m.ok(x.r, sh), m.id + ': ' + x.err);
+  }
+});
+
+test('missions put back what was deleted', async () => {
+  for(const m of MISSIONS.filter(m => m.id !== 'input')){
+    const { sh, go } = make({ nano:(s, p) => s.save(p, 'print("Hello")') }); await go('rm -rf *'); if(m.need) m.need(sh);
+    if(m.at && m.at !== '~') await go('cd ' + m.at);
+    assert.ok(m.ok((await go(m.cmd.replace('THE-CODE', 'BLUE-FOX-42'))).r, sh), m.id);
+  }
+});
+
+test('Classwork knows how many missions there are', () => {
+  const C = require('../public/js/classwork.js'), it = C.ITEMS.find(i => i.id === 'pyterminal');
+  assert.strictEqual(C.TERMINAL_MISSIONS, MISSIONS.length); assert.strictEqual(new Set(MISSIONS.map(m => m.id)).size, MISSIONS.length);
+  const at = done => C.status(it, C.studentData({ py:{ code:{ terminal:JSON.stringify({ done }) } } }, null, []));
+  assert.deepStrictEqual([at([]).state, at(['pwd']).text, at(MISSIONS.map(m => m.id)).state], ['none', '1 / 21', 'done']);
+});

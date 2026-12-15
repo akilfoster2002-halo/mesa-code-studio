@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     TERMINAL: a pretend command line. Students type real commands (ls, cd, mkdir, nano, python…)
+     in a small computer of their own: js/shell.js. Nothing touches the real computer.
+     At the side: one mission at a time (js/shell-missions.js) and a map of the folders.
+     python runs the student's files with Pyodide, in a worker inside a sandboxed frame,
+     so Ctrl+C can stop a program that never ends.
+     Saved as py.code.terminal = {"fs":files,"cwd":"/home/ana","done":[mission ids]}.
+     A teacher gets the same terminal (to show on the board) and a list of who did what.
+     ===================================================================== -->
+<title>Terminal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%23111722'/%3E%3Cpath d='M4 5l3 3-3 3M8.5 11H12' stroke='%237ee787' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --blue:#3776ab; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; --term:#111722; --fs:17px; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  .es{ color:var(--muted); font-size:15px; }
+  main{ max-width:1500px; margin:0 auto; padding:14px 16px 76px; display:grid; grid-template-columns:minmax(0, 5fr) minmax(290px, 2fr); gap:14px; }
+  main.list{ display:block; max-width:900px; }
+  .card{ background:#fff; border-radius:12px; padding:14px 18px; }
+  .card.login{ grid-column:1 / -1; }
+  .side{ display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .btn{ border:0; border-radius:8px; padding:8px 14px; font:inherit; font-weight:700; cursor:pointer; background:#e6ebf5; color:var(--ink); }
+  .btn.go{ background:var(--blue); color:#fff; } .btn:disabled{ opacity:.4; cursor:default; }
+  .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .grow{ flex:1; }
+  code, .tm, .map, .nano textarea{ font-family:"Ubuntu Mono", ui-monospace, Menlo, Consolas, monospace; }
+  button:focus-visible, a:focus-visible, summary:focus-visible{ outline:3px solid var(--yellow); outline-offset:2px; }
+
+  /* the terminal */
+  .tm{ display:flex; flex-direction:column; height:calc(100vh - 146px); min-height:380px; background:var(--term); color:#e8ecf5; border-radius:12px; overflow:hidden; font-size:var(--fs); line-height:1.5; }
+  .bar{ display:flex; align-items:center; gap:6px; padding:6px 8px 6px 14px; background:#1e2433; color:#b6c0d6; font:600 14px system-ui; }
+  .bar button{ border:0; background:#2d364b; color:#e8ecf5; border-radius:6px; padding:5px 10px; font:700 14px system-ui; cursor:pointer; }
+  .scroll{ flex:1; overflow-y:auto; padding:12px 14px; cursor:text; }
+  .out{ white-space:pre-wrap; overflow-wrap:anywhere; }
+  .out .err{ color:#ff9a9a; } .out .tip{ color:#a3afc9; } .out .dir{ color:#79b8ff; font-weight:700; } .out .win{ color:#7ee787; font-weight:700; } .out .ans{ color:var(--yellow); }
+  .u{ color:#7ee787; font-weight:700; } .p{ color:#79b8ff; font-weight:700; }
+  .line{ display:flex; } .line label{ white-space:pre; flex:none; }
+  .line input{ flex:1; min-width:8ch; background:none; border:0; outline:0; padding:0; color:#fff; font:inherit; caret-color:var(--yellow); }
+  .line.ask input{ color:var(--yellow); }
+  .nano{ flex:1; display:flex; flex-direction:column; min-height:0; }
+  .nano .nh{ background:#e8ecf5; color:#111722; padding:2px 12px; font-weight:700; display:flex; gap:12px; }
+  .nano textarea{ flex:1; resize:none; border:0; outline:0; background:none; color:#e8ecf5; padding:10px 14px; font-size:inherit; line-height:1.5; tab-size:4; white-space:pre; caret-color:var(--yellow); }
+  .nano .nf{ display:flex; gap:8px; padding:8px 12px; background:#1e2433; align-items:center; flex-wrap:wrap; font:600 15px system-ui; }
+  .nano .nf .btn.go{ background:#26863f; }
+
+  /* the mission */
+  .mis{ border-top:6px solid var(--yellow); }
+  .mis h2{ margin:0; font:700 15px system-ui; color:var(--muted); display:flex; gap:8px; align-items:center; }
+  .mis .do{ font-size:20px; font-weight:700; margin:8px 0 2px; }
+  .cmd{ display:inline-block; background:var(--term); color:#7ee787; border-radius:8px; padding:6px 12px; margin-top:10px; font-weight:700; font-size:18px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .meter{ height:8px; border-radius:8px; background:#e6ebf5; overflow:hidden; margin-top:12px; } .meter i{ display:block; height:100%; background:var(--green); transition:width .3s ease-out; }
+  .mis.did{ border-top-color:var(--green); }
+  /* the map */
+  .map{ margin:8px 0 0; padding:0; list-style:none; font-size:16px; line-height:1.6; max-height:38vh; overflow:auto; }
+  .map li{ white-space:nowrap; padding:0 6px; border-radius:6px; } .map li.here{ background:#fff3c4; font-weight:700; }
+  .card h3{ margin:0; font-size:16px; }
+  details summary{ cursor:pointer; font-weight:700; font-size:16px; }
+  .cmds{ max-height:40vh; overflow:auto; margin-top:8px; } .cmds div{ padding:5px 0; border-top:1px solid #eef1f7; font-size:15px; } .cmds code{ font-weight:700; font-size:16px; color:#1d5c93; }
+
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; margin-top:12px; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; }
+  @media (max-width:860px){ main{ grid-template-columns:minmax(0, 1fr); } .side{ order:-1; } .side .more{ display:none; } .tm{ height:60vh; } }
+  @media (prefers-reduced-motion:reduce){ .meter i{ transition:none; } }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>⌨️ Terminal</h1><span id="tools"></span><span id="who"></span></header>
+<main id="main"></main>
+<script src="/js/supports.js"></script>
+<script src="/js/autosave.js"></script>
+<script src="/js/shell.js"></script>
+<script src="/js/shell-missions.js"></script>
+<script src="/js/terminal.js"></script>
+</body>
+</html>

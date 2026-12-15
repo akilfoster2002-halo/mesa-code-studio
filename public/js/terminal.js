@@ -1,0 +1,333 @@
+/* =====================================================================
+   TERMINAL PAGE (/terminal): the screen, the editor, Python, the missions
+   and the map around the pretend computer in shell.js. See terminal.html.
+   ===================================================================== */
+(function(){
+const $ = id => document.getElementById(id), KEY = 'terminal';
+const { CHAPTERS, MISSIONS } = SHELLMISSIONS;
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat(2).filter(k => k != null && k !== false));
+  return el;
+}
+
+/* ------------------------------------------------------------ Python
+   frame (sandboxed: it cannot reach the site or the login) → worker → Pyodide.
+   input(): the worker cannot wait for typing, so the program stops there and is run again
+   from the start with the answers so far; what was already shown is skipped, and random
+   numbers come out the same. stop() ends the worker, even in the middle of a loop. */
+const PRELUDE = `
+import sys, builtins, os, random, time, traceback, linecache, shutil
+sys.dont_write_bytecode = True
+class _NeedInput(BaseException): pass
+_real_sleep = globals().get('_real_sleep') or time.sleep
+def _run(job, need, flush):
+    home = job['home']
+    os.chdir('/')
+    shutil.rmtree(home, ignore_errors=True)
+    os.makedirs(home)
+    for k, v in job['files'].items():
+        p = os.path.join(home, k)
+        if v is None: os.makedirs(p, exist_ok=True)
+        else:
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'w', encoding='utf-8', newline='') as f: f.write(v)
+    os.chdir(job['cwd'])
+    for n, m in list(sys.modules.items()):
+        if (getattr(m, '__file__', None) or '').startswith(home): del sys.modules[n]
+    linecache.clearcache()
+    answers, at = job['answers'], [0]
+    def ask(prompt=''):
+        sys.stdout.write(str(prompt)); sys.stdout.flush()
+        if at[0] < len(answers):
+            a = answers[at[0]]; at[0] += 1
+            return a
+        if job['piped']: raise EOFError('EOF when reading a line')
+        need()
+        raise _NeedInput()
+    def sleep(s):
+        if at[0] >= len(answers): flush(); _real_sleep(s)
+    builtins.input, time.sleep = ask, sleep
+    random.seed(job['seed'])
+    path = job['path']
+    sys.argv = list(job['args'])
+    sys.path[:] = [p for p in sys.path if not p.startswith(home)]
+    sys.path.insert(0, os.path.dirname(os.path.abspath(path)))
+    code = 0
+    try:
+        with open(path, encoding='utf-8') as f: src = f.read()
+        exec(compile(src, path, 'exec'), {'__name__': '__main__', '__file__': path})
+    except _NeedInput: return None
+    except SystemExit as e:
+        code = e.code if isinstance(e.code, int) else 0 if e.code is None else 1
+        if code and not isinstance(e.code, int): print(e.code)
+    except BaseException as e:
+        code = 1
+        sys.stdout.flush()
+        tb = e.__traceback__ and e.__traceback__.tb_next
+        if isinstance(e, SyntaxError): tb = None
+        sys.stderr.write(''.join(traceback.format_exception(type(e), e, tb))); sys.stderr.flush()
+    sys.stdout.flush()
+    files = {}
+    for d, ds, fs in os.walk(home):
+        rel = os.path.relpath(d, home); rel = '' if rel == '.' else rel + '/'
+        for x in ds: files[rel + x + '/'] = None
+        for x in fs:
+            with open(os.path.join(d, x), encoding='utf-8', errors='replace', newline='') as f: files[rel + x] = f.read()
+    return [code, files]
+`;
+const WORKER = `
+const V = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+const ready = (async () => { importScripts(V + 'pyodide.js'); const py = await loadPyodide({ indexURL:V }); py.runPython(${JSON.stringify(PRELUDE)}); postMessage({ k:'ready' }); return py; })();
+ready.catch(() => postMessage({ k:'noload' }));
+onmessage = async e => {
+  const j = e.data, postMessage = m => self.postMessage({ ...m, id:j.id }); let py; try { py = await ready; } catch(x){ return; }
+  let seen = 0, hold = [], last = Date.now(), off = false;
+  const flush = () => { for(const [t, err] of hold) postMessage({ k:'out', t, err }); hold = []; last = Date.now(); };
+  const pipe = err => { const dec = new TextDecoder(); return { write(b){ if(off) return b.length;
+    let t = dec.decode(b, { stream:true }); const skip = Math.max(0, Math.min(t.length, j.skip - seen)); seen += t.length; t = t.slice(skip);
+    if(t){ const l = hold[hold.length - 1]; if(l && l[1] === err) l[0] += t; else hold.push([t, err]); } if(Date.now() - last > 60) flush(); return b.length; } }; };
+  py.setStdout(pipe(false)); py.setStderr(pipe(true));
+  const job = py.toPy(j);
+  let r = null;
+  try { r = py.globals.get('_run')(job, () => { if(off) return; flush(); off = true; postMessage({ k:'need', seen }); }, flush); }
+  catch(x){ flush(); postMessage({ k:'out', t:String(x.message || x).trim().split('\\n').pop() + '\\n', err:true }); postMessage({ k:'end', code:1 }); return; }
+  flush();
+  if(r == null) return postMessage({ k:'idle' });
+  const [code, files] = r.toJs({ dict_converter:Object.fromEntries }); r.destroy(); postMessage({ k:'end', code, files:JSON.stringify(files, (k, v) => v === undefined ? null : v) });
+};`;
+const FRAME = `<script>
+let w, busy = false; const src = ${JSON.stringify(WORKER).replace(/</g, '\\u003c')};
+function make(){ if(w) w.terminate(); busy = false; w = new Worker(URL.createObjectURL(new Blob([src], { type:'text/javascript' })));
+  w.onmessage = e => { if(e.data.k === 'idle' || e.data.k === 'end') busy = false; parent.postMessage({ py:e.data }, '*'); };
+  w.onerror = () => parent.postMessage({ py:{ k:'noload' } }, '*'); }
+onmessage = e => { if(e.source !== parent) return; if(e.data.stop) return make(); if(busy || !w) make(); busy = true; w.postMessage(e.data.job); };
+make(); parent.postMessage({ py:{ k:'frame' } }, '*');
+</` + `script>`;
+const PY = (() => {
+  let frame = null, up = null, isReady = false, on = null;
+  addEventListener('message', e => { if(!frame || e.source !== frame.contentWindow || !e.data || !e.data.py) return; const m = e.data.py;
+    if(m.k === 'frame') up(); else if(m.k === 'ready') isReady = true; if(m.k === 'noload') drop(); if(on) on(m); });
+  let opened = null;
+  const drop = () => { const f = frame; frame = null; opened = null; isReady = false; if(f) setTimeout(() => f.remove(), 0); };   // no internet: start over next time
+  const open = () => opened = opened || new Promise(r => { up = r; frame = h('iframe', { sandbox:'allow-scripts', hidden:true, title:'Python' }); frame.srcdoc = FRAME; document.body.append(frame); });
+  return { open, get ready(){ return isReady; }, listen(fn){ on = fn; },
+    async send(job){ await open(); if(frame) frame.contentWindow.postMessage({ job }, '*'); },
+    stop(){ isReady = false; if(frame) frame.contentWindow.postMessage({ stop:true }, '*'); } };
+})();
+
+/* ------------------------------------------------------------ the terminal window */
+function terminal(me, st, changed, ran){
+  const out = h('div', { class:'out', role:'log', 'aria-live':'polite' }), label = h('label', { for:'cmdline' });
+  const inp = h('input', { id:'cmdline', autocomplete:'off', autocapitalize:'off', autocorrect:'off', spellcheck:'false', 'aria-label':'Type a command' });
+  const line = h('form', { class:'line', onsubmit:e => e.preventDefault() }, label, inp), scroll = h('div', { class:'scroll' }, out, line);
+  let size = Number(localStorage.termSize) || 17;
+  const grow = d => { size = Math.max(14, Math.min(30, size + d)); localStorage.termSize = size; document.documentElement.style.setProperty('--fs', size + 'px'); }; grow(0);
+  const stopBtn = h('button', { type:'button', hidden:true, title:'Ctrl + C', onclick:() => interrupt() }, '■ Stop · Parar');
+  const bar = h('div', { class:'bar' }, h('span', { class:'grow' }, me.name || me.username), stopBtn,
+    h('button', { type:'button', 'aria-label':'Smaller text', onclick:() => grow(-2) }, 'A−'), h('button', { type:'button', 'aria-label':'Bigger text', onclick:() => grow(2) }, 'A+'));
+  const box = h('section', { class:'tm', 'aria-label':'Terminal' }, bar, scroll);
+
+  let busy = false, answer = null, at = null, draft = '', kill = null;
+  function write(t, cls){
+    if(!t) return;
+    const l = out.lastChild; if(l && l.className === (cls || '') && l.textContent.length < 4000) l.append(t); else out.append(h('span', { class:cls || '' }, t));
+    while(out.childNodes.length > 1500) out.firstChild.remove();
+    scroll.scrollTop = scroll.scrollHeight;
+  }
+  // a half line (a question with no Enter) goes in front of the typing box
+  const tail = () => { const t = out.textContent; return t.slice(t.lastIndexOf('\n') + 1); };
+  const freshLine = () => { if(tail()) write('\n'); };
+  const sh = new Shell({ user:me.username, files:st.fs, cwd:st.cwd, host:{ write, clear:() => out.replaceChildren(), nano, python } });
+  const promptBits = () => { const [u, c, p, d] = sh.prompt; return [h('span', { class:'u' }, u), c, h('span', { class:'p' }, p), d]; };
+  function ready(){ busy = false; stopBtn.hidden = true; line.hidden = false; line.classList.remove('ask'); label.replaceChildren(...promptBits()); inp.value = ''; scroll.scrollTop = scroll.scrollHeight; }
+
+  async function enter(){
+    const v = inp.value; inp.value = ''; at = null;
+    if(answer){ const a = answer; answer = null; line.hidden = true; showAsked(); write(v + '\n', 'ans'); return a(v); }
+    if(busy) return;
+    out.append(h('span', { class:'pr' }, ...promptBits(), v + '\n')); busy = true; line.hidden = true;
+    const r = await sh.run(v);
+    freshLine(); changed(sh); ran(r, sh); ready(); inp.focus({ preventScroll:true });
+  }
+  function interrupt(){
+    if(kill){ sh.stopped = true; kill(); }
+    else if(!busy){ out.append(h('span', { class:'pr' }, ...promptBits(), inp.value + '^C\n')); inp.value = ''; at = null; }
+  }
+  inp.addEventListener('keydown', e => {
+    if(e.isComposing) return;
+    const k = e.key, low = k.toLowerCase(), hist = sh.history;
+    if(k === 'Enter'){ e.preventDefault(); enter(); }
+    else if(e.ctrlKey && low === 'c' && inp.selectionStart === inp.selectionEnd && !String(getSelection())){ e.preventDefault(); interrupt(); }
+    else if(e.ctrlKey && low === 'l'){ e.preventDefault(); if(!answer) out.replaceChildren(); }
+    else if(e.ctrlKey && low === 'u'){ e.preventDefault(); inp.value = inp.value.slice(inp.selectionStart); inp.setSelectionRange(0, 0); }
+    else if(answer) return;
+    else if(k === 'ArrowUp' || k === 'ArrowDown'){
+      e.preventDefault(); if(at == null){ if(k === 'ArrowDown') return; at = hist.length; draft = inp.value; }
+      at = Math.max(0, Math.min(hist.length, at + (k === 'ArrowUp' ? -1 : 1))); inp.value = at === hist.length ? draft : hist[at]; inp.setSelectionRange(9999, 9999);
+    }
+    else if(k === 'Tab' && !e.shiftKey && inp.value.trim()){          // with nothing typed, Tab moves on as on any page
+      e.preventDefault(); const c = sh.complete(inp.value.slice(0, inp.selectionStart)), rest = inp.value.slice(inp.selectionStart);
+      if(c.options.length && c.text === inp.value.slice(0, inp.selectionStart)){ out.append(h('span', { class:'pr' }, ...promptBits(), inp.value + '\n')); write(c.options.join('   ') + '\n', 'tip'); }
+      inp.value = c.text + rest; inp.setSelectionRange(c.text.length, c.text.length);
+    }
+  });
+  document.addEventListener('keydown', e => { if(e.ctrlKey && e.key.toLowerCase() === 'c' && kill && document.activeElement !== inp && !String(getSelection())){ e.preventDefault(); interrupt(); } });
+  scroll.addEventListener('click', () => { if(!String(getSelection()) && !line.hidden) inp.focus({ preventScroll:true }); });
+
+  /* nano: write in a file. ^S saves, ^X leaves (and asks, if something is not saved) */
+  function nano(path){
+    return new Promise(done => {
+      const n = sh.node(path); let saved = n ? n.f : null;
+      const ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', 'aria-label':'File text' }), msg = h('span', { role:'status' }), foot = h('div', { class:'nf' });
+      ta.value = saved || '';
+      const dirty = () => ta.value !== (saved || '');
+      const save = () => { try { sh.save(path, ta.value.replace(/([^\n])$/, '$1\n')); } catch(e){ msg.textContent = '⚠️ ' + e.message; return false; }
+        if(ta.value && !ta.value.endsWith('\n')){ const a = ta.selectionStart; ta.value += '\n'; ta.setSelectionRange(a, a); }
+        saved = ta.value; msg.textContent = '✓ Saved · Guardado'; changed(sh); return true; };
+      const close = () => { ed.remove(); scroll.hidden = false; done(); };
+      const buttons = () => { foot.replaceChildren(h('button', { class:'btn go', type:'button', onclick:() => { save(); ta.focus(); } }, 'Ctrl+S  💾 Save · Guardar'), h('button', { class:'btn', type:'button', onclick:exit }, 'Ctrl+X  Exit · Salir'), msg); };
+      function exit(){
+        if(!dirty()) return close();
+        const yes = h('button', { class:'btn go', type:'button', onclick:() => { if(save()) close(); else { buttons(); ta.focus(); } } }, '💾 Yes · Sí');
+        foot.replaceChildren(h('span', {}, 'Save your changes? · ¿Guardar los cambios?'), yes, h('button', { class:'btn', type:'button', onclick:close }, 'No'), h('button', { class:'btn', type:'button', onclick:() => { buttons(); ta.focus(); } }, 'Keep writing · Seguir')); yes.focus();
+      }
+      const ed = h('div', { class:'nano' }, h('div', { class:'nh' }, h('span', {}, 'nano'), h('span', {}, sh.short(path))), ta, foot);
+      ed.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if((e.ctrlKey || e.metaKey) && k === 's'){ e.preventDefault(); save(); }
+        else if(e.ctrlKey && k === 'x' && (e.target !== ta || ta.selectionStart === ta.selectionEnd)){ e.preventDefault(); exit(); }
+        else if(e.target !== ta || e.isComposing) return;
+        else if(k === 'escape') foot.querySelector('button').focus();          // Tab types spaces, so Esc is the way out for the keyboard
+        else if(k === 'tab' && !e.shiftKey){ e.preventDefault(); ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); msg.textContent = ''; }
+        else if(k === 'enter' && /\.py$/.test(path)){ e.preventDefault(); const cur = ta.value.slice(0, ta.selectionStart).split('\n').pop();
+          ta.setRangeText('\n' + cur.match(/^ */)[0] + (/:\s*$/.test(cur) ? '    ' : ''), ta.selectionStart, ta.selectionEnd, 'end'); msg.textContent = ''; ta.blur(); ta.focus(); }
+      });
+      ta.addEventListener('input', () => { msg.textContent = ''; });
+      buttons(); scroll.hidden = true; box.append(ed); ta.focus(); ta.setSelectionRange(0, 0);
+      if(/\.py$/.test(path)) PY.open();
+    });
+  }
+
+  /* python file.py */
+  let runs = 0;
+  function python(job){
+    return new Promise(done => {
+      const answers = job.stdin != null ? job.stdin.replace(/\n$/, '').split('\n').filter((x, i, a) => a.length > 1 || x) : [], seed = Math.floor(Math.random() * 1e9);
+      let skip = 0, shown = 0, over = false, id = 0;
+      const wait = PY.ready ? null : h('span', { class:'tip' }, '⏳ Python is starting… · Python está empezando…\n'); if(wait){ out.append(wait); scroll.scrollTop = scroll.scrollHeight; }
+      const end = code => { if(over) return; over = true; if(wait) wait.remove(); PY.listen(null); kill = null; answer = null; stopBtn.hidden = true; line.hidden = true; done(code); };
+      kill = () => { PY.stop(); if(wait) wait.remove(); if(answer){ showAsked(); write(inp.value, 'ans'); } write('^C\n'); end(130); };
+      stopBtn.hidden = false;
+      const start = () => PY.send({ id:id = ++runs, home:sh.home, cwd:sh.cwd, files:sh.flat(), path:job.path, args:job.args, answers:[...answers], piped:job.stdin != null, seed, skip });
+      PY.listen(m => {
+        if(over || (m.id && m.id !== id)) return;          // from a run that was stopped
+        if(m.k === 'ready'){ if(wait) wait.remove(); }
+        else if(m.k === 'noload'){ write('python: could not load. Check the internet. · No cargó. Revisa el internet.\n', 'err'); end(1); }
+        else if(m.k === 'out'){ shown += m.t.length; if(m.err) write(m.t, 'err'); else job.write(m.t);
+          if(shown > 100000){ PY.stop(); write('\nToo much to print. Stopped. Does your loop end? · Demasiado texto. ¿Termina tu ciclo?\n', 'err'); end(1); } }
+        else if(m.k === 'need'){
+          skip = m.seen; line.hidden = false; line.classList.add('ask'); label.replaceChildren(); inp.value = ''; askInline(); inp.focus({ preventScroll:true });
+          answer = v => { answers.push(v); start(); };
+        }
+        else if(m.k === 'end'){ if(m.files) try { sh.sync(JSON.parse(m.files)); } catch(e){ sh.fail(e); } end(m.code); }
+      });
+      start();
+    });
+  }
+  // the question Python printed sits on the same line as the answer
+  let asked = '';
+  function askInline(){ asked = tail(); if(asked){ cut(asked.length); label.textContent = asked; } scroll.scrollTop = scroll.scrollHeight; }
+  function showAsked(){ write(asked); asked = ''; }
+  function cut(n){ while(n > 0 && out.lastChild){ const l = out.lastChild, t = l.textContent; if(t.length <= n){ n -= t.length; l.remove(); } else { l.textContent = t.slice(0, -n); n = 0; } } }
+
+  write('Type a command and press Enter. ', ''); write('Escribe un comando y presiona Enter.\n', 'tip');
+  ready();
+  return { box, sh, write, focus:() => inp.focus({ preventScroll:true }), refresh:() => { if(!busy) ready(); }, get busy(){ return busy; } };
+}
+
+/* ------------------------------------------------------------ the whole page: terminal + mission + map */
+async function play(me){
+  const main = $('main'), saved = h('span', { class:'es', role:'status' });
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }); let closed = false;
+  try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  let st = {}; try { st = JSON.parse(AS.data.code[KEY]) || {}; } catch(e){}
+  const done = new Set((Array.isArray(st.done) ? st.done : []).filter(id => MISSIONS.some(m => m.id === id)));
+  const firstOpen = () => { const i = MISSIONS.findIndex(m => !done.has(m.id)); return i < 0 ? MISSIONS.length : i; };
+  let at = firstOpen(), last = AS.data.code[KEY] || '';
+  const mis = h('section', { class:'card mis', 'aria-live':'polite' }), map = h('ul', { class:'map' });
+  let T;
+  const save = () => { if(closed) return; const t = JSON.stringify({ fs:T.sh.pack(), cwd:T.sh.cwd, done:[...done] }); if(t !== last){ last = t; AS.code(KEY, t); } };
+  const changed = sh => { drawMap(sh); save(); };
+
+  T = terminal(me, st, changed, (r, sh) => {
+    if(window.SUP) SUP.progress();
+    const m = MISSIONS[at]; if(!m || !r.cmds.length) return;
+    if(m.ok(r, sh)){
+      done.add(m.id); T.write('✓ ' + 'Mission done! · ¡Misión cumplida!\n', 'win');
+      const next = MISSIONS.findIndex((x, i) => i > at && !done.has(x.id)); at = next < 0 ? firstOpen() : next; drawMission(); save(); drawMap(sh);
+    }
+  });
+  function drawMap(sh){
+    const rows = [], go = (n, p, d) => [...n.d].filter(([k]) => k[0] !== '.' || (sh.cwd + '/').startsWith(p + '/' + k + '/')).sort((a, b) => Shell.isDir(b[1]) - Shell.isDir(a[1]) || a[0].localeCompare(b[0])).forEach(([k, v]) => {
+      const q = p + '/' + k, here = q === sh.cwd; rows.push(h('li', { class:here ? 'here' : null, 'aria-current':here ? 'location' : null, style:'padding-left:' + (6 + d * 18) + 'px' }, (Shell.isDir(v) ? '📁 ' : '📄 ') + k + (here ? '  ◀ you · tú' : ''))); if(Shell.isDir(v)) go(v, q, d + 1); });
+    const top = sh.cwd === sh.home; rows.push(h('li', { class:top ? 'here' : null, 'aria-current':top ? 'location' : null }, '🏠 ~' + (top ? '  ◀ you · tú' : ''))); go(sh.homeNode, sh.home, 1);
+    if(!(sh.cwd + '/').startsWith(sh.home + '/')) rows.push(h('li', { class:'here' }, '📁 ' + sh.cwd + '  ◀ you · tú'));
+    map.replaceChildren(...rows);
+  }
+  function drawMission(){
+    const m = MISSIONS[at], n = done.size, nav = [
+      h('div', { class:'meter', role:'img', 'aria-label':n + ' of ' + MISSIONS.length + ' missions done' }, h('i', { style:'width:' + 100 * n / MISSIONS.length + '%' })),
+      h('div', { class:'row' }, h('button', { class:'btn', type:'button', disabled:at <= 0, 'aria-label':'Mission before', onclick:() => { at--; drawMission(); T.focus(); } }, '◀'),
+        h('span', { class:'es' }, n + ' / ' + MISSIONS.length), h('button', { class:'btn', type:'button', disabled:at >= MISSIONS.length - (n < MISSIONS.length ? 1 : 0), 'aria-label':'Next mission', onclick:() => { at++; drawMission(); T.focus(); } }, '▶'), h('span', { class:'grow' }), saved) ];
+    if(closed) saved.textContent = '🔒 Closed: you can play, it does not save · Cerrado: no se guarda';
+    if(!m){ mis.className = 'card mis did'; mis.replaceChildren(h('div', { class:'do' }, '🎉 All missions done!'), h('div', { class:'es' }, '¡Todas las misiones cumplidas!'), h('div', { class:'row' }, 'Now it is your computer. Make anything.'), h('div', { class:'es' }, 'Ahora es tu computadora. Crea lo que quieras.'), ...nav); return; }
+    if(m.need){ try { m.need(T.sh); } catch(e){ console.error(e); } drawMap(T.sh); }
+    mis.className = 'card mis' + (done.has(m.id) ? ' did' : '');
+    const en = h('div', { class:'do' }, m.en), cmd = h('code', { class:'cmd' }, m.cmd), hint = h('div', { hidden:true });
+    const tip = h('button', { class:'btn', type:'button', onclick:() => {        // the command, and how to get to the right folder first
+      const away = m.at && T.sh.short(T.sh.cwd) !== m.at; hint.hidden = false; hint.replaceChildren(...(away ? [h('div', {}, h('code', { class:'cmd' }, 'cd ' + m.at))] : []), ...(m.show && away ? [] : [h('div', {}, h('code', { class:'cmd' }, m.cmd))]),
+        ...(m.id === 'input' ? [h('div', {}, h('code', { class:'cmd' }, 'name = input("Your name? ")'))] : [])); T.focus(); } }, '💡 Hint · Pista');
+    mis.replaceChildren(h('h2', {}, m.chapter.icon + ' ' + m.chapter.en + ' · ' + m.chapter.es, done.has(m.id) ? ' ✓' : null), SUP.gloss(en), h('div', { class:'es' }, m.es), SUP.sayBtns(m.en, m.es) || '',
+      m.show ? h('div', {}, cmd) : '', h('div', { class:'row' }, tip), hint, ...nav);
+  }
+  const cmds = h('details', { class:'card more' }, h('summary', {}, '📋 Commands · Comandos'), h('div', { class:'cmds' }, ...Object.values(Shell.DOCS).map(d => h('div', {}, h('code', {}, d[3]), h('div', {}, d[1]), h('div', { class:'es' }, d[2])))));
+  const reset = h('button', { class:'btn', type:'button', onclick:() => {
+    if(T.busy || !confirm('Start over with new files? Your missions stay done. · ¿Empezar con archivos nuevos? Tus misiones se quedan.')) return;
+    T.sh.load(); drawMission(); changed(T.sh); T.refresh(); T.focus(); } }, '↻ New files · Archivos nuevos');
+  main.append(T.box, h('div', { class:'side' }, mis, h('section', { class:'card more' }, h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, reset)), cmds));
+  drawMission(); drawMap(T.sh); T.focus();
+}
+
+/* ------------------------------------------------------------ the teacher: who did what */
+async function progress(){
+  const main = $('main'); main.className = 'list'; let rows = [];
+  try { const r = await fetch('/api/admin/learn', { credentials:'same-origin' }); if(!r.ok) throw 0; rows = (await r.json()).filter(x => !x.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0];
+  const draw = () => main.replaceChildren(h('div', { class:'row' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' go' : ''), type:'button', onclick:() => { period = p; draw(); } }, 'Period ' + p))),
+    h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Missions'), h('th', {}, 'Next one')), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
+      const raw = ((r.py || {}).code || {})[KEY]; let d = []; try { d = JSON.parse(raw).done || []; } catch(e){}
+      const n = MISSIONS.filter(m => d.includes(m.id)).length, next = MISSIONS.find(m => !d.includes(m.id));
+      return h('tr', {}, h('td', {}, h('b', {}, r.name)), h('td', {}, n + ' / ' + MISSIONS.length, h('div', { class:'meter', style:'margin-top:4px' }, h('i', { style:'width:' + 100 * n / MISSIONS.length + '%' }))),
+        h('td', {}, !raw ? '— Not started' : next ? next.chapter.icon + ' ' + next.en : '🎉 Done')); })));
+  draw();
+}
+
+(async () => {
+  let me = null;
+  try { const r = await fetch('/api/me', { credentials:'same-origin' }); me = await r.json(); me = me && (me.user || me); } catch(e){}
+  if(!me || !me.username){
+    $('main').append(h('div', { class:'card login' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
+    return;
+  }
+  $('who').textContent = me.name || me.username;
+  const list = me.role === 'teacher' && location.hash === '#progress';
+  if(me.role === 'teacher'){ $('tools').append(h('a', { href:list ? '/terminal' : '#progress' }, list ? '⌨️ Terminal' : '👥 Progress')); addEventListener('hashchange', () => location.reload()); }
+  SUP.init(me, KEY);
+  if(list) progress(); else play(me);
+})();
+})();

@@ -31,6 +31,12 @@ student goes straight to their own class. Each class has:
     **Save & refresh** (Ctrl/⌘ S; it also saves by itself), and the 7 skeleton parts it has.
     **Turn in** / **Unsubmit** as in Classroom (turned in, it is read only). Due Wednesday, Nov 11.
     Saved as `learn.html.site` (+ `siteIn`). The teacher's 👁 opens `/resume?u=<username>`, read only.
+- **Terminal** (`/terminal`, starts hidden) — a pretend Linux command line with its own files: `js/shell.js`
+  (the commands: ls, cd, cat, mkdir, cp, mv, rm, grep, find, nano, python…, with pipes, `>`, `*` and Tab),
+  `js/shell-missions.js` (21 small missions in 5 chapters) and `js/terminal.js` (the page). Nothing reaches
+  the real computer; Python runs in a sandboxed frame and Ctrl+C / Stop ends it. Files and finished missions
+  are saved as `learn.py.code.terminal`. Teachers: 👥 Progress lists every student. To add a mission, add it
+  to the list and change `TERMINAL_MISSIONS` in `classwork.js`.
 - The top bar's tabs are Classroom and Blocks.
 - **＋ Create assignment** (teacher, on Classwork) — title, instructions, topic, due date, for one
   class or all of them. Students open it, **＋ Add HTML file** (up to 5 `.html` files, 400 KB each)
