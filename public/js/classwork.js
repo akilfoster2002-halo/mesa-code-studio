@@ -71,7 +71,7 @@
         href:'/trycalc',
         line:{ en:'Run the calculator and try each sign. See how it works before you build your own.', es:'Corre la calculadora y prueba cada signo. Mira cómo funciona antes de hacer la tuya.' },
         status:d => ((((d.learn && d.learn.py) || {}).in || {}).trycalc ? { state:'done', pct:100, text:'✓' } : { state:'none', pct:0, text:'' }) },
-      // My Calculator, the final functions project: 8 parts in the Advanced Functions Lab style; students with a supports profile start each part with comments. Starts hidden.
+      // My Calculator, the final functions project: 8 parts in the Advanced Functions Lab style; students with an IEP start each part with comments. Starts hidden.
       { id:'pymycalc', kind:'assignment', hidden:true, at:'2026-12-10T17:00:00Z', icon:'🛠️', title:{ en:'My Calculator', es:'Mi calculadora' },
         href:'/mycalc',
         line:{ en:'Build your own calculator with 6 functions, one part at a time.', es:'Haz tu propia calculadora con 6 funciones, una parte a la vez.' },

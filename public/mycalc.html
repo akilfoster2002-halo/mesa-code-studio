@@ -8,7 +8,7 @@
      8 parts, one per screen: the 6 functions, then ask for the sign and the numbers, then the if statements.
      Together they are calculator.py. Compile runs only the student's own code and never says
      right or wrong: they read what it prints. A part is done once it runs with no error. Only the teacher sees the checks.
-     A student with a supports profile (IEP, 504, ELL: set at /supports) starts each part with one comment per step.
+     Only a student with an IEP (the box at /supports) starts each part with one comment per step.
      Saved as py.code.mycalc = {"done":[code or null per part],"draft":{part:code},"old":code}, py.in.mycalc.
      Work from the first version of this page was one plain program: it is kept as "old", shown to the student
      and the teacher, and its finished functions are already filled in.
@@ -323,7 +323,8 @@ const programOf = done => done.filter(Boolean).map(x => x + '\n').join('\n');
 
 const terminal = () => h('div', { class:'term' }, h('div', { class:'wait' }, '⚙️ Press Compile to see it run here', h('br'), 'Presiona Compilar para verlo aquí'));
 
-const hasSupports = u => !!(u && u.supports && Object.keys(u.supports).length);
+/* only students marked IEP at /supports get comments in the code */
+const hasIEP = u => !!(u && u.supports && u.supports.iep);
 
 /* ---- the student: one part per screen ---- */
 async function student(me){
@@ -352,8 +353,8 @@ async function student(me){
   }
   // the program from the first version of this page: kept to look at
   const oldCard = () => old ? h('details', { class:'card' }, h('summary', {}, '📦 Your code from before · Tu código de antes'), (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(old); return p; })()) : null;
-  // students with a supports profile start each part with one comment per step, Spanish under it if they are set to Spanish
-  const starter = s => !hasSupports(me) ? '' : s.steps.map(([en, es], i) => '# ' + (i + 1) + '. ' + en + (me.supports.es ? '\n#    ' + es : '') + '\n\n').join('');
+  // students with an IEP start each part with one comment per step, Spanish under it if they are set to Spanish
+  const starter = s => !hasIEP(me) ? '' : s.steps.map(([en, es], i) => '# ' + (i + 1) + '. ' + en + (me.supports.es ? '\n#    ' + es : '') + '\n\n').join('');
 
   function draw(){
     main.innerHTML = ''; window.scrollTo(0, 0);
@@ -451,7 +452,7 @@ async function teacher(){
     main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Status'), ...TASKS.map(t => h('th', { class:'c', title:t.t }, t.icon + ' ' + t.id))),
       ...mine.map(r => { const x = of(r);
         return h('tr', { class:'pick', onclick:() => one(r) },
-          h('td', {}, h('b', {}, r.name), hasSupports(r) ? h('span', { title:'starts each part with comments' }, ' 💬') : null, h('div', { class:'muted' }, r.username)),
+          h('td', {}, h('b', {}, r.name), hasIEP(r) ? h('span', { title:'starts each part with comments' }, ' 💬') : null, h('div', { class:'muted' }, r.username)),
           h('td', {}, x.at ? h('span', { class:'chip in' }, 'Turned in ' + x.at.slice(5, 10)) : x.raw ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started')),
           ...TASKS.map((t, i) => { const d = x.done[i] || x.draft[i]; return h('td', { class:'c' }, d && fits(d, t) ? '✓' : d ? passes(t, d).filter(Boolean).length + '/' + t.checks.length : '—'); }));
       })));
