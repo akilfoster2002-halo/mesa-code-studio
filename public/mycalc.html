@@ -148,10 +148,10 @@ input{font:inherit;background:#22304a;color:#ffd43b;border:0;border-bottom:2px s
       tell('wait');
     } else {
       if(err){ const d = document.createElement('div'); d.className = 'e'; d.textContent = '🐞 ' + err; t.append(d); }
-      else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = '(nothing printed · no imprimió nada)'; t.append(d); }
+      else if(!out.trim()){ const d = document.createElement('div'); d.className = 'w'; d.textContent = 'Program finished · Programa terminado'; t.append(d); }
       const b = document.createElement('button'); b.className = 'again'; b.textContent = '↻ Play again · Otra vez';
       b.onclick = () => { answers.length = 0; run(); }; t.append(document.createElement('br'), b);
-      tell(err ? 'error' : 'done');
+      tell(err ? 'error' : out.trim() ? 'done' : 'quiet');   // quiet: ran, printed nothing
     }
     t.scrollIntoView({ block:'end' });
   }
@@ -385,12 +385,11 @@ async function student(me){
     const next = h('button', { class:'btn go', type:'button', hidden:!isDone, onclick:goOn }, 'Next · Siguiente ▶');
     const skip = h('button', { class:'btn light', type:'button', hidden:isDone || at >= S.length - 1, onclick:() => { shown = at + 1; draw(); } }, '⏭ Skip for now · Saltar por ahora');
     // it ran with no error: keep it and open Next. No right or wrong here: the student reads what it printed
-    async function ran(){
-      const said = /\bprint\s*\(/.test(bare(ta.value));
+    async function ran(said){
       done[at] = ta.value.trimEnd(); delete draft[at];
-      msg.className = 'tip'; msg.replaceChildren(
-        h('div', {}, s.all ? '👀 Look at what it printed. Is it the answer you want? Play again and try all 6 signs.' : said ? '👀 Look at what it printed. Is it what you want?' : '👀 It ran. Nothing is printed, because there is no print() in this code.'),
-        h('div', { class:'es' }, s.all ? 'Mira lo que imprimió. ¿Es la respuesta que quieres? Juega otra vez y prueba los 6 signos.' : said ? 'Mira lo que imprimió. ¿Es lo que quieres?' : 'Corrió. No imprime nada, porque no hay print() en este código.'));
+      if(said){ msg.className = 'tip'; msg.replaceChildren(
+        h('div', {}, s.all ? '👀 Look at what it printed. Is it the answer you want? Play again and try all 6 signs.' : '👀 Look at what it printed. Is it what you want?'),
+        h('div', { class:'es' }, s.all ? 'Mira lo que imprimió. ¿Es la respuesta que quieres? Juega otra vez y prueba los 6 signos.' : 'Mira lo que imprimió. ¿Es lo que quieres?')); }   // nothing printed is fine: say nothing about it
       next.hidden = false; skip.hidden = true; parts();
       await save();
     }
@@ -404,7 +403,7 @@ async function student(me){
         if(ta.value !== code) return;
         if(how === 'wait') say('⌨️ Your program is asking a question. Type an answer in the black box and press Enter.', 'Tu programa hace una pregunta. Escribe una respuesta en el cuadro negro y presiona Enter.');
         else if(how === 'error') say('🐞 Python found a mistake. Read the red message, fix it and compile again.', 'Python encontró un error. Lee el mensaje rojo, corrígelo y compila otra vez.');
-        else if(how === 'done'){ if(!ta.readOnly) ran(); else { msg.className = ''; msg.replaceChildren(); } }
+        else if(how === 'done' || how === 'quiet'){ msg.className = ''; msg.replaceChildren(); if(!ta.readOnly) ran(how === 'done'); }
       });
     }
     const runBtn = h('button', { class:'btn run', type:'button', onclick:compile }, '⚙️ Compile · Compilar');
