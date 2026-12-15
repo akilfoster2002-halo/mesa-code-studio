@@ -99,8 +99,8 @@ async function api(path, opts){ const r = await fetch('/api' + path, { credentia
 
 /* the project, one step at a time: what to do in plain English, and how to tell it is there */
 const STEPS = [
-  ['Ask for the slope', 'Ask the user for the slope of a line (call it m). Turn their answer into a decimal number.', src => /float\s*\(\s*input\s*\(/.test(src)],
-  ['Ask for the y-intercept', 'Ask the user for the y-intercept (call it b) the same way.', src => (src.match(/float\s*\(\s*input\s*\(/g) || []).length >= 2],
+  ['Ask for the slope', 'Make a variable called m. Use the input function to ask the user a question: "What is the slope?" Then cast the answer into a float.', src => /float\s*\(\s*input\s*\(/.test(src)],
+  ['Ask for the y-intercept', 'Make a variable called b. Use the input function to ask the user a question: "What is the y-intercept?" Then cast the answer into a float.', src => (src.match(/float\s*\(\s*input\s*\(/g) || []).length >= 2],
   ['Show the equation', 'Print the equation back to the user, so if they typed 2 and 1 it says y = 2.0x + 1.0', src => /print\s*\([^\n]*y\s*=/.test(src)],
   ['Make the x values', 'Make a list of x values that goes from -10 to 10.', src => /range\s*\(\s*-\s*10/.test(src) || /\[\s*-\s*10\s*,/.test(src)],
   ['Work out every y', 'Make an empty list for the y values. Then go through every x, work out y = m times x plus b, and add it to the list.', src => /for\s+\w+\s+in\b/.test(src) && /\.append\s*\(/.test(src)],

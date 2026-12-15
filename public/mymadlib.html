@@ -217,7 +217,7 @@ async function student(me){
     window.SUP ? SUP.sayBtns('Make a Mad Lib about anything you want.', 'Haz un Mad Lib sobre lo que tú quieras.') : null,
     window.SUP && SUP.on && SUP.s.steps ? h('ol', {},
       h('li', {}, 'Pick a topic. · Escoge un tema.'),
-      h('li', {}, 'Ask for 3 or more words with input(). · Pide 3 o más palabras con input().'),
+      h('li', {}, 'Use input() to ask the user 3 or more questions, like "What is your favorite animal?" · Usa input() para hacerle 3 o más preguntas al usuario, como "What is your favorite animal?"'),
       h('li', {}, 'Print a story that uses every word. · Imprime un cuento que use cada palabra.'),
       h('li', {}, 'Press Compile and play it. · Presiona Compilar y juégalo.')) : null,
     window.SUP && SUP.on && (SUP.s.model || SUP.s.steps) ? h('details', {}, h('summary', {}, '💡 Need a start? · ¿Necesitas ayuda para empezar?'),

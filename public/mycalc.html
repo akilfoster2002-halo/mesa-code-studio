@@ -169,7 +169,7 @@ function runInto(box, job, onRun){
 }
 
 /* color coding: strings green, functions blue, variables yellow, numbers orange, = + pink */
-const FUNCS = new Set(['print','input','float','Decimal','int','str','len','round','abs','type']);
+const FUNCS = new Set(['print','input','float','int','str','len','round','abs','type']);
 const KWS = new Set(['if','elif','else','while','for','in','and','or','not','True','False','None','def','return','import','from','try','except']);
 function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function highlight(src){
@@ -247,13 +247,12 @@ const allClosed = s => s.split('\n').every(x => !/["']/.test(x.replace(/""/g, ''
 const closedCheck = [allClosed, 'a quote or a ( ) is not closed', 'una comilla o un ( ) no está cerrado'];
 const lines = s => s.split('\n').map(x => x.trim());
 const esq = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/* num1 = float(input(...)), or num1 = input(...) and then num1 = float(num1). Decimal is right too: no float math bug like 0.1 + 0.2 */
-const CAST = '(?:float|int|Decimal|decimal\\s*\\.\\s*Decimal)\\s*\\(\\s*';
+/* num1 = float(input(...)), or num1 = input(...) and then num1 = float(num1). */
+const CAST = '(?:float|int)\\s*\\(\\s*';
 const numIn = (s, v) => { const L = lines(s), at = re => L.findIndex(x => re.test(x));
   if(at(new RegExp('^' + v + '\\s*=\\s*' + CAST + 'input\\s*\\(')) >= 0) return true;
   const ask = at(new RegExp('^' + v + '\\s*=\\s*input\\s*\\('));
   return ask >= 0 && L.slice(ask + 1).some(x => new RegExp('^' + v + '\\s*=\\s*' + CAST + v + '\\s*\\)').test(x)); };
-const DEC = ['To use Decimal, make this line 1: ', 'Para usar Decimal, esta es la línea 1.', 'from decimal import Decimal'];
 /* the 4 functions from the labs, and exponent: 2 parameters. [name, icon, sign, order does not matter, English, Spanish] */
 const OPS = [
   ['add', '➕', '+', true, 'a plus b', 'a más b'],
@@ -276,16 +275,16 @@ const TASKS = [
       ['Inside the function, return a to the power of 0.5.', 'Dentro de la función, devuelve a elevado a 0.5.'] ],
     checks:[ closedCheck,
       [s => !!oneIn(s, 'sqrt'), 'def sqrt with 1 parameter and a colon :', 'def sqrt con 1 parámetro y dos puntos :'],
-      [s => returnsOne(s, 'sqrt', p => ['0.5', '.5', '(0.5)', '(1/2)', 'Decimal("")', 'Decimal(0.5)'].map(x => p + '**' + x)), 'sqrt returns a to the power of 0.5 (4 spaces in)', 'sqrt devuelve a elevado a 0.5 (4 espacios adentro)'] ] },
-  { id:'ask', icon:'⌨️', t:'ask for the numbers', tip:DEC,
-    steps:[ ['Make a new variable called sign. Ask the user for an input.', 'Haz una variable nueva llamada sign. Pide al usuario una entrada.'],
-      ['Make a new variable called num1. Ask the user for an input, then cast it into a float or a Decimal.', 'Haz una variable nueva llamada num1. Pide al usuario una entrada y luego conviértela en un float o un Decimal.'],
-      ['If sign is not equal to "sqrt": make a new variable called num2. Ask the user for an input, then cast it into a float or a Decimal.', 'Si sign no es igual a "sqrt": haz una variable nueva llamada num2. Pide al usuario una entrada y luego conviértela en un float o un Decimal.'] ],
+      [s => returnsOne(s, 'sqrt', p => ['0.5', '.5', '(0.5)', '(1/2)'].map(x => p + '**' + x)), 'sqrt returns a to the power of 0.5 (4 spaces in)', 'sqrt devuelve a elevado a 0.5 (4 espacios adentro)'] ] },
+  { id:'ask', icon:'⌨️', t:'ask for the sign and the numbers',
+    steps:[ ['Make a new variable called sign. Use the input function to ask the user a question: "What sign do you want?"', 'Haz una variable nueva llamada sign. Usa la función input para hacerle una pregunta al usuario: "What sign do you want?"'],
+      ['Make a new variable called num1. Use the input function to ask the user a question: "What is the first number?" Then cast the answer into a float.', 'Haz una variable nueva llamada num1. Usa la función input para hacerle una pregunta al usuario: "What is the first number?" Luego convierte la respuesta en un float.'],
+      ['If sign is not equal to "sqrt": make a new variable called num2. Use the input function to ask the user a question: "What is the second number?" Then cast the answer into a float.', 'Si sign no es igual a "sqrt": haz una variable nueva llamada num2. Usa la función input para hacerle una pregunta al usuario: "What is the second number?" Luego convierte la respuesta en un float.'] ],
     checks:[ closedCheck,
-      [/^sign\s*=\s*input\s*\(/m, 'sign asks the user for an input', 'sign le pide una entrada al usuario'],
-      [s => numIn(s, 'num1'), 'num1 asks for an input and casts it into a float or a Decimal', 'num1 pide una entrada y la convierte en un float o un Decimal'],
+      [/^sign\s*=\s*input\s*\(/m, 'sign asks the user a question with input', 'sign le hace una pregunta al usuario con input'],
+      [s => numIn(s, 'num1'), 'num1 asks the user a question with input and casts the answer into a float', 'num1 hace una pregunta con input y convierte la respuesta en un float'],
       [(s, raw) => /^if\s*\(?\s*sign\s*!=\s*["']sqrt["']\s*\)?\s*:/m.test(raw), 'if sign is not equal to "sqrt", with a colon :', 'si sign no es igual a "sqrt", con dos puntos :'],
-      [s => numIn(s, 'num2') && /^\s+num2\s*=/m.test(s) && !/^num2\s*=/m.test(s), 'inside the if, num2 asks for an input and casts it into a float or a Decimal', 'dentro del if, num2 pide una entrada y la convierte en un float o un Decimal'] ] },
+      [s => numIn(s, 'num2') && /^\s+num2\s*=/m.test(s) && !/^num2\s*=/m.test(s), 'inside the if, num2 asks the user a question with input and casts the answer into a float', 'dentro del if, num2 hace una pregunta con input y convierte la respuesta en un float'] ] },
   { id:'if', icon:'🔀', t:'pick the function', all:true,
     steps:SIGNS.map(([op, name, args]) => ['If sign is equal to "' + op + '": make a new variable called result. Set it to ' + name + '(' + args + '). Print result.',
       'Si sign es igual a "' + op + '": haz una variable nueva llamada result. Ponle ' + name + '(' + args + '). Imprime result.']),
