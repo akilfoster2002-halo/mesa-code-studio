@@ -1,10 +1,11 @@
 /* =====================================================================
    TERMINAL PAGE (/terminal): the screen, the editor, Python, the missions
    and the map around the pretend computer in shell.js. See terminal.html.
+   The same page is Password Hunt (/hunt): levels from hunt-levels.js.
    ===================================================================== */
 (function(){
-const $ = id => document.getElementById(id), KEY = 'terminal';
-const { CHAPTERS, MISSIONS } = SHELLMISSIONS;
+const $ = id => document.getElementById(id), HUNTING = /^\/hunt\b/.test(location.pathname), KEY = HUNTING ? 'hunt' : 'terminal';
+const { MISSIONS } = SHELLMISSIONS, { LEVELS } = HUNT;
 function h(tag, attrs, ...kids){
   const el = document.createElement(tag);
   for(const [k, v] of Object.entries(attrs || {})){
@@ -142,7 +143,7 @@ function terminal(me, st, changed, ran){
   // a half line (a question with no Enter) goes in front of the typing box
   const tail = () => { const t = out.textContent; return t.slice(t.lastIndexOf('\n') + 1); };
   const freshLine = () => { if(tail()) write('\n'); };
-  const sh = new Shell({ user:me.username, files:st.fs, cwd:st.cwd, host:{ write, clear:() => out.replaceChildren(), nano, python } });
+  const sh = new Shell({ user:me.username, files:st.fs, cwd:st.cwd, extra:st.extra, host:{ write, clear:() => out.replaceChildren(), nano, python } });
   const promptBits = () => { const [u, c, p, d] = sh.prompt; return [h('span', { class:'u' }, u), c, h('span', { class:'p' }, p), d]; };
   function ready(){ busy = false; stopBtn.hidden = true; line.hidden = false; line.classList.remove('ask'); label.replaceChildren(...promptBits()); inp.value = ''; scroll.scrollTop = scroll.scrollHeight; }
 
@@ -250,6 +251,16 @@ function terminal(me, st, changed, ran){
   return { box, sh, write, focus:() => inp.focus({ preventScroll:true }), refresh:() => { if(!busy) ready(); }, get busy(){ return busy; } };
 }
 
+/* the folders as a list, with the one you are in marked; hidden ones only once you are inside */
+function mapRows(sh){
+    const rows = [], go = (n, p, d) => [...n.d].filter(([k]) => k[0] !== '.' || (sh.cwd + '/').startsWith(p + '/' + k + '/')).sort((a, b) => Shell.isDir(b[1]) - Shell.isDir(a[1]) || a[0].localeCompare(b[0])).forEach(([k, v]) => {
+      const q = p + '/' + k, here = q === sh.cwd; rows.push(h('li', { class:here ? 'here' : null, 'aria-current':here ? 'location' : null, style:'padding-left:' + (6 + d * 18) + 'px' }, (Shell.isDir(v) ? '📁 ' : '📄 ') + k + (here ? '  ◀ you · tú' : ''))); if(Shell.isDir(v)) go(v, q, d + 1); });
+    const top = sh.cwd === sh.home; rows.push(h('li', { class:top ? 'here' : null, 'aria-current':top ? 'location' : null }, '🏠 ~' + (top ? '  ◀ you · tú' : ''))); go(sh.homeNode, sh.home, 1);
+    if(!(sh.cwd + '/').startsWith(sh.home + '/')) rows.push(h('li', { class:'here' }, '📁 ' + sh.cwd + '  ◀ you · tú'));
+    return rows;
+}
+const commandList = sh => h('details', { class:'card more' }, h('summary', {}, '📋 Commands · Comandos'), h('div', { class:'cmds' }, ...Object.values(sh.docs).map(d => h('div', {}, h('code', {}, d[3]), h('div', {}, d[1]), h('div', { class:'es' }, d[2])))));
+
 /* ------------------------------------------------------------ the whole page: terminal + mission + map */
 async function play(me){
   const main = $('main'), saved = h('span', { class:'es', role:'status' });
@@ -272,13 +283,7 @@ async function play(me){
       const next = MISSIONS.findIndex((x, i) => i > at && !done.has(x.id)); at = next < 0 ? firstOpen() : next; drawMission(); save(); drawMap(sh);
     }
   });
-  function drawMap(sh){
-    const rows = [], go = (n, p, d) => [...n.d].filter(([k]) => k[0] !== '.' || (sh.cwd + '/').startsWith(p + '/' + k + '/')).sort((a, b) => Shell.isDir(b[1]) - Shell.isDir(a[1]) || a[0].localeCompare(b[0])).forEach(([k, v]) => {
-      const q = p + '/' + k, here = q === sh.cwd; rows.push(h('li', { class:here ? 'here' : null, 'aria-current':here ? 'location' : null, style:'padding-left:' + (6 + d * 18) + 'px' }, (Shell.isDir(v) ? '📁 ' : '📄 ') + k + (here ? '  ◀ you · tú' : ''))); if(Shell.isDir(v)) go(v, q, d + 1); });
-    const top = sh.cwd === sh.home; rows.push(h('li', { class:top ? 'here' : null, 'aria-current':top ? 'location' : null }, '🏠 ~' + (top ? '  ◀ you · tú' : ''))); go(sh.homeNode, sh.home, 1);
-    if(!(sh.cwd + '/').startsWith(sh.home + '/')) rows.push(h('li', { class:'here' }, '📁 ' + sh.cwd + '  ◀ you · tú'));
-    map.replaceChildren(...rows);
-  }
+  function drawMap(sh){ map.replaceChildren(...mapRows(sh)); }
   function drawMission(){
     const m = MISSIONS[at], n = done.size, nav = [
       h('div', { class:'meter', role:'img', 'aria-label':n + ' of ' + MISSIONS.length + ' missions done' }, h('i', { style:'width:' + 100 * n / MISSIONS.length + '%' })),
@@ -295,28 +300,70 @@ async function play(me){
     mis.replaceChildren(h('h2', {}, m.chapter.icon + ' ' + m.chapter.en + ' · ' + m.chapter.es, done.has(m.id) ? ' ✓' : null), SUP.gloss(en), h('div', { class:'es' }, m.es), SUP.sayBtns(m.en, m.es) || '',
       m.show ? h('div', {}, cmd) : '', h('div', { class:'row' }, tip), hint, ...nav);
   }
-  const cmds = h('details', { class:'card more' }, h('summary', {}, '📋 Commands · Comandos'), h('div', { class:'cmds' }, ...Object.values(Shell.DOCS).map(d => h('div', {}, h('code', {}, d[3]), h('div', {}, d[1]), h('div', { class:'es' }, d[2])))));
   const reset = h('button', { class:'btn', type:'button', onclick:() => {
     if(T.busy || !confirm('Start over with new files? Your missions stay done. · ¿Empezar con archivos nuevos? Tus misiones se quedan.')) return;
     T.sh.load(); drawMission(); changed(T.sh); T.refresh(); T.focus(); } }, '↻ New files · Archivos nuevos');
-  main.append(T.box, h('div', { class:'side' }, mis, h('section', { class:'card more' }, h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, reset)), cmds));
+  main.append(T.box, h('div', { class:'side' }, mis, h('section', { class:'card more' }, h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, reset)), commandList(T.sh)));
   drawMission(); drawMap(T.sh); T.focus();
+}
+
+/* ------------------------------------------------------------ Password Hunt: find the password, unlock the next level
+   Saved as py.code.hunt = {"done":[level ids]}; the files are made again from the user name. */
+async function hunt(me){
+  const main = $('main'), saved = h('span', { class:'es', role:'status' });
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }); let closed = false;
+  try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  let st = {}; try { st = JSON.parse(AS.data.code[KEY]) || {}; } catch(e){}
+  const done = new Set((Array.isArray(st.done) ? st.done : []).filter(id => LEVELS.some(l => l.id === id)));
+  const open = () => { const i = LEVELS.findIndex(l => !done.has(l.id)); return i < 0 ? LEVELS.length : i; };
+  let at = open(), now = null, hints = 0, won = false, T;
+  const card = h('section', { class:'card mis', 'aria-live':'polite' }), map = h('ul', { class:'map' });
+  const drawMap = sh => map.replaceChildren(...mapRows(sh));
+  const make = () => { now = LEVELS[at] ? HUNT.level(me.username, at) : { pw:'', files:{ d:[['trophy.txt', { f:'You found every password!\n¡Encontraste todas las contraseñas!\n' }]] } }; hints = 0; return now.files; };
+  const banner = () => T.write(LEVELS[at] ? '🔒 Level ' + (at + 1) + ' · Nivel ' + (at + 1) + '\n' : '🏆 You opened every lock! · ¡Abriste todos los candados!\n', 'win');
+  const go = i => { if(T.busy) return; at = i; T.sh.load(make()); banner(); T.refresh(); drawMap(T.sh); draw(); T.focus(); };
+  const unlock = { doc:['unlock password', 'open the next level', 'abre el siguiente nivel', 'unlock red-tiger-123'], run(args, io){
+    if(!args.length){ io.write('unlock: type the password too\n', 'err'); io.write('💡 Example: unlock red-tiger-123 · Ejemplo: unlock red-tiger-123\n', 'tip'); return 1; }
+    if(!now.pw || args.join(' ').trim().toLowerCase() !== now.pw){ io.write('🔒 Wrong password. Keep looking! · Contraseña incorrecta. ¡Sigue buscando!\n', 'err'); return 1; }
+    io.write('🔓 Unlocked! · ¡Abierto!\n', 'win'); won = true; return 0; } };
+  T = terminal(me, { fs:make(), extra:{ unlock } }, drawMap, () => {
+    SUP.progress(); if(!won) return; won = false;
+    done.add(LEVELS[at].id); if(!closed) AS.code(KEY, JSON.stringify({ done:[...done] }));
+    at++; T.sh.load(make()); T.write('\n'); banner(); drawMap(T.sh); draw();
+  });
+  function draw(){
+    const l = LEVELS[at], n = done.size, code = x => h('div', {}, h('code', { class:'cmd' }, x));
+    if(closed) saved.textContent = '🔒 Closed: you can play, it does not save · Cerrado: no se guarda';
+    const nav = [h('div', { class:'meter', role:'img', 'aria-label':n + ' of ' + LEVELS.length + ' levels done' }, h('i', { style:'width:' + 100 * n / LEVELS.length + '%' })),
+      h('div', { class:'row' }, h('button', { class:'btn', type:'button', disabled:at <= 0, 'aria-label':'Level before', onclick:() => go(at - 1) }, '◀'), h('span', { class:'es' }, n + ' / ' + LEVELS.length),
+        h('button', { class:'btn', type:'button', disabled:at >= open(), 'aria-label':'Next level', onclick:() => go(at + 1) }, '▶'), h('span', { class:'grow' }), saved)];
+    card.className = 'card mis' + (!l || done.has(l.id) ? ' did' : '');
+    if(!l) return card.replaceChildren(h('div', { class:'do' }, '🏆 You opened every lock!'), h('div', { class:'es' }, '¡Abriste todos los candados!'), ...nav);
+    card.replaceChildren(h('h2', {}, l.icon + ' Level ' + (at + 1) + ' · Nivel ' + (at + 1), done.has(l.id) ? ' ✓' : null), SUP.gloss(h('div', { class:'do' }, l.en)), h('div', { class:'es' }, l.es), SUP.sayBtns(l.en, l.es) || '',
+      h('div', { class:'es', style:'margin-top:10px' }, 'Found it? · ¿La encontraste?'), code('unlock PASSWORD'),
+      hints > 0 ? h('div', { style:'margin-top:10px' }, h('div', {}, '💡 ' + l.idea[0]), h('div', { class:'es' }, l.idea[1])) : '', ...(hints > 1 ? l.cmds.map(code) : []),
+      h('div', { class:'row' }, hints < 2 ? h('button', { class:'btn', type:'button', onclick:() => { hints++; draw(); T.focus(); } }, hints ? '💡 Show the commands · Ver los comandos' : '💡 Hint · Pista') : null), ...nav);
+  }
+  const reset = h('button', { class:'btn', type:'button', onclick:() => go(at) }, '↻ Restart level · Reiniciar nivel');
+  main.append(T.box, h('div', { class:'side' }, card, h('section', { class:'card more' }, h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, reset)), commandList(T.sh)));
+  banner(); draw(); drawMap(T.sh); T.focus();
 }
 
 /* ------------------------------------------------------------ the teacher: who did what */
 async function progress(){
   const main = $('main'); main.className = 'list'; let rows = [];
   try { const r = await fetch('/api/admin/learn', { credentials:'same-origin' }); if(!r.ok) throw 0; rows = (await r.json()).filter(x => !x.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
-  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0];
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0]; const ALL = HUNTING ? LEVELS : MISSIONS;
   const draw = () => main.replaceChildren(h('div', { class:'row' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' go' : ''), type:'button', onclick:() => { period = p; draw(); } }, 'Period ' + p))),
-    h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Missions'), h('th', {}, 'Next one')), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
+    h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, HUNTING ? 'Levels' : 'Missions'), h('th', {}, 'Next one')), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
       const raw = ((r.py || {}).code || {})[KEY]; let d = []; try { d = JSON.parse(raw).done || []; } catch(e){}
-      const n = MISSIONS.filter(m => d.includes(m.id)).length, next = MISSIONS.find(m => !d.includes(m.id));
-      return h('tr', {}, h('td', {}, h('b', {}, r.name)), h('td', {}, n + ' / ' + MISSIONS.length, h('div', { class:'meter', style:'margin-top:4px' }, h('i', { style:'width:' + 100 * n / MISSIONS.length + '%' }))),
-        h('td', {}, !raw ? '— Not started' : next ? next.chapter.icon + ' ' + next.en : '🎉 Done')); })));
+      const n = ALL.filter(m => d.includes(m.id)).length, next = ALL.find(m => !d.includes(m.id));
+      return h('tr', {}, h('td', {}, h('b', {}, r.name)), h('td', {}, n + ' / ' + ALL.length, h('div', { class:'meter', style:'margin-top:4px' }, h('i', { style:'width:' + 100 * n / ALL.length + '%' }))),
+        h('td', {}, !raw ? '— Not started' : next ? (next.icon || next.chapter.icon) + ' ' + next.en : '🎉 Done')); })));
   draw();
 }
 
+if(HUNTING){ document.title = 'Password Hunt'; document.querySelector('header h1').textContent = '🔐 Password Hunt · Caza de contraseñas'; }
 (async () => {
   let me = null;
   try { const r = await fetch('/api/me', { credentials:'same-origin' }); me = await r.json(); me = me && (me.user || me); } catch(e){}
@@ -326,8 +373,8 @@ async function progress(){
   }
   $('who').textContent = me.name || me.username;
   const list = me.role === 'teacher' && location.hash === '#progress';
-  if(me.role === 'teacher'){ $('tools').append(h('a', { href:list ? '/terminal' : '#progress' }, list ? '⌨️ Terminal' : '👥 Progress')); addEventListener('hashchange', () => location.reload()); }
+  if(me.role === 'teacher'){ $('tools').append(h('a', { href:list ? location.pathname : '#progress' }, list ? (HUNTING ? '🔐 Play' : '⌨️ Terminal') : '👥 Progress')); addEventListener('hashchange', () => location.reload()); }
   SUP.init(me, KEY);
-  if(list) progress(); else play(me);
+  if(list) progress(); else if(HUNTING) hunt(me); else play(me);
 })();
 })();

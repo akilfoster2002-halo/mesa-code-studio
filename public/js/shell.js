@@ -7,6 +7,7 @@
      host.write(text, cls)      show text (cls: '', 'err', 'tip', 'dir')
      host.clear()               clear the screen
      host.nano(path)            → Promise, open the editor
+     extra: { name:{ doc, run(args, io) } }   commands only this page has
      host.python({ path, args, stdin, write }) → Promise<exit code>
    await sh.run(line)           run what was typed; → { line, cmds:[{ name, args, code, out }] }
    sh.complete(text)            Tab: { text, options }
@@ -49,12 +50,14 @@
     rmdir:['rmdir folder', 'delete an empty folder', 'borra una carpeta vacía', 'rmdir robots'],
     python:['python file.py', 'run a Python program', 'corre un programa de Python', 'python hello.py'],
     grep:['grep [-i] [-n] [-r] word file', 'find the lines that have a word', 'busca las líneas que tienen una palabra', 'grep robot notes.txt'],
-    find:['find [folder] [-name "x"] [-type f|d]', 'find files by name', 'busca archivos por nombre', 'find . -name "*.txt"'],
+    find:['find [folder] [-name "x"] [-type f|d] [-size 20c]', 'find files by name or size', 'busca archivos por nombre o tamaño', 'find . -name "*.txt"'],
     head:['head [-n 10] file', 'show the first lines', 'muestra las primeras líneas', 'head -n 2 readme.txt'],
     tail:['tail [-n 10] file', 'show the last lines', 'muestra las últimas líneas', 'tail -n 2 readme.txt'],
     wc:['wc [-l] [-w] [-c] file', 'count lines, words and characters', 'cuenta líneas, palabras y caracteres', 'wc readme.txt'],
     sort:['sort [-r] [-n] file', 'put the lines in order', 'ordena las líneas', 'sort names.txt'],
-    uniq:['uniq file', 'drop repeated lines', 'quita líneas repetidas', 'sort names.txt | uniq'],
+    uniq:['uniq [-u] [-d] [-c] file', 'drop repeated lines (-u: only lines with no copy)', 'quita líneas repetidas (-u: solo las que no tienen copia)', 'sort names.txt | uniq'],
+    file:['file name', 'say what kind of file it is', 'dice qué tipo de archivo es', 'file readme.txt'],
+    base64:['base64 [-d] file', 'turn text into base64 (-d: decode, turn it back)', 'convierte texto a base64 (-d: decodifica, lo regresa)', 'base64 -d code.txt'],
     whoami:['whoami', 'show your user name', 'muestra tu usuario', 'whoami'],
     date:['date', 'show the date and time', 'muestra la fecha y la hora', 'date'],
     history:['history', 'list what you typed before', 'lista lo que escribiste antes', 'history'],
@@ -134,6 +137,7 @@
     constructor(o = {}){
       this.user = (o.user || 'student').replace(/[^a-z0-9_-]/gi, '') || 'student';
       this.home = '/home/' + this.user;
+      this.extra = o.extra || {}; this.docs = { ...DOCS, ...Object.fromEntries(Object.entries(this.extra).map(([k, x]) => [k, x.doc])) };
       this.host = o.host || { write(){}, clear(){} };
       this.history = [];
       this.vars = new Map([['HOME', this.home], ['USER', this.user], ['?', '0']]);
@@ -142,7 +146,7 @@
     load(files, cwd){
       const h = files ? fromJSON(files) : START();
       this.homeNode = isDir(h) ? h : START();
-      this.root = dir([ ['bin', dir(Object.keys(DOCS).map(k => [k, file('')]))], ['home', dir([[this.user, this.homeNode]])], ['tmp', dir()] ]);
+      this.root = dir([ ['bin', dir(Object.keys(this.docs).map(k => [k, file('')]))], ['home', dir([[this.user, this.homeNode]])], ['tmp', dir()] ]);
       this.cwd = this.home; this.old = this.home;
       if(cwd && isDir(this.node(cwd))) this.cwd = cwd;
     }
@@ -289,12 +293,13 @@
       const set = /^([A-Za-z_]\w*)=(.*)$/s.exec(name);
       if(set && !args.length){ this.vars.set(set[1], set[2]); return 0; }
       const id = ALIAS[name] || name;
+      if(Object.prototype.hasOwnProperty.call(this.extra, id)) return this.extra[id].run(args, io);
       if(Object.prototype.hasOwnProperty.call(CMDS, id)) return this.guard(() => CMDS[id].call(this, args, io));
       if(name.startsWith('./') || name.includes('/')){
         if(/\.py$/.test(name) && this.node(name)) throw Object.assign(new ShErr(`bash: ${name}: Permission denied`, `Type python ${name.replace(/^\.\//, '')} · Escribe python ${name.replace(/^\.\//, '')}`), { code:126 });
         throw Object.assign(noSuch('bash', name), { code:127 });
       }
-      const low = name.toLowerCase(), known = Object.keys(DOCS);
+      const low = name.toLowerCase(), known = Object.keys(this.docs);
       const like = low === 'cd..' ? 'cd ..' : /\.py$/.test(low) && this.node(name) ? 'python ' + name : known.includes(low) ? low
         : known.map(k => [near(low, k), k]).filter(([d, k]) => d === 1 && k.length > 1).map(x => x[1])[0];
       throw Object.assign(new ShErr(`bash: ${name}: command not found`, like ? `Did you mean: ${like} · ¿Quisiste decir: ${like}` : TIP.help), { code:127 });
@@ -305,7 +310,7 @@
       const m = /(?:[^\s\\|;&<>]|\\.)*$/.exec(line), word = m[0], before = line.slice(0, m.index), first = !before.trim() || /[|;&]\s*$/.test(before);
       const raw = word.replace(/\\(.)/g, '$1'), cut = raw.lastIndexOf('/') + 1, base = raw.slice(0, cut), part = raw.slice(cut);
       let opts;
-      if(first && !cut) opts = Object.keys(DOCS).filter(k => k.startsWith(part)).map(k => [k, ' ']);
+      if(first && !cut) opts = Object.keys(this.docs).filter(k => k.startsWith(part)).map(k => [k, ' ']);
       else {
         const n = this.node(base || '.'); if(!isDir(n)) return { text:line, options:[] };
         const only = /(^|[|;&]\s*)(cd|rmdir)\s+$/.test(before);
@@ -330,7 +335,7 @@
       for(let j = 1; j < a.length; j++){
         const c = a[j];
         if(take.includes(c)){ f[c] = a.slice(j + 1) || args[++i]; if(f[c] == null) throw new ShErr(`${who}: option requires an argument -- '${c}'`, `man ${who}`); break; }
-        if(!ok.includes(c)) throw new ShErr(`${who}: invalid option -- '${c}'`, `Type man ${who} · Escribe man ${who}`);
+        if(!ok.includes(c)) throw new ShErr(`${who}: invalid option -- '${c}'`, args[i].length > 2 ? `Is it a file name? Put ./ in front: ./${a} · ¿Es un archivo? Pon ./ antes: ./${a}` : `Type man ${who} · Escribe man ${who}`);
         f[c] = true;
       }
     }
@@ -396,8 +401,8 @@
       io.write(`\n${d} folders, ${n} files\n`);
     },
     cat(args, io){
-      if(!args.length) return void inputs(this, 'cat', [], io).forEach(([, t]) => io.write(t));
-      return each(this, args, p => { const t = this.read('cat', p); io.write(t + (io.tty && t && !t.endsWith('\n') ? '\n' : '')); });
+      const { f, rest } = flags('cat', args, 'n'); if(!rest.length) return void inputs(this, 'cat', [], io).forEach(([, t]) => io.write(t)); let n = 0;
+      return each(this, rest, p => { let t = this.read('cat', p); if(f.n) t = linesOf(t).map(x => String(++n).padStart(6) + '  ' + x + '\n').join(''); io.write(t + (io.tty && t && !t.endsWith('\n') ? '\n' : '')); });
     },
     mkdir(args){
       const { f, rest } = flags('mkdir', args, 'p'); needs('mkdir', 1, rest);
@@ -451,9 +456,20 @@
       io.write(l.map(x => x + '\n').join(''));
     },
     uniq(args, io){
-      const { f, rest } = flags('uniq', args, 'c'), out = [];
+      const { f, rest } = flags('uniq', args, 'cud'), out = [];
       inputs(this, 'uniq', rest, io).flatMap(([, t]) => linesOf(t)).forEach(x => { const e = out[out.length - 1]; if(e && e[0] === x) e[1]++; else out.push([x, 1]); });
-      io.write(out.map(([x, n]) => (f.c ? String(n).padStart(7) + ' ' : '') + x + '\n').join(''));
+      io.write(out.filter(([, n]) => (!f.u || n === 1) && (!f.d || n > 1)).map(([x, n]) => (f.c ? String(n).padStart(7) + ' ' : '') + x + '\n').join(''));
+    },
+    file(args, io){
+      const { rest } = flags('file', args, ''); needs('file', 1, rest); const w = Math.max(...rest.map(p => p.length)) + 2;
+      return each(this, rest, p => { const n = this.node(p); if(!n) throw noSuch('file', p);
+        io.write((p + ':').padEnd(w) + (isDir(n) ? 'directory' : !n.f ? 'empty' : /[\u0000-\u0008\ufffd]/.test(n.f) ? 'data' : /\.py$/.test(p) ? 'Python script, ASCII text' : /[^\u0000-\u007f]/.test(n.f) ? 'UTF-8 text' : 'ASCII text') + '\n'); });
+    },
+    base64(args, io){
+      const { f, rest } = flags('base64', args, 'dD'), t = inputs(this, 'base64', rest, io).map(x => x[1]).join('');
+      if(!f.d && !f.D) return io.write(btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/(.{76})(?=.)/g, '$1\n') + '\n');
+      let b; try { b = atob(t.replace(/\s/g, '')); } catch(e){ throw new ShErr('base64: invalid input', 'This text is not base64. · Este texto no es base64.'); }
+      io.write(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
     },
     grep(args, io){
       const { f, rest } = flags('grep', args, 'inrRvcl'), pat = rest.shift(); if(pat == null) needs('grep', 1, []);
@@ -469,20 +485,21 @@
       return code ? 2 : hit ? 0 : 1;
     },
     find(args, io){
-      const at = []; let i = 0, re = null, type = null; while(i < args.length && !args[i].startsWith('-')) at.push(args[i++]);
+      const at = []; let i = 0, re = null, type = null, size = null; while(i < args.length && !args[i].startsWith('-')) at.push(args[i++]);
       for(; i < args.length; i += 2){ const v = args[i + 1];
-        if(v != null && /^-i?name$/.test(args[i])) re = new RegExp(globRe(v).source, args[i] === '-iname' ? 'i' : ''); else if(args[i] === '-type' && /^[fd]$/.test(v || '')) type = v;
+        if(v != null && /^-i?name$/.test(args[i])) re = new RegExp(globRe(v).source, args[i] === '-iname' ? 'i' : ''); else if(args[i] === '-type' && /^[fd]$/.test(v || '')) type = v; else if(args[i] === '-size' && /^[+-]?\d+c$/.test(v || '')) size = v;
         else throw new ShErr(`find: cannot use '${args.slice(i).join(' ')}'`, `Example: ${DOCS.find[3]} · Ejemplo: ${DOCS.find[3]}`); }
-      const go = (p, n, name) => { if((!re || re.test(name)) && (!type || (type === 'd') === isDir(n))) io.write(p + '\n'); if(isDir(n)) [...n.d].sort((a, b) => byName(a[0], b[0])).forEach(([k, v]) => go(p.replace(/\/*$/, '/') + k, v, k)); };
+      const fits = n => { const k = isDir(n) ? 4096 : n.f.length, s = Math.abs(parseInt(size, 10)); return size[0] === '+' ? k > s : size[0] === '-' ? k < s : k === s; };
+      const go = (p, n, name) => { if((!re || re.test(name)) && (!type || (type === 'd') === isDir(n)) && (!size || fits(n))) io.write(p + '\n'); if(isDir(n)) [...n.d].sort((a, b) => byName(a[0], b[0])).forEach(([k, v]) => go(p.replace(/\/*$/, '/') + k, v, k)); };
       return each(this, at.length ? at : ['.'], p => { const n = this.node(p); if(!n) throw noSuch('find', p); go(p, n, p.split('/').pop()); });
     },
     help(args, io){
       if(args[0]) return CMDS.man.call(this, args, io);
-      for(const [k, d] of Object.entries(DOCS)){ io.write(k.padEnd(9), 'dir'); io.write(d[1] + '\n'); io.write(' '.repeat(9) + d[2] + '\n', 'tip'); }
+      for(const [k, d] of Object.entries(this.docs)){ io.write(k.padEnd(9), 'dir'); io.write(d[1] + '\n'); io.write(' '.repeat(9) + d[2] + '\n', 'tip'); }
     },
     man(args, io){
       if(!args[0]) throw new ShErr('What manual page do you want?', 'Example: man ls · Ejemplo: man ls');
-      const k = ALIAS[args[0]] || args[0], d = Object.prototype.hasOwnProperty.call(DOCS, k) && DOCS[k]; if(!d) throw new ShErr(`No manual entry for ${args[0]}`, TIP.help);
+      const k = ALIAS[args[0]] || args[0], d = Object.prototype.hasOwnProperty.call(this.docs, k) && this.docs[k]; if(!d) throw new ShErr(`No manual entry for ${args[0]}`, TIP.help);
       io.write(k + '\n', 'dir'); io.write(`  ${d[1]}\n`); io.write(`  ${d[2]}\n`, 'tip'); io.write(`  use:     ${d[0]}\n  example: ${d[3]}\n`);
     },
     async nano(args, io){

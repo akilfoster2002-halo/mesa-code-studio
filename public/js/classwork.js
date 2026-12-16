@@ -19,6 +19,7 @@
   const prog = (n, of, text) => ({ state:n >= of ? 'done' : n > 0 ? 'started' : 'none', pct:of ? Math.round(100 * Math.min(n, of) / of) : 0, text });
   const FEEDBACK_SLIPS = 4;
   const TERMINAL_MISSIONS = 21;         // how many are in shell-missions.js
+  const HUNT_LEVELS = 9;                // how many are in hunt-levels.js
   // a page typed in the editor (My Resume, Website Presentation): done = turned in (as in Google Classroom);
   // its checklist shows how far the page is
   const siteStatus = (key, due) => d => { const x = (d.learn && d.learn[key]) || { len:0, has:[], ok:false }, of = HL.SITES[key].parts.length;
@@ -85,6 +86,12 @@
         line:{ en:'Use a computer with no buttons: type commands to move around, make files and run Python.', es:'Usa una computadora sin botones: escribe comandos para moverte, crear archivos y correr Python.' },
         status:d => { const x = (d.learn && d.learn.py) || {}; let n = 0; try { n = new Set(JSON.parse((x.code || {}).terminal).done).size; } catch(e){}
           return prog(n, TERMINAL_MISSIONS, n ? n + ' / ' + TERMINAL_MISSIONS : ''); } },
+      // Password Hunt: 9 levels like OverTheWire's Bandit, in the same terminal; each password opens the next level. Starts hidden.
+      { id:'pyhunt', kind:'assignment', hidden:true, at:'2026-12-16T14:00:00Z', icon:'🔐', title:{ en:'Password Hunt', es:'Caza de contraseñas' },
+        href:'/hunt',
+        line:{ en:'9 locked levels. Use terminal commands to find each password.', es:'9 niveles cerrados. Usa comandos de la terminal para encontrar cada contraseña.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}; let n = 0; try { n = new Set(JSON.parse((x.code || {}).hunt).done).size; } catch(e){}
+          return prog(n, HUNT_LEVELS, n ? n + ' / ' + HUNT_LEVELS : ''); } },
       // Python Class 1 build: a Snack Shop web page that Python fills in (variables, data types, if)
       { id:'pyshop', kind:'assignment', at:'2026-11-30T14:00:00Z', icon:'🍕', title:{ en:'Snack Shop Receipt', es:'Recibo de la tienda' },
         href:'/pyshop',     // opens full screen (no frame: the editor needs the whole width)
@@ -227,6 +234,6 @@
     return item.status({ ...d, learn:(d && d.learn) || {} });
   }
 
-  const CLASSWORK = { TERMINAL_MISSIONS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
+  const CLASSWORK = { TERMINAL_MISSIONS, HUNT_LEVELS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
   if(typeof module !== 'undefined' && module.exports) module.exports = CLASSWORK; else root.CLASSWORK = CLASSWORK;
 })(typeof window !== 'undefined' ? window : this);

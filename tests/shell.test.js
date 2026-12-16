@@ -110,3 +110,27 @@ test('Classwork knows how many missions there are', () => {
   const at = done => C.status(it, C.studentData({ py:{ code:{ terminal:JSON.stringify({ done }) } } }, null, []));
   assert.deepStrictEqual([at([]).state, at(['pwd']).text, at(MISSIONS.map(m => m.id)).state], ['none', '1 / 21', 'done']);
 });
+
+test('Password Hunt: every level opens with its own hint, the password is different for each student', async () => {
+  const { LEVELS, level } = require('../public/js/hunt-levels.js'), C = require('../public/js/classwork.js');
+  assert.strictEqual(C.HUNT_LEVELS, LEVELS.length);
+  for(const user of ['ana', 'leo', 'maya', 'sam', 'zoe', 'kim']) for(let i = 0; i < LEVELS.length; i++){
+    const l = LEVELS[i], x = level(user, i); assert.deepStrictEqual(level(user, i), x, 'the same each time');
+    const { sh, go } = make({ files:x.files }); assert.ok(sh.size() < Shell.MAX / 1.2, l.id + ' fits'); let out = '';
+    for(const c of l.cmds){
+      if(c === 'cat THE-FILE'){ assert.strictEqual(out.trim().split('\n').length, 1, 'one file has that size'); out = (await go('cat ' + out.trim())).out; }
+      else if(l.id === 'type' && c.startsWith('cat')){ const t = out.split('\n').filter(y => y.includes('ASCII text')); assert.strictEqual(t.length, 1); out = (await go('cat ' + t[0].split(':')[0])).out; }
+      else { const r = await go(c); assert.strictEqual(r.err, '', c); out = r.out; }
+    }
+    assert.ok(out.includes(x.pw), user + ' ' + l.id); assert.ok(out.length < 120, l.id + ': only the password is left');
+  }
+  assert.ok(new Set(['ana', 'leo', 'maya', 'sam', 'zoe', 'kim'].map(u => level(u, 0).pw)).size > 4);
+});
+
+test('file, base64, uniq -u, find -size, names with a dash', async () => {
+  const { go } = make(); await go('echo hi > ./-x; touch empty');
+  assert.match((await go('cat -x')).err, /invalid option/); assert.match((await go('cat -xyz')).tip, /\.\/-xyz/); assert.strictEqual((await go('cat ./-x')).out, 'hi\n');
+  assert.strictEqual((await go('file empty Games ./-x')).out, 'empty: empty\nGames: directory\n./-x:  ASCII text\n');
+  assert.strictEqual((await go('echo "ñ hola" | base64 | base64 -d')).out, 'ñ hola\n'); assert.match((await go('echo "%%" | base64 -d')).err, /invalid input/);
+  assert.strictEqual((await go('find . -size 3c')).out, './-x\n'); assert.strictEqual((await go('cat -n ./-x')).out, '     1  hi\n');
+});
