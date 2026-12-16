@@ -200,6 +200,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/advfunctions' || pathname === '/advfunctions/') pathname = '/advfunctions.html';
   if(pathname === '/advfunctions2' || pathname === '/advfunctions2/') pathname = '/advfunctions2.html';   // Advanced Functions 2: sign check + if/else around each function   // Advanced Functions Lab: add, subtract, multiply, divide
   if(pathname === '/supports' || pathname === '/supports/') pathname = '/supports.html';   // teacher: accommodations + live board
+  if(pathname === '/htmlthink' || pathname === '/htmlthink/') pathname = '/htmlthink.html';   // HTML: Figure It Out, puzzles (only some students)
   if(pathname === '/typehtml' || pathname === '/typehtml/') pathname = '/typehtml.html';   // Intro to HTML: Typing Practice (only some students)
   if(pathname === '/typing' || pathname === '/typing/') pathname = '/typing.html';      // Code Typing Practice (only some students)
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';
@@ -1020,7 +1021,7 @@ async function keepVersion(owner, S, text, t, by){
 /* a typed page (My Resume, Website Presentation, Game Website) the teacher has locked for a class:
    its students can open and read it, not change it, turn it in or unsubmit it (Classwork setting `locked`) */
 /* the Python labs a teacher can close per period: Classwork item -> py.code key */
-const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pyterminal:'terminal', pyhunt:'hunt' };
+const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pyterminal:'terminal', pyhunt:'hunt', webthink:'htmlthink' };
 async function lockedPy(u){
   if(!u || u.role !== 'student' || !u.period) return [];
   const work = (((await store.getClass(String(u.period))) || {}).data || {}).work || {};

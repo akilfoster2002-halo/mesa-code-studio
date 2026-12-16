@@ -39,6 +39,8 @@ student goes straight to their own class. Each class has:
   to the list and change `TERMINAL_MISSIONS` in `classwork.js`.
 - **Intro to HTML: Typing Practice** (`/typehtml`) — Code Typing Practice with HTML: 8 small pages, 44 lines, the web page
   grows beside the typing. Shown only to the students in its `only` list in `classwork.js`.
+- **HTML: Figure It Out** (`/htmlthink`) — 10 puzzles (`js/html-puzzles.js`): change the code until your page matches the goal
+  page, then make a page of your own. Shown only to the students in its `only` list. The teacher sees checks and hints used per puzzle.
 - **Password Hunt** (`/hunt`, starts hidden) — 9 levels in the spirit of OverTheWire's Bandit, on the same page
   (`js/hunt-levels.js`). Find the password, `unlock` it, get the next level. Passwords are made from the user
   name, so each student's are different. Saved as `learn.py.code.hunt`; count: `HUNT_LEVELS` in `classwork.js`.

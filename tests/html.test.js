@@ -46,7 +46,7 @@ test('Classwork: Game Design (the block game) and Game Feedback are the built-in
   for(const it of C.ITEMS){ assert.ok((it.href || it.site) && it.title.en && it.title.es && it.line.en && it.line.es, it.id); assert.match(it.id, /^[a-z0-9-]{1,30}$/); }
   const empty = C.studentData(null, null, []);
   for(const a of C.ASSIGNMENTS) assert.strictEqual(C.status(a, empty).state, 'none', a.id);
-  assert.deepStrictEqual(C.ASSIGNMENTS.map(a => a.id), ['game', 'feedback', 'html', 'wiki', 'gameweb', 'site', 'pytrycalc', 'pymycalc', 'pyterminal', 'pyhunt', 'pyshop', 'pyquiz', 'pyquiz2', 'pymadlib', 'pymymadlib', 'pyadventure', 'pyfunctions', 'pyadvfuncs', 'pyadvfuncs2', 'pybasics', 'pygraph']);   // block game, feedback, HTML Practice, Website Presentation, Game Website, My Resume, Snack Shop
+  assert.deepStrictEqual(C.ASSIGNMENTS.map(a => a.id), ['game', 'feedback', 'html', 'webthink', 'wiki', 'gameweb', 'site', 'pytrycalc', 'pymycalc', 'pyterminal', 'pyhunt', 'pyshop', 'pyquiz', 'pyquiz2', 'pymadlib', 'pymymadlib', 'pyadventure', 'pyfunctions', 'pyadvfuncs', 'pyadvfuncs2', 'pybasics', 'pygraph']);   // block game, feedback, HTML Practice, Website Presentation, Game Website, My Resume, Snack Shop
   const fb = n => C.status(C.ITEMS.find(i => i.id === 'feedback'), C.studentData(null, null, [], {}, false, Array(n).fill({})));
   assert.deepStrictEqual([fb(0).state, fb(3).state, fb(4).state, fb(1).text], ['none', 'started', 'done', '1 / 4 💬']);
   const by = d => C.status(C.ITEMS.find(i => i.id === 'game'), d);
@@ -181,4 +181,13 @@ test('HTML Typing Practice: Classwork has the right number of lines, every tag o
   assert.strictEqual(C.status(it, C.studentData({ py:{ code:{ typehtml:String(n / 2) } } }, null, [])).pct, 50);
   for(const p of PROGS){ const open = []; for(const [, end, tag] of p.lines.map(l => l[0]).join('\n').matchAll(/<(\/?)([a-z][a-z0-9]*)[^>]*>/g)) if(tag !== 'hr'){ if(end) assert.strictEqual(open.pop(), tag, p.t); else open.push(tag); }
     assert.deepStrictEqual(open, [], p.t); for(const l of p.lines) assert.ok(l[1] && l[2] && /^[\x20-\x7e]+$/.test(l[0]), l[0]); }
+});
+
+test('HTML Figure It Out: goals are well-formed, starts are not the answer, tag trouble is found', () => {
+  const { PUZZLES, tagTrouble:T } = require('../public/js/html-puzzles.js'), C = require('../public/js/classwork.js');
+  for(const p of PUZZLES){ assert.strictEqual(T(p.goal || p.example), null, p.id); assert.notStrictEqual(p.start, p.goal); assert.ok(p.t[1] && p.say[1] && p.hints.length === 2 && p.hints.every(x => x[0] && x[1]), p.id);
+    for(const x of p.hints) if(x[2] && p.goal) assert.ok(x[2] !== p.goal, p.id + ': a hint is not the answer'); }
+  assert.match(T('<h1>a<h1>').en, /two <h1>/); assert.match(T('<h1>a</p>').en, /must match/); assert.match(T('<p>a').en, /Close it/); assert.match(T('a</p>').en, /nothing opened/); assert.match(T('<p>a</p').en, /missing its >/); assert.match(T('<p style="x>a</p>').en, /quote/);
+  assert.strictEqual(T('<hr>\n<p>a</p>'), null); assert.strictEqual(T(''), null);
+  assert.ok(C.status(C.ITEMS.find(i => i.id === 'webthink'), C.studentData({ py:{ code:{ htmlthink:JSON.stringify({ done:PUZZLES.map(p => p.id) }) } } }, null, [])).text.startsWith(PUZZLES.length + ' / ' + PUZZLES.length));
 });

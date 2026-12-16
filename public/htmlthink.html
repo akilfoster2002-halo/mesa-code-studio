@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     HTML: FIGURE IT OUT — after HTML Typing Practice (typehtml.html), with some
+     thinking: the goal page and the student's page are side by side, and they
+     change the code until the two match. Then a page of their own.
+     The puzzles are in js/html-puzzles.js. Any answer that makes the same page is right.
+     Shown only to the students in the Classwork item's "only" list.
+     Saved as py.code.htmlthink = {"done":[ids],"code":{id:code},"hints":{id:n},"tries":{id:n}}, py.in.htmlthink.
+     ===================================================================== -->
+<title>HTML: Figure It Out</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%236a3fb5'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#6a3fb5; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:1100px; margin:0 auto; padding:16px; }
+  .es{ color:var(--muted); font-size:15px; }
+  .muted{ color:var(--muted); }
+  .card{ background:#fff; border-radius:12px; padding:14px 18px; margin:0 0 14px; border-left:6px solid var(--yellow); }
+  .card h2{ margin:0 0 6px; font-size:20px; }
+  .card.how{ border-left-color:var(--blue); } .card.mine{ border-left-color:var(--green); }
+  .card.done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
+  pre, code{ font:600 18px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; white-space:pre; }
+  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; } .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); } .btn.go{ background:var(--blue); font-size:19px; padding:12px 24px; }
+  .web{ border:2px solid #dde3ef; border-radius:10px; overflow:hidden; background:#fff; margin-bottom:14px; }
+  .web .tab{ background:#e6ebf5; padding:8px 12px; font:600 14px system-ui; color:var(--muted); } .web iframe{ display:block; width:100%; height:300px; border:0; }
+  .bar{ height:12px; background:#eef1f7; border-radius:6px; margin-top:8px; overflow:hidden; } .bar div{ height:100%; background:var(--green); }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; margin-bottom:14px; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; } td.c{ text-align:center; }
+  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  [hidden]{ display:none !important; }
+  .two{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; margin-top:10px; } @media (max-width:700px){ .two{ grid-template-columns:minmax(0, 1fr); gap:8px; } }
+  .web{ margin:0; } .web iframe{ height:200px; } .web.goal{ border-color:var(--yellow); } .web.goal .tab{ background:#fff3c4; color:#6b5200; }
+  .say{ font-size:20px; font-weight:700; }
+  .ed{ position:relative; margin-top:12px; border-radius:8px; background:var(--panel); }
+  .ed textarea, .ed pre{ margin:0; border:0; padding:12px 14px; font:600 19px/1.55 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre-wrap; overflow-wrap:break-word; letter-spacing:0; tab-size:2; }
+  .ed textarea{ position:relative; z-index:1; display:block; width:100%; resize:none; overflow:hidden; border-radius:8px; background:transparent; color:transparent; caret-color:#fff; }
+  .ed textarea::selection{ background:rgba(120,160,255,.35); color:transparent; }
+  .ed pre{ position:absolute; inset:0; color:var(--code); pointer-events:none; overflow:hidden; }
+  .msg{ border-radius:8px; padding:10px 14px; margin-top:10px; background:#fff4d6; } .msg.ok{ background:#e8f7ec; } .msg b{ font-size:18px; }
+  .hint{ background:#f1ecfb; border-radius:8px; padding:10px 14px; margin-top:10px; } .hint pre.show{ margin:8px 0 0; }
+  .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .dot{ width:38px; height:38px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 15px system-ui; cursor:pointer; }
+  .dot.fill{ background:#26863f; border-color:#26863f; color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; }
+  .list{ list-style:none; padding:0; margin:10px 0 0; display:flex; flex-wrap:wrap; gap:8px; } .list li{ border-radius:20px; padding:4px 14px; font-weight:700; background:#eef1f7; color:var(--muted); } .list li.ok{ background:#e8f7ec; color:#1d7a39; }
+  .btn.light{ background:#e6ebf5; color:var(--ink); } .btn.run{ background:#26863f; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🧩 HTML: Figure It Out · Resuélvelo</h1><span id="who"></span></header>
+<main id="main"></main>
+<script src="/js/html-lessons.js"></script>
+<script src="/js/classwork.js"></script>
+<script src="/js/html-puzzles.js"></script>
+<script src="/js/autosave.js"></script>
+<script src="/js/supports.js"></script>
+<script src="/js/cheatsheet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
+  if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
+  if(!r.ok) throw new Error(r.statusText); return r.json(); }
+
+
+/* the web page the lines make, in a sandboxed frame; the page's <title> shows on its tab */
+const web = (code, label, cls) => {
+  const f = h('iframe', { sandbox:'allow-popups allow-popups-to-escape-sandbox', title:'Your web page' }), t = (code.match(/<title>(.*?)<\/title>/) || [])[1];
+  f.srcdoc = '<base target="_blank"><style>body{font:18px/1.4 system-ui,sans-serif;margin:14px}</style>' + code.replace('<!DOCTYPE html>', '');
+  return h('div', { class:'web' + (cls || '') }, h('div', { class:'tab' }, label || '🌐 ' + (t || 'Your page · Tu página')), f);
+};
+/* color coding: tags blue, attributes yellow, "values" green */
+function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function highlight(src){
+  return src.replace(/(\s+)|(<!?\/?[A-Za-z][A-Za-z0-9]*)|(>)|([a-z]+)(=)("[^"]*")|([^<>]+?(?=\s[a-z]+="|[<>]|$))|([\s\S])/g,
+    (m, gap, tag, end, at, eq, val, text) => gap ? m : tag || end ? '<span class="f">' + esc(m) + '</span>' : at ? '<span class="v">' + at + '</span><span class="o">=</span><span class="s">' + esc(val) + '</span>' : esc(m)) + '\n';
+}
+
+const KEY = 'htmlthink', { PUZZLES, tagTrouble } = HTMLPUZZLES;
+
+/* ---- is it the same page? What each piece is, in order: not spaces, capitals or how it was typed ---- */
+const SAME = { STRONG:'B', EM:'I' };
+function pieces(code){
+  const out = [], go = (n, path) => n.childNodes.forEach(k => {
+    if(k.nodeType === 3){ const t = k.nodeValue.replace(/\s+/g, ' ').trim(); if(t) out.push({ t, path:path.join('>') }); }
+    else if(k.nodeType === 1){ const el = document.createElement('i'); el.style.cssText = k.getAttribute('style') || '';
+      const tag = SAME[k.tagName] || k.tagName, look = ['color', 'backgroundColor', 'fontSize'].map(p => el.style[p]).join('|');
+      const here = [...path, tag + (look === '||' ? '' : '(' + look + ')')]; if(tag === 'HR') out.push({ t:'—', hr:true, path:here.join('>') }); go(k, here); } });
+  go(new DOMParser().parseFromString(code, 'text/html').body, []);
+  return out;
+}
+/* null when it matches, else what to look at (never the answer) */
+function different(code, goal){
+  const a = pieces(code), b = pieces(goal), low = x => x.t.toLowerCase(), name = x => x.hr ? ['the line across the page', 'la línea que cruza la página'] : ['“' + x.t + '”', '“' + x.t + '”'];
+  const trouble = tagTrouble(code); if(trouble) return trouble;
+  // the same words, but cut up by different tags (<b> or <i> is missing, or around the wrong word)
+  const all = x => x.map(low).join('').replace(/\s/g, '');
+  if(all(a) === all(b) && a.map(low).join('|') !== b.map(low).join('|')) return { en:'The words are right! One word should look different. Which one?', es:'¡Las palabras están bien! Una palabra debe verse diferente. ¿Cuál?' };
+  for(const x of b) if(!a.some(y => low(y) === low(x))){ const extra = a.find(y => !b.some(z => low(z) === low(y))); const n = name(x);
+    return extra && a.length >= b.length ? { en:`Look at ${name(extra)[0]}. Does the goal say that?`, es:`Mira ${name(extra)[1]}. ¿La meta dice eso?` } : { en:`The goal has ${n[0]}. Where is it in yours?`, es:`La meta tiene ${n[1]}. ¿Dónde está en la tuya?` }; }
+  for(const y of a) if(!b.some(x => low(x) === low(y))) return { en:`You have ${name(y)[0]}. Does the goal have it?`, es:`Tienes ${name(y)[1]}. ¿La meta lo tiene?` };
+  for(let i = 0; i < Math.max(a.length, b.length); i++){
+    if(!a[i] || !b[i]) return { en:'One thing is there too many times.', es:'Algo está repetido.' };
+    if(low(a[i]) !== low(b[i])) return { en:`What comes ${i ? 'after ' + name(b[i - 1])[0] : 'first'} in the goal?`, es:`¿Qué va ${i ? 'después de ' + name(b[i - 1])[1] : 'primero'} en la meta?` };
+  }
+  for(let i = 0; i < b.length; i++) if(a[i].path !== b[i].path){ const n = name(b[i]); return { en:`The words are right! Now look at how ${n[0]} looks. What is different?`, es:`¡Las palabras están bien! Ahora mira cómo se ve ${n[1]}. ¿Qué es diferente?` }; }
+  return null;
+}
+/* the page of their own: what it needs */
+const has = (code, sel, n = 1) => [...new DOMParser().parseFromString(code, 'text/html').querySelectorAll(sel)].filter(e => e.textContent.trim()).length >= n;
+const NEEDS = [ ['A big title', 'Un título grande', c => has(c, 'h1')], ['A paragraph', 'Un párrafo', c => has(c, 'p')], ['A list with 2 things', 'Una lista con 2 cosas', c => has(c, 'ul > li, ol > li', 2)],
+  ['A dark word or a color', 'Una palabra oscura o un color', c => has(c, 'b, strong, [style*="color"], [style*="background"]')], ['Every tag is closed', 'Cada etiqueta está cerrada', c => !!c.trim() && !tagTrouble(c)] ];
+
+const parse = raw => { let o = {}; try { o = JSON.parse(raw) || {}; } catch(e){} return { done:(Array.isArray(o.done) ? o.done : []).filter(id => PUZZLES.some(p => p.id === id)), code:o.code || {}, hints:o.hints || {}, tries:o.tries || {} }; };
+
+/* ---- the student: one puzzle per screen ---- */
+async function student(me){
+  const main = $('main'), saved = h('span', { class:'es', role:'status' });
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data; let closed = false;
+  try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  const st = parse(data.code[KEY]), done = new Set(st.done), locked = () => closed || !!data.in[KEY];
+  const pack = () => JSON.stringify({ done:[...done], code:st.code, hints:st.hints, tries:st.tries }), save = () => { if(!locked()) AS.code(KEY, pack()); };
+  const firstOpen = () => { const i = PUZZLES.findIndex(p => !done.has(p.id)); return i < 0 ? PUZZLES.length : i; };
+  let at = locked() ? PUZZLES.length : firstOpen();
+  const go = i => { at = i; draw(); window.scrollTo(0, 0); };
+  const dots = () => h('nav', { class:'dots', 'aria-label':'Puzzles' }, ...PUZZLES.map((p, i) => h('button', { type:'button', class:'dot' + (done.has(p.id) ? ' fill' : '') + (i === at ? ' now' : ''), title:p.t[0], 'aria-label':(i + 1) + ': ' + p.t[0] + (done.has(p.id) ? ', done' : ''), onclick:() => go(i) }, p.own ? '⭐' : String(i + 1))),
+    done.size >= PUZZLES.length || locked() ? h('button', { type:'button', class:'dot' + (at >= PUZZLES.length ? ' now' : ''), 'aria-label':'The end', onclick:() => go(PUZZLES.length) }, '🎉') : null, saved);
+
+  function draw(){
+    main.innerHTML = ''; let row = dots(); main.append(row);
+    if(at >= PUZZLES.length) return end();
+    const p = PUZZLES[at], show = h('pre', { 'aria-hidden':'true' }), ta = h('textarea', { spellcheck:'false', autocapitalize:'off', autocomplete:'off', 'aria-label':'Your code', placeholder:'Write your code here · Escribe tu código aquí' });
+    ta.value = st.code[p.id] != null ? st.code[p.id] : p.start; ta.readOnly = locked();
+    const mine = h('div', {}), msg = h('div', { role:'status' }), hints = h('div', {}), list = h('ul', { class:'list' });
+    let timer = 0, page = null;
+    const paintPage = () => { if(page === ta.value) return; page = ta.value; mine.replaceChildren(web(ta.value, '🌐 Your page · Tu página')); };
+    const paint = () => { show.innerHTML = ta.value ? highlight(ta.value) : ''; ta.style.height = 'auto'; ta.style.height = Math.max(p.own || !p.start ? 200 : 130, ta.scrollHeight) + 'px';
+      if(p.own) list.replaceChildren(...NEEDS.map(([en, es, ok]) => { const y = ok(ta.value); return h('li', { class:y ? 'ok' : '' }, (y ? '✓ ' : '○ ') + en + ' · ' + es); })); };
+    ta.addEventListener('input', () => { st.code[p.id] = ta.value.slice(0, 1500); msg.className = ''; msg.replaceChildren(); paint(); save(); SUP.progress(); clearTimeout(timer); timer = setTimeout(paintPage, 350); });
+    ta.addEventListener('keydown', e => { if(e.key !== 'Enter' || e.isComposing || ta.readOnly) return; e.preventDefault(); const pad = ta.value.slice(0, ta.selectionStart).split('\n').pop().match(/^ */)[0]; ta.setRangeText('\n' + pad, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); });
+    const next = h('button', { class:'btn go', type:'button', hidden:!done.has(p.id), onclick:() => { const j = PUZZLES.findIndex((x, i) => i > at && !done.has(x.id)); go(j < 0 ? firstOpen() : j); } }, 'Next · Siguiente ▶');
+    function check(){
+      paintPage(); let bad;
+      if(p.own){ const k = NEEDS.find(n => !n[2](ta.value)), t = ta.value.trim() && tagTrouble(ta.value); bad = t || (k && { en:'Still missing: ' + k[0].toLowerCase() + '.', es:'Todavía falta: ' + k[1].toLowerCase() + '.' }) || null;
+        if(!bad && ta.value.replace(/\s/g, '').toLowerCase() === p.example.replace(/\s/g, '').toLowerCase()) bad = { en:'That is the shark example. Make it about something you like!', es:'Ese es el ejemplo de tiburones. ¡Hazlo sobre algo que te guste!' }; }
+      else bad = different(ta.value, p.goal);
+      st.tries[p.id] = (st.tries[p.id] || 0) + (done.has(p.id) ? 0 : 1);
+      if(!bad){ done.add(p.id); next.hidden = false; const d = dots(); row.replaceWith(d); row = d; }
+      msg.className = 'msg' + (bad ? '' : ' ok');
+      msg.replaceChildren(h('b', {}, bad ? '🤔 ' + bad.en : p.own ? '⭐ You made your own web page!' : '🎉 It matches! You figured it out.'), h('div', { class:'es' }, bad ? bad.es : p.own ? '¡Hiciste tu propia página web!' : '¡Es igual! Lo resolviste.'));
+      save(); if(!bad) next.focus({ preventScroll:true });
+    }
+    const tip = h('button', { class:'btn light', type:'button', onclick:() => { st.hints[p.id] = Math.min(p.hints.length, (st.hints[p.id] || 0) + 1); save(); paintHints(); } }, '💡 Hint · Pista');
+    const paintHints = () => { const n = st.hints[p.id] || 0; tip.hidden = n >= p.hints.length; hints.replaceChildren(...p.hints.slice(0, n).map(([en, es, code]) => { const pre = code && h('pre', { class:'show hl' }); if(pre) pre.innerHTML = highlight(code);
+      return h('div', { class:'hint' }, h('div', {}, '💡 ' + en), h('div', { class:'es' }, es), SUP.sayBtns(en, es), pre); })); };
+    main.append(h('section', { class:'card mine' }, h('h2', {}, p.t[0], ' ', h('span', { class:'es' }, '· ' + p.t[1])),
+      h('div', { class:'say' }, p.say[0]), h('div', { class:'es' }, p.say[1]), SUP.sayBtns(p.say[0], p.say[1]), p.own ? list : null,
+      h('div', { class:p.own ? '' : 'two', style:p.own ? 'margin-top:10px' : null }, p.own ? null : web(p.goal, '🎯 Goal · Meta', ' goal'), mine),
+      h('div', { class:'ed hl' }, show, ta),
+      h('div', { class:'row' }, h('button', { class:'btn run', type:'button', onclick:check }, '✓ Check · Revisar'), tip,
+        p.own ? null : h('button', { class:'btn light', type:'button', onclick:() => { if(locked()) return; ta.value = p.start; ta.dispatchEvent(new Event('input')); ta.focus(); } }, '↻ Start over · Reiniciar'),
+        at < PUZZLES.length - 1 && !done.has(p.id) ? h('button', { class:'btn light', type:'button', onclick:() => go(at + 1) }, '⏭ Skip for now · Saltar por ahora') : null, next),
+      msg, hints));
+    paint(); paintPage(); paintHints(); if(!ta.readOnly) ta.focus({ preventScroll:true });
+  }
+  function end(){
+    const inAt = !!data.in[KEY], own = st.code.own || '';
+    const btn = h('button', { class:'btn go', type:'button', onclick:async () => { btn.disabled = true; if(inAt) await AS.put({ in:{ [KEY]:false } }); else if(await AS.put({ code:{ [KEY]:pack() } })) await AS.put({ in:{ [KEY]:true } }); draw(); } }, inAt ? '↩ Unsubmit · Quitar entrega' : '📤 Turn in · Entregar');
+    main.append(h('section', { class:'card done' }, h('h2', {}, inAt ? '✅ Turned in! · ¡Entregado!' : closed ? '🔒 Closed · Cerrado' : '🎉 You figured them all out! · ¡Los resolviste todos!'), closed ? null : h('div', { class:'row' }, btn)),
+      own.trim() ? h('section', { class:'card how' }, h('h2', {}, '⭐ Your own page · Tu propia página'), web(own)) : '');
+  }
+  draw();
+}
+
+/* ---- the teacher: each puzzle, how many tries and hints, and the page they made ---- */
+async function teacher(){
+  const main = $('main'); let rows = [];
+  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card' }, 'Could not load the students.')); return; }
+  const who = new Set((CLASSWORK.ITEMS.find(i => i.id === 'webthink') || {}).only || []), mine = rows.filter(r => who.has(r.username) || ((r.py || {}).code || {})[KEY]);
+  main.append(h('section', { class:'card' }, h('h2', {}, '🧩 HTML: Figure It Out'), h('div', {}, (PUZZLES.length - 1) + ' puzzles, then a page of their own.'), h('div', { class:'muted' }, 'Shown only to: ' + ([...who].join(', ') || 'nobody'))));
+  mine.forEach(r => { const raw = ((r.py || {}).code || {})[KEY], x = parse(raw), inAt = ((r.py || {}).in || {})[KEY];
+    main.append(h('section', { class:'card mine' }, h('h2', {}, r.name + ' ', h('span', { class:'chip ' + (inAt ? 'in' : raw ? 'st' : 'no') }, inAt ? 'Turned in ' + inAt.slice(5, 10) : raw ? x.done.length + ' / ' + PUZZLES.length : 'Not started')),
+      h('table', {}, h('tr', {}, h('th', {}, 'Puzzle'), h('th', { class:'c' }, 'Solved'), h('th', { class:'c' }, 'Checks'), h('th', { class:'c' }, 'Hints')), ...PUZZLES.map(p => h('tr', {}, h('td', {}, p.t[0]), h('td', { class:'c' }, x.done.includes(p.id) ? '✓' : '—'), h('td', { class:'c' }, String(x.tries[p.id] || '—')), h('td', { class:'c' }, String(x.hints[p.id] || '—'))))),
+      x.code.own ? web(x.code.own, '⭐ Their own page') : null)); });
+  PUZZLES.filter(p => !p.own).forEach((p, i) => { const pre = h('pre', { class:'show hl' }); pre.innerHTML = highlight(p.goal); main.append(h('details', { class:'card how' }, h('summary', {}, (i + 1) + '. ' + p.t[0] + ': answer'), pre)); });
+}
+
+(async () => {
+  let me = null;
+  try { me = await api('/me'); me = me && (me.user || me); } catch(e){}
+  if(!me || !me.username){
+    $('main').append(h('div', { class:'card' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
+    return;
+  }
+  $('who').textContent = me.name || me.username;
+  if(me.role === 'teacher') return teacher();
+  SUP.init(me, KEY);
+  CHEAT.show([ ['Big title', '<h1>Hello!</h1>', 'h1 is biggest, then h2, h3', 'h1 es el más grande, luego h2, h3'], ['Paragraph', '<p>Normal words</p>', 'normal words', 'palabras normales'], ['Dark word (bold)', '<b>hot</b>', 'goes around the word', 'va alrededor de la palabra'],
+    ['Leaning word (italic)', '<i>good</i>', 'goes around the word', 'va alrededor de la palabra'], ['List with dots', '<ul>\n  <li>Chips</li>\n</ul>', 'one li for each thing', 'un li para cada cosa'], ['List with numbers', '<ol>\n  <li>Step one</li>\n</ol>', 'one li for each step', 'un li para cada paso'],
+    ['Line across the page', '<hr>', 'no closing tag', 'sin etiqueta de cierre'], ['Color of the words', '<p style="color: blue">Hi</p>', 'the color goes in the " "', 'el color va en las " "'], ['Color behind the words', '<p style="background: yellow">Hi</p>', 'the color goes in the " "', 'el color va en las " "'] ]);
+  student(me);
+})();
+</script>
+</body>
+</html>
