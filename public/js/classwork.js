@@ -248,6 +248,9 @@
     return item.status({ ...d, learn:(d && d.learn) || {} });
   }
 
-  const CLASSWORK = { TERMINAL_MISSIONS, HUNT_LEVELS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
+  /* labs and quizzes the teacher can lock per class, and open for one student: item -> its key in the Learn progress */
+  const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pyterminal:'terminal', pyhunt:'hunt', webthink:'htmlthink' };
+
+  const CLASSWORK = { PYWORK, TERMINAL_MISSIONS, HUNT_LEVELS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
   if(typeof module !== 'undefined' && module.exports) module.exports = CLASSWORK; else root.CLASSWORK = CLASSWORK;
 })(typeof window !== 'undefined' ? window : this);

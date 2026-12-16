@@ -132,6 +132,7 @@
   const fmtDate = s => new Date(s + (s.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(I18N.lang === 'es' ? 'es' : 'en', { month:'short', day:'numeric' });
   const fmtWhen = s => { const d = new Date(s); return d.toLocaleDateString(I18N.lang === 'es' ? 'es' : 'en', { month:'short', day:'numeric' }) + ', ' + d.toLocaleTimeString(I18N.lang === 'es' ? 'es' : 'en', { hour:'numeric', minute:'2-digit' }); };
   // a teacher's own assignment carries its due date; a built-in one has the class's setting, or its own default (`due` in classwork.js)
+  const canLock = it => !!it.site || Object.hasOwn(CLASSWORK.PYWORK, it.id);   // typed pages, Python labs and quizzes
   const setting = it => it.custom ? { due:it.custom.due } : (room && room.work[it.id]) || { ...(it.due ? { due:it.due } : {}), ...(it.hidden ? { hidden:true } : {}) };
   // it.only: an item for just these students (the teacher sees it, with their names)
   // SEE_ALL: test accounts that see every item, hidden ones and one-student ones too (not the teacher-only items, only:[])
@@ -683,7 +684,7 @@
         // Review: every student's page in one tab, one after another (or a grid), with progress and the rubric level
         it.site ? h('a', { class:'btn small cr-allin primary', href:'/review?p=' + encodeURIComponent(period) + '&s=' + it.site, target:'_blank', rel:'noopener', title:w('reviewT') }, '🔎 ' + w('review') + ' ↗') : null,
         // a typed page (My Resume, Website Presentation, Game Website): the teacher locks it for this class
-        it.site ? h('button', { class:'btn small cr-allin' + (setting(it).locked ? ' on' : ''), type:'button', title:w('lockT'), onclick:async e => {
+        canLock(it) ? h('button', { class:'btn small cr-allin' + (setting(it).locked ? ' on' : ''), type:'button', title:w('lockT'), onclick:async e => {
           const set = setting(it);
           if(!confirm(set.locked ? w('sureUnlock') : w('sureLock'))) return;
           e.target.disabled = true;
@@ -707,7 +708,7 @@
             : h('div', { class:'cr-st' }, bar(st.pct), h('small', {}, st.text)), h('span', { class:'grow' }),
           stateChip(st, it),
           // an extension: this student keeps working while the assignment is locked for the class
-          it.site && setting(it).locked ? h('button', { class:'btn small cr-ext' + ((setting(it).open || []).includes(r.username) ? ' on' : ''), type:'button',
+          canLock(it) && setting(it).locked ? h('button', { class:'btn small cr-ext' + ((setting(it).open || []).includes(r.username) ? ' on' : ''), type:'button',
             title:(setting(it).open || []).includes(r.username) ? w('extOffT') : w('extOnT'), onclick:async e => {
               const set = setting(it), open = set.open || [], has = open.includes(r.username);
               e.target.disabled = true;

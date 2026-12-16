@@ -1021,7 +1021,7 @@ async function keepVersion(owner, S, text, t, by){
 /* a typed page (My Resume, Website Presentation, Game Website) the teacher has locked for a class:
    its students can open and read it, not change it, turn it in or unsubmit it (Classwork setting `locked`) */
 /* the Python labs a teacher can close per period: Classwork item -> py.code key */
-const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pyterminal:'terminal', pyhunt:'hunt', webthink:'htmlthink' };
+const PYWORK = CLASSWORK.PYWORK;
 async function lockedPy(u){
   if(!u || u.role !== 'student' || !u.period) return [];
   const work = (((await store.getClass(String(u.period))) || {}).data || {}).work || {};
