@@ -195,6 +195,13 @@ npm start
 Then open http://localhost:8790. Without `DATABASE_URL` everything is kept in `data/` (JSON +
 files). `npm test` runs the server tests.
 
+## My Notes (/notes)
+
+Lecture note sheets (`public/notes.html`, `js/notes.js`, `css/notes.css`), as many as a person wants, opened
+with 📝 Notes in the Classroom's top bar. Same sections as the paper sheet, with read-aloud, voice typing,
+text size, easy-read font and colours. Saved a second after typing stops (table `cs_notes`, API `/api/notes`);
+a teacher reads every student's. A deleted note is only marked deleted. To change the sheet, edit `SECTIONS`.
+
 ## Hosting
 
 A Node web service plus a Postgres database (tables are prefixed `cs_`, so it can share a

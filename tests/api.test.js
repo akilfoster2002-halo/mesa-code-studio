@@ -881,3 +881,24 @@ test('quiz 2 code review: teachers only, the teacher grade never erases the sugg
   assert.strictEqual(g.reviews.ana.q12.grade, 0);
   assert.ok(g.answers.q14.includes('else:'));
 });
+
+test('my notes: saved to the account, private, read by a teacher, and gone when deleted', async () => {
+  const a = await login('ana', 'tiger42'), b = await login('ben', 'owl11'), t = await login('teach', 'apple-pear');
+  const id = 'a1b2c3d4e5f60718', put = (c, i, data) => call(c, '/notes/' + i, { method:'PUT', body:JSON.stringify({ data }) });
+  assert.strictEqual((await fetch(base + '/api/notes')).status, 401);
+  assert.strictEqual((await put(a.cookie, id, { topic:'Loops', notes:'repeat', rating:'3', 'bad key':'x', big:5 })).status, 200);
+  assert.deepStrictEqual((await (await call(a.cookie, '/notes/ana/' + id)).json()).data, { topic:'Loops', notes:'repeat', rating:'3' });
+  const mine = await (await call(a.cookie, '/notes')).json();
+  assert.strictEqual(mine.mine[0].topic, 'Loops'); assert.strictEqual(mine.students, undefined);
+  assert.strictEqual((await call(b.cookie, '/notes/ana/' + id)).status, 403);
+  await put(b.cookie, id, { topic:'Ben' });                    // the same id is a different note for someone else
+  assert.strictEqual((await (await call(a.cookie, '/notes/ana/' + id)).json()).data.topic, 'Loops');
+  const all = (await (await call(t.cookie, '/notes')).json()).students;
+  assert.deepStrictEqual(all.map(n => n.name).sort(), ['Ana', 'Ben']);
+  assert.strictEqual((await (await call(t.cookie, '/notes/ana/' + id)).json()).name, 'Ana');
+  assert.strictEqual((await put(a.cookie, 'NOPE', {})).status, 400);
+  assert.strictEqual((await call(a.cookie, '/notes/' + id, { method:'DELETE' })).status, 200);
+  assert.strictEqual((await call(a.cookie, '/notes/ana/' + id)).status, 404);
+  assert.strictEqual((await put(a.cookie, id, { topic:'late save' })).status, 410);
+  assert.strictEqual((await call(b.cookie, '/notes/ben/' + id)).status, 200);
+});
