@@ -168,7 +168,7 @@
       h('a', { class:'cr-logo', href:'#/' }, h('span', { class:'cr-logo-mark' }, '◆'), h('span', { class:'cr-logo-t' },
         period ? [h('b', {}, w('cls')), h('small', {}, w('period') + ' ' + period)] : h('b', {}, w('app')))),
       h('nav', { class:'cr-tabs' }, ...tabs.map(([id, label]) => h('a', { class:'cr-tab' + (id === tab ? ' on' : ''), href:'#/c/' + period + (id ? '/' + id : '') }, label))),
-      h('span', { class:'grow' }), h('a', { class:'btn ghost cr-drive', href:'/notes' }, '📝 ' + w('notes')), me.role === 'teacher' ? null : h('a', { class:'btn ghost cr-drive', href:'/drive', target:'_blank', rel:'noopener' }, '☁️ ' + w('drive')), langBtn(),
+      h('span', { class:'grow' }), h('a', { class:'btn ghost cr-drive', href:'/notes' }, '📝 ' + w('notes')), h('a', { class:'btn ghost cr-drive', href:'/code' }, '🐍 Python'), me.role === 'teacher' ? null : h('a', { class:'btn ghost cr-drive', href:'/drive', target:'_blank', rel:'noopener' }, '☁️ ' + w('drive')), langBtn(),
       h('span', { class:'cr-me', title:me.username }, avatar(me.name, '#1967d2'), h('span', { class:'who' }, me.name)),
       h('button', { class:'btn ghost', type:'button', onclick:async () => { await fetch('/api/logout', { method:'POST' }).catch(() => {}); me = null; location.hash = '#/'; route(true); } }, t('Log out')));
   }

@@ -202,6 +202,13 @@ with 📝 Notes in the Classroom's top bar. Same sections as the paper sheet, wi
 text size, easy-read font and colours. Saved a second after typing stops (table `cs_notes`, API `/api/notes`);
 a teacher reads every student's. A deleted note is only marked deleted. To change the sheet, edit `SECTIONS`.
 
+## My Python (/code)
+
+Write, save and run `.py` files (`public/code.html`, `js/code.js`, `css/code.css`), opened with 🐍 Python in the
+Classroom's top bar. Python runs in the browser in a sandboxed frame (`js/pyrun.js`, shared with the Terminal): `input()`,
+Stop, error lines, and `import` of your own files. Saved like notes (table `cs_pyfiles`, API `/api/pyfiles`);
+a teacher reads and runs every student's. Files a program writes are not kept.
+
 ## Hosting
 
 A Node web service plus a Postgres database (tables are prefixed `cs_`, so it can share a

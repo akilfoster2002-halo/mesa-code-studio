@@ -24,6 +24,8 @@ const VERSION_GAP_MS = 2 * 60 * 1000;      // at most one automatic version ever
 const now = () => new Date().toISOString();
 const newId = () => crypto.randomBytes(9).toString('base64url');
 
+const NOTE_TABLE = { notes:'cs_notes', pyfiles:'cs_pyfiles' };
+
 /* ------------------------------------------------------------ JSON files */
 class FileStore {
   constructor(dir){
@@ -168,15 +170,15 @@ class FileStore {
   }
   async listLearn(){ return Object.values(this.db.learn || {}); }
 
-  /* My Notes: many sheets per person; a deleted one is only marked */
-  _notes(){ return this.db.notes || (this.db.notes = {}); }
-  async listNotes(owner){
-    return Object.values(this._notes()).filter(n => !n.deleted && (!owner || n.owner === owner)).sort((a, b) => a.updated < b.updated ? 1 : -1)
+  /* My Notes ('notes') and My Python ('pyfiles'): many per person; a deleted one is only marked */
+  _notes(kind){ return this.db[kind] || (this.db[kind] = {}); }
+  async listNotes(kind, owner){
+    return Object.values(this._notes(kind)).filter(n => !n.deleted && (!owner || n.owner === owner)).sort((a, b) => a.updated < b.updated ? 1 : -1)
       .map(n => ({ id:n.id, owner:n.owner, topic:n.data.topic || '', updated:n.updated }));
   }
-  async getNote(owner, id){ return this._notes()[owner + '/' + id] || null; }
-  async saveNote(owner, id, data){ this._notes()[owner + '/' + id] = { id, owner, data, updated:now(), deleted:null }; this._save(); }
-  async deleteNote(owner, id){ const n = this._notes()[owner + '/' + id]; if(n){ n.deleted = now(); this._save(); } }
+  async getNote(kind, owner, id){ return this._notes(kind)[owner + '/' + id] || null; }
+  async saveNote(kind, owner, id, data){ this._notes(kind)[owner + '/' + id] = { id, owner, data, updated:now(), deleted:null }; this._save(); }
+  async deleteNote(kind, owner, id){ const n = this._notes(kind)[owner + '/' + id]; if(n){ n.deleted = now(); this._save(); } }
 
   /* a typed page's history: a copy at most every 2 minutes per person who typed (the open copy
      keeps the newest text, and adds up what they added and took away) */
@@ -340,6 +342,14 @@ class PgStore {
         updated TIMESTAMPTZ DEFAULT now()
       );
       CREATE TABLE IF NOT EXISTS cs_notes (
+        owner   TEXT NOT NULL REFERENCES cs_users(username),
+        id      TEXT NOT NULL,
+        data    JSONB NOT NULL,
+        updated TIMESTAMPTZ DEFAULT now(),
+        deleted TIMESTAMPTZ,
+        PRIMARY KEY (owner, id)
+      );
+      CREATE TABLE IF NOT EXISTS cs_pyfiles (
         owner   TEXT NOT NULL REFERENCES cs_users(username),
         id      TEXT NOT NULL,
         data    JSONB NOT NULL,
@@ -522,20 +532,20 @@ class PgStore {
     const r = await this.q('SELECT owner,data,updated FROM cs_learn');
     return r.rows.map(d => ({ ...d, updated:iso(d.updated) }));
   }
-  async listNotes(owner){
-    const r = await this.q(`SELECT id, owner, COALESCE(data->>'topic','') AS topic, updated FROM cs_notes
+  async listNotes(kind, owner){
+    const r = await this.q(`SELECT id, owner, COALESCE(data->>'topic','') AS topic, updated FROM ${NOTE_TABLE[kind]}
       WHERE deleted IS NULL AND ($1::text IS NULL OR owner=$1) ORDER BY updated DESC`, [owner || null]);
     return r.rows.map(d => ({ ...d, updated:iso(d.updated) }));
   }
-  async getNote(owner, id){
-    const d = (await this.q('SELECT id,owner,data,updated,deleted FROM cs_notes WHERE owner=$1 AND id=$2', [owner, id])).rows[0];
+  async getNote(kind, owner, id){
+    const d = (await this.q(`SELECT id,owner,data,updated,deleted FROM ${NOTE_TABLE[kind]} WHERE owner=$1 AND id=$2`, [owner, id])).rows[0];
     return d ? { ...d, updated:iso(d.updated), deleted:iso(d.deleted) } : null;
   }
-  async saveNote(owner, id, data){
-    await this.q(`INSERT INTO cs_notes (owner,id,data,updated) VALUES ($1,$2,$3,now())
+  async saveNote(kind, owner, id, data){
+    await this.q(`INSERT INTO ${NOTE_TABLE[kind]} (owner,id,data,updated) VALUES ($1,$2,$3,now())
       ON CONFLICT (owner,id) DO UPDATE SET data=$3, updated=now()`, [owner, id, data]);
   }
-  async deleteNote(owner, id){ await this.q('UPDATE cs_notes SET deleted=now() WHERE owner=$1 AND id=$2', [owner, id]); }
+  async deleteNote(kind, owner, id){ await this.q(`UPDATE ${NOTE_TABLE[kind]} SET deleted=now() WHERE owner=$1 AND id=$2`, [owner, id]); }
   async savePageVersion(owner, key, v){
     const last = (await this.q('SELECT id,author,created FROM cs_page_versions WHERE owner=$1 AND key=$2 ORDER BY created DESC LIMIT 1', [owner, key])).rows[0];
     if(last && last.author === v.by && Date.now() - new Date(last.created).getTime() < VERSION_GAP_MS){

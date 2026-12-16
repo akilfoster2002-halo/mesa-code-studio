@@ -203,6 +203,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/htmlthink' || pathname === '/htmlthink/') pathname = '/htmlthink.html';   // HTML: Figure It Out, puzzles (only some students)
   if(pathname === '/typehtml' || pathname === '/typehtml/') pathname = '/typehtml.html';   // Intro to HTML: Typing Practice (only some students)
   if(pathname === '/typing' || pathname === '/typing/') pathname = '/typing.html';      // Code Typing Practice (only some students)
+  if(pathname === '/code' || pathname === '/code/') pathname = '/code.html';   // My Python: write, save and run .py files
   if(pathname === '/notes' || pathname === '/notes/') pathname = '/notes.html';   // My Notes: lecture note sheets
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';
   const file = path.normalize(path.join(PUBLIC, decodeURIComponent(pathname)));
@@ -667,36 +668,38 @@ async function api(req, res, url){
     }
   }
 
-  /* My Notes: lecture note sheets (data = { field:text }, rating '1'–'4'), each person's own; a teacher reads every student's
+  /* My Notes: lecture note sheets (data = { field:text }, rating '1'–'4'), each person's own; a teacher reads every student's.
+     My Python is the same at /api/pyfiles, with data = { topic:'name.py', code }
        GET /api/notes               { mine:[{ id, topic, updated }], students:[…with owner, name, period] (teacher) }
        GET /api/notes/:owner/:id    one sheet
        PUT /api/notes/:id { data }  mine, new or changed      DELETE /api/notes/:id */
-  if(p[0] === 'notes'){
+  if(p[0] === 'notes' || p[0] === 'pyfiles'){
+    const kind = p[0];
     if(m === 'GET' && !p[1]){
-      const out = { mine:await store.listNotes(user.username) };
+      const out = { mine:await store.listNotes(kind, user.username) };
       if(teacher){
         const us = Object.fromEntries((await store.listUsers()).filter(u => u.role === 'student').map(u => [u.username, u]));
-        out.students = (await store.listNotes()).filter(n => us[n.owner]).map(n => ({ ...n, name:us[n.owner].name, period:us[n.owner].period }));
+        out.students = (await store.listNotes(kind)).filter(n => us[n.owner]).map(n => ({ ...n, name:us[n.owner].name, period:us[n.owner].period }));
       }
       return send(res, 200, out);
     }
     if(m === 'GET' && p[2] && !p[3]){
       const owner = decodeURIComponent(p[1]);
       if(owner !== user.username && !teacher) return send(res, 403, { error:'forbidden' });
-      const n = await store.getNote(owner, p[2]), o = n && !n.deleted && await store.getUser(owner);
+      const n = await store.getNote(kind, owner, p[2]), o = n && !n.deleted && await store.getUser(owner);
       if(!o || (owner !== user.username && o.role !== 'student')) return send(res, 404, { error:'not found' });
       return send(res, 200, { id:n.id, owner, name:o.name, data:n.data, updated:n.updated });
     }
     if(!/^[a-f0-9]{16,32}$/.test(p[1] || '') || p[2]) return send(res, 400, { error:'note' });
-    if(m === 'DELETE'){ await store.deleteNote(user.username, p[1]); return send(res, 200, { ok:true }); }
+    if(m === 'DELETE'){ await store.deleteNote(kind, user.username, p[1]); return send(res, 200, { ok:true }); }
     if(m !== 'PUT') return send(res, 405, { error:'method' });
     const b = await readJSON(req, 200000), data = {};
     if(!b.data || typeof b.data !== 'object' || Array.isArray(b.data)) return send(res, 400, { error:'note' });
     for(const [k, v] of Object.entries(b.data).slice(0, 40)) if(/^[a-z]{1,12}\d?$/.test(k) && typeof v === 'string' && v) data[k] = v.replace(/\u0000/g, '').slice(0, 20000);
-    const old = await store.getNote(user.username, p[1]);
+    const old = await store.getNote(kind, user.username, p[1]);
     if(old && old.deleted) return send(res, 410, { error:'deleted' });
-    if(!old && (await store.listNotes(user.username)).length >= 300) return send(res, 413, { error:'full' });
-    await store.saveNote(user.username, p[1], data);
+    if(!old && (await store.listNotes(kind, user.username)).length >= 300) return send(res, 413, { error:'full' });
+    await store.saveNote(kind, user.username, p[1], data);
     return send(res, 200, { ok:true });
   }
 

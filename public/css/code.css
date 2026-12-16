@@ -1,0 +1,27 @@
+/* MY PYTHON — on top of notes.css (bar, file list, buttons) */
+:root{--cs:17px;--dark:#1e2433;--mono:Menlo,Consolas,"DejaVu Sans Mono",monospace}
+.wrap.py{grid-template-columns:250px minmax(0,1fr) minmax(0,1fr);max-width:1700px;margin:0 auto;padding-bottom:70px;height:calc(100vh - 60px);min-height:520px}
+.wrap.py .list{position:static;max-height:none;align-self:stretch}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--dark);border-radius:10px;overflow:hidden;color:#e8ecf5}
+.pane .head{display:flex;gap:8px;align-items:center;padding:8px;background:var(--paper);color:var(--ink);border:1.5px solid var(--rule);border-bottom:0;border-radius:10px 10px 0 0}
+.pane .head b{flex:1}
+.name{flex:1;min-width:0;font:700 16px var(--mono);padding:8px 10px;border:1.5px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}
+.run{background:#1d7a39;border-color:#1d7a39;color:#fff}.run:hover{background:#17632e}
+.stop{background:var(--stuck);border-color:var(--stuck);color:#fff}.stop:hover{background:#8f1d17}
+[hidden]{display:none!important}
+.ed{position:relative;flex:1;min-height:0;display:flex}
+.nums,.ed textarea,.ed pre,.out{font:500 var(--cs)/1.55 var(--mono);letter-spacing:0;tab-size:4;margin:0}
+.nums{padding:12px 8px;text-align:right;color:#8a97b3;overflow:hidden;white-space:pre;user-select:none;min-width:3.2em}
+.nums i{font-style:normal;display:block}.nums i.bad{background:var(--stuck);color:#fff;border-radius:4px}
+.code{position:relative;flex:1;min-width:0}
+.ed textarea,.ed pre{position:absolute;inset:0;width:100%;height:100%;padding:12px;border:0;border-radius:0;white-space:pre;overflow-wrap:normal}
+.ed textarea{z-index:1;background:transparent;color:transparent;caret-color:#fff;overflow:auto;resize:none;outline-offset:-3px}
+.ed textarea::placeholder{color:#8a97b3}
+.ed textarea::selection{background:rgba(120,160,255,.35);color:transparent}
+.ed pre{overflow:hidden;color:#e8ecf5;pointer-events:none}
+.s{color:#9be37c}.f{color:#6cb6ff}.n{color:#ffb86b}.o{color:#ff8fd0}.c{color:#9aa6c0}.k{color:#d0a3f2}
+.out{flex:1;overflow:auto;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.out .err{color:#ff9a9a}.out .ans{color:#ffd43b}.out .tip{color:#a9b5cf;font-family:var(--font)}
+.out input{font:inherit;color:#ffd43b;background:#2a3550;border:0;border-bottom:2px solid #ffd43b;min-width:12ch;padding:0 4px}
+@media (max-width:1100px){.wrap.py{grid-template-columns:220px minmax(0,1fr);height:auto}.wrap.py .list{grid-row:span 2}.pane{height:46vh;min-height:300px}}
+@media (max-width:700px){.wrap.py{grid-template-columns:minmax(0,1fr)}.wrap.py .list{grid-row:auto;max-height:200px}}

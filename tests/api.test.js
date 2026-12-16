@@ -902,3 +902,14 @@ test('my notes: saved to the account, private, read by a teacher, and gone when 
   assert.strictEqual((await put(a.cookie, id, { topic:'late save' })).status, 410);
   assert.strictEqual((await call(b.cookie, '/notes/ben/' + id)).status, 200);
 });
+
+test('my python: files are saved apart from notes, private, and read by a teacher', async () => {
+  const a = await login('ana', 'tiger42'), b = await login('ben', 'owl11'), t = await login('teach', 'apple-pear'), id = 'c0de00000000beef';
+  const notes = (await (await call(a.cookie, '/notes')).json()).mine.length;
+  assert.strictEqual((await call(a.cookie, '/pyfiles/' + id, { method:'PUT', body:JSON.stringify({ data:{ topic:'hello.py', code:'print("hi")\n' } }) })).status, 200);
+  assert.deepStrictEqual((await (await call(a.cookie, '/pyfiles/ana/' + id)).json()).data, { topic:'hello.py', code:'print("hi")\n' });
+  assert.strictEqual((await (await call(a.cookie, '/notes')).json()).mine.length, notes);
+  assert.strictEqual((await call(a.cookie, '/notes/ana/' + id)).status, 404);
+  assert.strictEqual((await call(b.cookie, '/pyfiles/ana/' + id)).status, 403);
+  assert.strictEqual((await (await call(t.cookie, '/pyfiles')).json()).students[0].topic, 'hello.py');
+});
