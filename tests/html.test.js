@@ -173,3 +173,12 @@ test('Merge: two people’s changes to one page are both kept', () => {
   const h = M.hunks('hello world', 'hello brave world');
   assert.deepStrictEqual([h, M.mapPoint(8, h), M.apply('hello world', h)], [[{ at:6, del:0, ins:'brave ' }], 14, 'hello brave world']);
 });
+
+test('HTML Typing Practice: Classwork has the right number of lines, every tag opened is closed', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/typehtml.html'), 'utf8');
+  const PROGS = new Function(src.slice(src.indexOf('const PROGS = ['), src.indexOf('const codeOf')) + 'return PROGS;')();
+  const n = PROGS.reduce((a, p) => a + p.lines.length, 0), C = require('../public/js/classwork.js'), it = C.ITEMS.find(i => i.id === 'webtype');
+  assert.strictEqual(C.status(it, C.studentData({ py:{ code:{ typehtml:String(n / 2) } } }, null, [])).pct, 50);
+  for(const p of PROGS){ const open = []; for(const [, end, tag] of p.lines.map(l => l[0]).join('\n').matchAll(/<(\/?)([a-z][a-z0-9]*)[^>]*>/g)) if(tag !== 'hr'){ if(end) assert.strictEqual(open.pop(), tag, p.t); else open.push(tag); }
+    assert.deepStrictEqual(open, [], p.t); for(const l of p.lines) assert.ok(l[1] && l[2] && /^[\x20-\x7e]+$/.test(l[0]), l[0]); }
+});

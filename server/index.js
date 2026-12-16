@@ -200,6 +200,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/advfunctions' || pathname === '/advfunctions/') pathname = '/advfunctions.html';
   if(pathname === '/advfunctions2' || pathname === '/advfunctions2/') pathname = '/advfunctions2.html';   // Advanced Functions 2: sign check + if/else around each function   // Advanced Functions Lab: add, subtract, multiply, divide
   if(pathname === '/supports' || pathname === '/supports/') pathname = '/supports.html';   // teacher: accommodations + live board
+  if(pathname === '/typehtml' || pathname === '/typehtml/') pathname = '/typehtml.html';   // Intro to HTML: Typing Practice (only some students)
   if(pathname === '/typing' || pathname === '/typing/') pathname = '/typing.html';      // Code Typing Practice (only some students)
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';
   const file = path.normalize(path.join(PUBLIC, decodeURIComponent(pathname)));

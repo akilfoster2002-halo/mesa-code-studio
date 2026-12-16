@@ -45,6 +45,13 @@
       { id:'html', kind:'assignment', at:'2026-10-29T14:05:00Z', icon:'🌐', title:{ en:'HTML Practice', es:'Práctica de HTML' }, href:'/html#/', frame:'/html?embed#/',
         line:{ en:'7 activities to practice the tags: flash cards, typing, closing tags, fix the bug…', es:'7 actividades para practicar las etiquetas: tarjetas, escribir, cerrar etiquetas, arreglar errores…' },
         status:d => { const acts = (d.learn && d.learn.html) || {}, n = HL.ACTS.filter(a => acts[a.id]).length; return prog(n, HL.ACTS.length, n + ' / ' + HL.ACTS.length); } },
+      // Intro to HTML: Typing Practice: copy 8 small web pages line by line, like Code Typing Practice. Only for the students in "only".
+      { id:'webtype', kind:'material', only:['nickolasr'], at:'2026-12-16T15:00:00Z', icon:'⌨️', title:{ en:'Intro to HTML: Typing Practice', es:'Introducción a HTML: práctica de escribir' },
+        href:'/typehtml',
+        line:{ en:'Type each line of HTML exactly as you see it and watch your web page grow.', es:'Escribe cada línea de HTML igualita y mira crecer tu página web.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, n = parseInt((x.code || {}).typehtml, 10) || 0;
+          if((x.in || {}).typehtml) return { state:'done', pct:100, text:'✓' };
+          return n ? { state:'started', pct:Math.min(99, Math.round(n / 44 * 100)), text:'⌨️' } : { state:'none', pct:0, text:'' }; } },
       { id:'wiki', kind:'assignment', at:'2026-11-03T14:00:00Z', site:'wiki', icon:'🎭', title:{ en:'Website Presentation', es:'Presentación del sitio web' },
         line:{ en:'Change the Mario page into a page about your character. Then present it to the class.', es:'Cambia la página de Mario por una página sobre tu personaje. Luego preséntala a la clase.' },
         status:siteStatus('wiki') },

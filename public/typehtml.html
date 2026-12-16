@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     HTML TYPING PRACTICE — an intro to HTML in the style of Code Typing Practice
+     (typing.html): copy one line at a time, only the right key goes in, no problem
+     solving. The web page at the side grows with each line, and one short sentence
+     says what the line does. 8 small pages, about 30 minutes.
+     Shown only to the students in the Classwork item's "only" list.
+     Saved with the Learn progress: py.code.typehtml = lines typed so far,
+     py.in.typehtml = when they finished.
+     ===================================================================== -->
+<title>Intro to HTML: Typing Practice</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%23c8472b'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#b23f25; --yellow:#ffd43b; --green:#2fa84f; --muted:#5b6b8c; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.45 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--blue); color:#fff; position:sticky; top:0; z-index:5; }
+  header a{ color:#fff; text-decoration:none; font-weight:600; }
+  header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:1200px; margin:0 auto; padding:16px; }
+  .es{ color:var(--muted); font-size:15px; }
+  .muted{ color:var(--muted); }
+  .card{ background:#fff; border-radius:12px; padding:14px 18px; margin:0 0 14px; border-left:6px solid var(--yellow); }
+  .card h2{ margin:0 0 6px; font-size:20px; }
+  .card.how{ border-left-color:var(--blue); } .card.mine{ border-left-color:var(--green); }
+  .card.done{ background:#e8f7ec; border-left-color:var(--green); font-weight:600; }
+  pre, code, input.type{ font:600 18px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  pre.show{ background:var(--panel); color:var(--code); border-radius:8px; padding:10px 12px; overflow:auto; margin:8px 0; white-space:pre; }
+  pre.big{ font-size:22px; padding:14px 16px; }
+  input.type{ width:100%; font-size:22px; padding:12px 14px; border:3px solid var(--blue); border-radius:8px; margin-top:6px; }
+  input.type:disabled{ border-color:var(--green); background:#e8f7ec; }
+  pre.fb{ margin:8px 0 4px; font-size:22px; white-space:pre-wrap; word-break:break-all; }
+  .fb .ok{ color:var(--green); } .fb .bad{ color:#fff; background:#d33; border-radius:3px; } .fb .todo{ color:#b5bfd3; } .fb .cur{ outline:2px solid var(--blue,#3b6fd8); border-radius:3px; } .fb .bad.cur{ outline-color:#d33; }
+  @keyframes shake{ 25%{ transform:translateX(-6px) } 75%{ transform:translateX(6px) } } input.type.shake{ animation:shake .2s; border-color:#d33; }
+  .hl .s{ color:#9be37c; } .hl .f{ color:#6cb6ff; } .hl .n{ color:#ffb86b; } .hl .o{ color:#ff79c6; } .hl .c{ color:#7f8aa3; } .hl .v{ color:#ffd43b; } .hl .k{ color:#c792ea; }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .btn{ border:0; border-radius:8px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; background:#3b4560; color:#fff; }
+  .btn.run{ background:var(--green); } .btn.go{ background:var(--blue); font-size:19px; padding:12px 24px; }
+  /* the typing on the left, the web page it makes on the right */
+  .side{ display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:14px; align-items:start; } @media (max-width:800px){ .side{ grid-template-columns:minmax(0, 1fr); gap:0; } }
+  .web{ border:2px solid #dde3ef; border-radius:10px; overflow:hidden; background:#fff; margin-bottom:14px; }
+  .web .tab{ background:#e6ebf5; padding:8px 12px; font:600 14px system-ui; color:var(--muted); } .web iframe{ display:block; width:100%; height:300px; border:0; }
+  .what{ font-size:18px; font-weight:600; margin-top:4px; }
+  .made{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; } @media (max-width:800px){ .made{ grid-template-columns:minmax(0, 1fr); } } .made .web, .made pre.show{ margin:8px 0 0; } .made .web iframe{ height:270px; }
+  .bar{ height:12px; background:#eef1f7; border-radius:6px; margin-top:8px; overflow:hidden; } .bar div{ height:100%; background:var(--green); }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; margin-bottom:14px; }
+  th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; } td.c{ text-align:center; }
+  .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
+  .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
+  /* spaces you must type: a visible dot in a box */
+  .sp{ display:inline-block; min-width:.6em; text-align:center; background:rgba(255,212,59,.22); color:#ffd43b; border-radius:3px; box-shadow:inset 0 -2px 0 #ffd43b; }
+  .fb .sp{ background:#e3e9f5; color:#7a8aad; box-shadow:inset 0 -2px 0 #9fb0d0; } .fb .sp.ok{ background:#d7f2de; color:var(--green); box-shadow:inset 0 -2px 0 var(--green); }
+  .fb .sp.cur{ background:#fff4c2; color:#8a6400; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🌐 Intro to HTML: Typing Practice · Práctica de HTML</h1><span id="who"></span></header>
+<main id="main"></main>
+<script src="/js/html-lessons.js"></script>
+<script src="/js/classwork.js"></script>
+<script src="/js/autosave.js"></script>
+<script src="/js/supports.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k.startsWith('on')) el[k] = v; else if(k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts });
+  if(r.status === 401) throw Object.assign(new Error('login'), { status:401 });
+  if(!r.ok) throw new Error(r.statusText); return r.json(); }
+
+
+/* the web page the lines make, in a sandboxed frame; the page's <title> shows on its tab */
+const web = code => {
+  const f = h('iframe', { sandbox:'allow-popups allow-popups-to-escape-sandbox', title:'Your web page' }), t = (code.match(/<title>(.*?)<\/title>/) || [])[1];
+  f.srcdoc = '<base target="_blank"><style>body{font:18px/1.4 system-ui,sans-serif;margin:14px}</style>' + code.replace('<!DOCTYPE html>', '');
+  return h('div', { class:'web' }, h('div', { class:'tab' }, '🌐 ' + (t || 'Your web page · Tu página web')), f);
+};
+/* color coding: tags blue, attributes yellow, "values" green */
+function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+const showSpaces = html => html.replace(/(<[^>]*>)|( )/g, (m, tag) => tag || '<span class="sp">·</span>');
+function highlight(src){
+  return src.replace(/(\s+)|(<!?\/?[A-Za-z][A-Za-z0-9]*)|(>)|([a-z]+)(=)("[^"]*")|([^<>]+?(?=\s[a-z]+="|[<>]|$))|([\s\S])/g,
+    (m, gap, tag, end, at, eq, val, text) => gap ? m : tag || end ? '<span class="f">' + esc(m) + '</span>' : at ? '<span class="v">' + at + '</span><span class="o">=</span><span class="s">' + esc(val) + '</span>' : esc(m)) + '\n';
+}
+
+/* ---- the pages to type (about 30 minutes): [line, what it does, in Spanish].
+   Spaces at the start are for show: the student does not type them ---- */
+const KEY = 'typehtml';
+const PROGS = [
+  { t:'👋 Hello', es:'Hola', lines:[
+    ['<h1>Hello!</h1>', 'h1 is a big title. </h1> closes it.', 'h1 es un título grande. </h1> lo cierra.'],
+    ['<p>This is my web page.</p>', 'p is a paragraph: normal words.', 'p es un párrafo: palabras normales.'],
+    ['<p>I made it with HTML.</p>', 'Each p starts on a new line.', 'Cada p empieza en una línea nueva.'] ] },
+  { t:'🔠 Big and Small', es:'Grande y pequeño', lines:[
+    ['<h1>Biggest title</h1>', 'h1 is the biggest title.', 'h1 es el título más grande.'],
+    ['<h2>Smaller title</h2>', 'h2 is smaller than h1.', 'h2 es más pequeño que h1.'],
+    ['<h3>Even smaller</h3>', 'h3 is smaller than h2.', 'h3 es más pequeño que h2.'],
+    ['<p>Normal words</p>', 'p is normal size.', 'p es de tamaño normal.'] ] },
+  { t:'🍕 Pizza Page', es:'Página de pizza', lines:[
+    ['<h1>Pizza</h1>', 'A big title again.', 'Otra vez un título grande.'],
+    ['<p>Pizza is <b>hot</b>.</p>', 'b makes words bold (dark).', 'b pone las palabras en negrita.'],
+    ['<p>It smells <i>so good</i>.</p>', 'i makes words lean over (italic).', 'i inclina las palabras (cursiva).'],
+    ['<p>I want <mark>two slices</mark>.</p>', 'mark is like a yellow marker.', 'mark es como un marcador amarillo.'],
+    ['<hr>', 'hr draws a line. It has no closing tag.', 'hr dibuja una línea. No tiene etiqueta de cierre.'],
+    ['<p>The End.</p>', 'These words go under the line.', 'Estas palabras van debajo de la línea.'] ] },
+  { t:'🍿 Snack List', es:'Lista de snacks', lines:[
+    ['<h2>My Snacks</h2>', 'A title for the list.', 'Un título para la lista.'],
+    ['<ul>', 'ul starts a list with dots.', 'ul empieza una lista con puntos.'],
+    ['  <li>Chips</li>', 'li is one thing in the list.', 'li es una cosa de la lista.'],
+    ['  <li>Candy</li>', 'Another li, another dot.', 'Otro li, otro punto.'],
+    ['  <li>Soda</li>', 'One more thing in the list.', 'Una cosa más en la lista.'],
+    ['</ul>', 'The / closes the list.', 'La / cierra la lista.'] ] },
+  { t:'🥪 Make a Sandwich', es:'Haz un sándwich', lines:[
+    ['<h2>Make a Sandwich</h2>', 'A title for the steps.', 'Un título para los pasos.'],
+    ['<ol>', 'ol starts a list with numbers.', 'ol empieza una lista con números.'],
+    ['  <li>Get the bread</li>', 'The computer adds the number 1.', 'La computadora pone el número 1.'],
+    ['  <li>Add the cheese</li>', 'This one is number 2.', 'Este es el número 2.'],
+    ['  <li>Eat it!</li>', 'And number 3.', 'Y el número 3.'],
+    ['</ol>', 'Close the list.', 'Cierra la lista.'] ] },
+  { t:'🔗 Links and Buttons', es:'Enlaces y botones', lines:[
+    ['<h1>Click Things</h1>', 'A big title.', 'Un título grande.'],
+    ['<p>This is a link:</p>', 'Words before the link.', 'Palabras antes del enlace.'],
+    ['<a href="https://scratch.mit.edu">Go to Scratch</a>', 'a is a link. href says where it goes.', 'a es un enlace. href dice a dónde va.'],
+    ['<p>This is a button:</p>', 'Words before the button.', 'Palabras antes del botón.'],
+    ['<button>Click me</button>', 'button makes a button.', 'button crea un botón.'] ] },
+  { t:'🎨 Colors', es:'Colores', lines:[
+    ['<h1 style="color: red">Red title</h1>', 'style changes how it looks. This is red.', 'style cambia cómo se ve. Esto es rojo.'],
+    ['<p style="color: blue">Blue words</p>', 'Now the words are blue.', 'Ahora las palabras son azules.'],
+    ['<p style="background: yellow">Yellow box</p>', 'background is the color behind the words.', 'background es el color detrás de las palabras.'],
+    ['<p style="font-size: 40px">Giant words</p>', 'font-size makes the words big.', 'font-size hace grandes las palabras.'] ] },
+  { t:'🌐 A Whole Web Page', es:'Una página web completa', lines:[
+    ['<!DOCTYPE html>', 'This says: I am an HTML page.', 'Esto dice: soy una página HTML.'],
+    ['<html>', 'html holds the whole page.', 'html guarda toda la página.'],
+    ['  <head>', 'head holds facts about the page.', 'head guarda datos de la página.'],
+    ['    <title>My Page</title>', 'title is the name on the tab. Look up!', 'title es el nombre en la pestaña. ¡Mira arriba!'],
+    ['  </head>', 'Close the head.', 'Cierra el head.'],
+    ['  <body>', 'body holds what people see.', 'body guarda lo que la gente ve.'],
+    ['    <h1>Welcome!</h1>', 'A big title in the body.', 'Un título grande en el body.'],
+    ['    <p>I know HTML now.</p>', 'A paragraph in the body.', 'Un párrafo en el body.'],
+    ['  </body>', 'Close the body.', 'Cierra el body.'],
+    ['</html>', 'Close the page. You did it!', 'Cierra la página. ¡Lo lograste!'] ] }
+];
+const codeOf = (p, n) => PROGS[p].lines.slice(0, n).map(x => x[0]).join('\n');
+const TOTAL = PROGS.reduce((n, p) => n + p.lines.length, 0);
+const lineAt = k => { for(let p = 0; p < PROGS.length; p++){ if(k < PROGS[p].lines.length) return { p, l:k }; k -= PROGS[p].lines.length; } return null; };
+const startOf = p => PROGS.slice(0, p).reduce((n, x) => n + x.lines.length, 0);
+
+/* ---- the student ---- */
+async function student(me){
+  const main = $('main'), saved = h('span', { class:'es' });
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
+  try { await AS.load(); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  const DRAFT = 'typehtmldr';   // the line being typed: "line number:text"
+  let done = Math.min(TOTAL, parseInt(data.code[KEY], 10) || 0);
+  let showRun = null;   // a program just finished: show it and Run before going on
+  const put = py => AS.put(py);
+  function bar(){
+    const pct = Math.round(done / TOTAL * 100);
+    return h('div', { class:'card' }, h('b', {}, '⌨️ ' + done + ' / ' + TOTAL + ' lines · líneas'), ' ', saved,
+      h('div', { class:'bar' }, h('div', { style:'width:' + pct + '%' })));
+  }
+  function programCard(p, upto, page){
+    const pre = h('pre', { class:'show hl' }); pre.innerHTML = highlight(codeOf(p, upto) || ' ');
+    return h('section', { class:'card how' }, h('h2', {}, PROGS[p].t, ' ', h('span', { class:'es' }, '· ' + PROGS[p].es)), page ? h('div', { class:'made' }, pre, web(codeOf(p, upto))) : pre);
+  }
+  function draw(){
+    main.innerHTML = '';
+    main.append(bar());
+    if(showRun != null){
+      const p = showRun;
+      main.append(h('section', { class:'card done' }, '🎉 You made a web page! Look at it. · ¡Hiciste una página web! Mírala.'),
+        programCard(p, PROGS[p].lines.length, true),
+        h('div', { class:'row' }, h('button', { class:'btn go', type:'button', onclick:() => { showRun = null; draw(); } },
+          done >= TOTAL ? 'Finish · Terminar ▶' : 'Next page · Siguiente página ▶')));
+      return;
+    }
+    if(done >= TOTAL){
+      main.append(h('section', { class:'card done' }, h('h2', {}, '✅ All done! · ¡Todo listo!'),
+        h('div', {}, 'You typed all ' + PROGS.length + ' web pages. Great work!'), h('div', { class:'es' }, 'Escribiste las ' + PROGS.length + ' páginas web. ¡Buen trabajo!')));
+      PROGS.forEach((_, p) => main.append(programCard(p, PROGS[p].lines.length, true)));
+      return;
+    }
+    const { p, l } = lineAt(done), [full, en, es] = PROGS[p].lines[l], want = full.trim();
+    const target = h('pre', { class:'show hl big' }); target.innerHTML = showSpaces(highlight(want));
+    const fb = h('pre', { class:'fb' });
+    const ta = h('input', { class:'type', type:'text', spellcheck:'false', autocapitalize:'off', autocomplete:'off', autocorrect:'off',
+      placeholder:'Type the line here · Escribe la línea aquí' });
+    const note = h('div', { class:'es' });
+    { const d = String(data.code[DRAFT] || ''), pre = done + ':'; if(d.startsWith(pre) && d.length < pre.length + want.length && want.startsWith(d.slice(pre.length))) ta.value = d.slice(pre.length); }
+    let misses = 0;
+    function paint(miss){
+      const got = ta.value; fb.innerHTML = '';
+      for(let i = 0; i < want.length; i++){
+        const ch = want[i] === ' ' ? '·' : want[i];
+        const cls = (i < got.length ? 'ok' : i === got.length ? (miss ? 'bad cur' : 'cur') : 'todo') + (want[i] === ' ' ? ' sp' : '');
+        fb.append(h('span', { class:cls }, ch));
+      }
+      note.textContent = miss ? '🔴 Wrong key! Type the one with the box. · ¡Tecla equivocada! Escribe la del cuadro.' : (misses ? '❌ ' + misses + ' wrong keys · teclas equivocadas' : '');
+      if(got === want){
+        ta.disabled = true; done++;
+        put({ code:{ [KEY]:String(done) }, ...(done >= TOTAL ? { in:{ [KEY]:true } } : {}) });
+        if(l === PROGS[p].lines.length - 1) showRun = p;
+        setTimeout(draw, 250);
+      }
+    }
+    // Like a typing game: only the right next key goes in. A wrong key is blocked and flashes red.
+    ta.addEventListener('beforeinput', e => {
+      if(e.inputType && e.inputType.startsWith('delete')){ e.preventDefault(); return; }
+      const next = want[ta.value.length], typed = e.data;
+      if(typed == null) { e.preventDefault(); return; }
+      if(typed.length === 1 && typed === next) return;     // correct: let it in
+      e.preventDefault(); misses++; paint(true); SUP.progress();
+      ta.classList.remove('shake'); void ta.offsetWidth; ta.classList.add('shake');
+    });
+    ta.addEventListener('input', () => { if(!want.startsWith(ta.value)) ta.value = ''; if(ta.value !== want) AS.code(DRAFT, done + ':' + ta.value); paint(false); });
+    ['paste','drop','contextmenu'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
+    const right = h('div', {}, web(codeOf(p, l)), l ? programCard(p, l, false) : null);
+    main.append(h('div', { class:'side' }, h('section', { class:'card mine' },
+      h('h2', {}, PROGS[p].t, ' ', h('span', { class:'es' }, '· line ' + (l + 1) + ' of ' + PROGS[p].lines.length + ' · línea ' + (l + 1) + ' de ' + PROGS[p].lines.length)),
+      h('div', {}, 'Type this line. Only the right key works — the box shows the next one.'),
+      h('div', { class:'es' }, 'Escribe esta línea. Solo funciona la tecla correcta — el cuadro muestra la siguiente.'),
+      target, ta, fb, note,
+      h('div', { class:'what' }, '💡 ' + en), h('div', { class:'es' }, es), SUP.sayBtns(en, es)), right));
+    paint(false); ta.focus();
+  }
+  draw();
+}
+
+/* ---- the teacher: who has this, and how far they got ---- */
+async function teacher(){
+  const main = $('main');
+  let rows = [];
+  try { rows = (await api('/admin/learn')).filter(r => !r.disabled); } catch(e){ main.append(h('div', { class:'card' }, 'Could not load the students.')); return; }
+  const who = new Set((window.CLASSWORK && (CLASSWORK.ITEMS.find(i => i.id === 'webtype') || {}).only) || []);
+  const mine = rows.filter(r => who.has(r.username) || ((r.py || {}).code || {})[KEY]);
+  main.append(h('section', { class:'card' }, h('h2', {}, '🌐 Intro to HTML: Typing Practice'),
+    h('div', {}, TOTAL + ' lines in ' + PROGS.length + ' small web pages, about 30 minutes. Students copy each line exactly; no problem solving.'),
+    h('div', { class:'muted' }, 'Shown only to: ' + ([...who].join(', ') || 'nobody'))));
+  main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Period'), h('th', { class:'c' }, 'Lines typed'), h('th', {}, 'Status')),
+    ...mine.map(r => { const py = r.py || {}, n = parseInt((py.code || {})[KEY], 10) || 0, at = (py.in || {})[KEY];
+      return h('tr', {}, h('td', {}, h('b', {}, r.name), h('div', { class:'muted' }, r.username)), h('td', {}, r.period),
+        h('td', { class:'c' }, n + ' / ' + TOTAL), h('td', {}, at ? h('span', { class:'chip in' }, 'Done ' + at.slice(5, 10)) : n ? h('span', { class:'chip st' }, 'Working') : h('span', { class:'chip no' }, 'Not started'))); })));
+  PROGS.forEach((x, p) => { const pre = h('pre', { class:'show hl' }); pre.innerHTML = highlight(codeOf(p, x.lines.length));
+    main.append(h('section', { class:'card how' }, h('h2', {}, (p + 1) + '. ' + x.t), h('div', { class:'made' }, pre, web(codeOf(p, x.lines.length))))); });
+}
+
+(async () => {
+  let me = null;
+  try { me = await api('/me'); me = me && (me.user || me); } catch(e){}
+  if(!me || !me.username){
+    $('main').append(h('div', { class:'card' }, '🔑 ', h('a', { href:'/' }, 'Log in from the Classroom'), ' to start. ', h('span', { class:'es' }, 'Inicia sesión en el Classroom para empezar.')));
+    return;
+  }
+  $('who').textContent = me.name || me.username;
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); student(me); }
+})();
+</script>
+</body>
+</html>
