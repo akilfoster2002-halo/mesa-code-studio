@@ -24,7 +24,7 @@ const VERSION_GAP_MS = 2 * 60 * 1000;      // at most one automatic version ever
 const now = () => new Date().toISOString();
 const newId = () => crypto.randomBytes(9).toString('base64url');
 
-const NOTE_TABLE = { notes:'cs_notes', pyfiles:'cs_pyfiles' };
+const NOTE_TABLE = { notes:'cs_notes', pyfiles:'cs_pyfiles', files:'cs_files' };
 
 /* ------------------------------------------------------------ JSON files */
 class FileStore {
@@ -170,12 +170,13 @@ class FileStore {
   }
   async listLearn(){ return Object.values(this.db.learn || {}); }
 
-  /* My Notes ('notes') and My Python ('pyfiles'): many per person; a deleted one is only marked */
+  /* My Notes ('notes'), My Python ('pyfiles') and the pi-top's Desktop ('files'): many per person; a deleted one is only marked */
   _notes(kind){ return this.db[kind] || (this.db[kind] = {}); }
   async listNotes(kind, owner){
     return Object.values(this._notes(kind)).filter(n => !n.deleted && (!owner || n.owner === owner)).sort((a, b) => a.updated < b.updated ? 1 : -1)
       .map(n => ({ id:n.id, owner:n.owner, topic:n.data.topic || '', updated:n.updated }));
   }
+  async readNotes(kind, owner){ return Object.values(this._notes(kind)).filter(n => !n.deleted && n.owner === owner); }
   async getNote(kind, owner, id){ return this._notes(kind)[owner + '/' + id] || null; }
   async saveNote(kind, owner, id, data){ this._notes(kind)[owner + '/' + id] = { id, owner, data, updated:now(), deleted:null }; this._save(); }
   async deleteNote(kind, owner, id){ const n = this._notes(kind)[owner + '/' + id]; if(n){ n.deleted = now(); this._save(); } }
@@ -350,6 +351,14 @@ class PgStore {
         PRIMARY KEY (owner, id)
       );
       CREATE TABLE IF NOT EXISTS cs_pyfiles (
+        owner   TEXT NOT NULL REFERENCES cs_users(username),
+        id      TEXT NOT NULL,
+        data    JSONB NOT NULL,
+        updated TIMESTAMPTZ DEFAULT now(),
+        deleted TIMESTAMPTZ,
+        PRIMARY KEY (owner, id)
+      );
+      CREATE TABLE IF NOT EXISTS cs_files (
         owner   TEXT NOT NULL REFERENCES cs_users(username),
         id      TEXT NOT NULL,
         data    JSONB NOT NULL,
@@ -535,6 +544,10 @@ class PgStore {
   async listNotes(kind, owner){
     const r = await this.q(`SELECT id, owner, COALESCE(data->>'topic','') AS topic, updated FROM ${NOTE_TABLE[kind]}
       WHERE deleted IS NULL AND ($1::text IS NULL OR owner=$1) ORDER BY updated DESC`, [owner || null]);
+    return r.rows.map(d => ({ ...d, updated:iso(d.updated) }));
+  }
+  async readNotes(kind, owner){
+    const r = await this.q(`SELECT id, owner, data, updated FROM ${NOTE_TABLE[kind]} WHERE deleted IS NULL AND owner=$1`, [owner]);
     return r.rows.map(d => ({ ...d, updated:iso(d.updated) }));
   }
   async getNote(kind, owner, id){

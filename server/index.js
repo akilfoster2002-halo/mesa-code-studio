@@ -723,8 +723,33 @@ async function api(req, res, url){
      My Python is the same at /api/pyfiles, with data = { topic:'name.py', code }
        GET /api/notes               { mine:[{ id, topic, updated }], students:[…with owner, name, period] (teacher) }
        GET /api/notes/:owner/:id    one sheet
-       PUT /api/notes/:id { data }  mine, new or changed      DELETE /api/notes/:id */
-  if(p[0] === 'notes' || p[0] === 'pyfiles'){
+       PUT /api/notes/:id { data }  mine, new or changed      DELETE /api/notes/:id
+     The pi-top's Desktop and Terminal save files at /api/files, with data = { topic:'games/plan.txt', code } or { topic:'games', dir:'1' };
+     their Python folder is My Python.
+       GET /api/desk                { students:[{ owner, name, period, files, updated }] } (teacher)
+       GET /api/desk/:owner         everything on one Desktop at once: { name, files:[{ kind, id, path, text } or { kind, id, path, dir:true }] } */
+  if(p[0] === 'desk' && m === 'GET' && !p[2]){
+    if(!p[1]){
+      if(!teacher) return send(res, 403, { error:'forbidden' });
+      const us = (await store.listUsers()).filter(u => u.role === 'student'), by = {};
+      for(const kind of ['files', 'pyfiles']) for(const n of await store.listNotes(kind)){
+        const s = by[n.owner] || (by[n.owner] = { files:0, updated:'' });
+        s.files++; if(n.updated > s.updated) s.updated = n.updated;
+      }
+      return send(res, 200, { students:us.filter(u => by[u.username]).map(u => ({ owner:u.username, name:u.name, period:u.period, ...by[u.username] })).sort((a, b) => a.updated < b.updated ? 1 : -1) });
+    }
+    const owner = decodeURIComponent(p[1]);
+    if(owner !== user.username && !teacher) return send(res, 403, { error:'forbidden' });
+    const o = await store.getUser(owner);
+    if(!o || (owner !== user.username && o.role !== 'student')) return send(res, 404, { error:'not found' });
+    const files = [];
+    for(const kind of ['files', 'pyfiles']) for(const n of await store.readNotes(kind, owner)){
+      const path = (kind === 'pyfiles' ? 'Python/' : '') + (n.data.topic || '');
+      files.push(n.data.dir ? { kind, id:n.id, path, dir:true } : { kind, id:n.id, path, text:n.data.code || '' });
+    }
+    return send(res, 200, { owner, name:o.name, files });
+  }
+  if(p[0] === 'notes' || p[0] === 'pyfiles' || p[0] === 'files'){
     const kind = p[0];
     if(m === 'GET' && !p[1]){
       const out = { mine:await store.listNotes(kind, user.username) };

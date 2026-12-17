@@ -216,6 +216,12 @@ Classroom's top bar. Python runs in the browser in a sandboxed frame (`js/pyrun.
 Stop, error lines, and `import` of your own files. Saved like notes (table `cs_pyfiles`, API `/api/pyfiles`);
 a teacher reads and runs every student's. Files a program writes are not kept.
 
+## The pi-top's Desktop and Terminal
+
+The pi-top app has a Desktop with folders and a real Linux terminal on the same files. They are saved here: table `cs_files`,
+API `/api/files` (one file or folder) and `/api/desk/:owner` (everything at once). Their `Python` folder is My Python.
+`.commands` is the list of commands a student typed. A teacher can open every student's.
+
 ## Hosting
 
 A Node web service plus a Postgres database (tables are prefixed `cs_`, so it can share a

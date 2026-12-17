@@ -914,6 +914,23 @@ test('my python: files are saved apart from notes, private, and read by a teache
   assert.strictEqual((await (await call(t.cookie, '/pyfiles')).json()).students[0].topic, 'hello.py');
 });
 
+test('desktop: folders and files come back together with My Python; private, and a teacher can look', async () => {
+  const a = await login('ana', 'tiger42'), b = await login('ben', 'owl11'), t = await login('teach', 'apple-pear');
+  const put = (id, data) => call(a.cookie, '/files/' + id, { method:'PUT', body:JSON.stringify({ data }) }).then(r => r.status);
+  const desk = async (c, who) => (await (await call(c, '/desk/' + who)).json());
+  assert.strictEqual(await put('de5c000000000001', { topic:'games', dir:'1' }), 200);
+  assert.strictEqual(await put('de5c000000000002', { topic:'games/plan.txt', code:'hi\n' }), 200);
+  assert.strictEqual(await put('de5c000000000003', { topic:'empty.txt', code:'' }), 200);
+  const d = await desk(a.cookie, 'ana'), at = Object.fromEntries(d.files.map(f => [f.path, f]));
+  assert.strictEqual(at.games.dir, true); assert.strictEqual(at['games/plan.txt'].text, 'hi\n'); assert.strictEqual(at['empty.txt'].text, '');
+  assert.strictEqual(at['Python/hello.py'].kind, 'pyfiles');
+  assert.strictEqual((await call(b.cookie, '/desk/ana')).status, 403); assert.strictEqual((await call(b.cookie, '/desk')).status, 403);
+  assert.deepStrictEqual((await desk(t.cookie, 'ana')).files.length, d.files.length);
+  assert.strictEqual((await (await call(t.cookie, '/desk')).json()).students.find(s => s.owner === 'ana').files, d.files.length);
+  await call(a.cookie, '/files/de5c000000000002', { method:'DELETE' });
+  assert.ok(!(await desk(a.cookie, 'ana')).files.some(f => f.path === 'games/plan.txt'));
+});
+
 test('quiz mode: students can open only the quizzes; their other work is shut, kept, and back after', async () => {
   const T = (await login('teach', 'apple-pear')).cookie, A = (await login('ana', 'tiger42')).cookie, C = (await login('cara', 'fox77')).cookie;
   const learn = (c, py) => call(c, '/learn', { method:'PUT', body:JSON.stringify({ data:{ py } }) });
@@ -924,7 +941,7 @@ test('quiz mode: students can open only the quizzes; their other work is shut, k
   assert.strictEqual((await call(A, '/room/2/quiz', { method:'PUT', body:'{"on":true}' })).status, 403);
   assert.strictEqual((await (await call(T, '/room/2/quiz', { method:'PUT', body:'{"on":true}' })).json()).quiz, true);
 
-  for(const p of ['/projects', '/projects/' + pr.id, '/notes', '/pyfiles', '/drive', '/design', '/class/games', '/feedback/received', '/page/ana/site', '/room/2/assignments/x/work'])
+  for(const p of ['/projects', '/projects/' + pr.id, '/notes', '/pyfiles', '/files', '/desk/ana', '/drive', '/design', '/class/games', '/feedback/received', '/page/ana/site', '/room/2/assignments/x/work'])
     assert.strictEqual((await call(A, p)).status, 423, p);
   for(const p of ['/studio', '/code', '/notes', '/notes.html', '/notes/', '/madlibs', '/htmlthink', '/house', '/anything', '/n%6ftes', '/notes.HTML'])
     assert.strictEqual(await page(A, p), 302, p);
