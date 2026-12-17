@@ -184,10 +184,13 @@ const QUIZ_SETS = { quizzes:{ keys:['quiz', 'quiz2'], items:['pyquiz', 'pyquiz2'
 const quizSet = d => d && d.quiz === true ? QUIZ_SETS[d.quizOnly === 'mycalc' ? 'mycalc' : 'quizzes'] : false;
 async function quizMode(u){
   if(!u || u.role !== 'student' || !u.period || u.username === 'student2') return false;      // student2: the teacher's own account for trying things
-  const k = String(u.period), was = quizSeen.get(k); if(was && Date.now() - was.at < 3000) return was.on;
-  const on = quizSet((await store.getClass(k) || {}).data); quizSeen.set(k, { on, at:Date.now() }); return on;
+  const is = x => !x.free.includes(u.username) && x.on;      // free: students who keep everything open (data.quizFree, set by the teacher)
+  const k = String(u.period), was = quizSeen.get(k); if(was && Date.now() - was.at < 3000) return is(was);
+  const d = (await store.getClass(k) || {}).data, now = { on:quizSet(d), free:d && Array.isArray(d.quizFree) ? d.quizFree : [], at:Date.now() };
+  quizSeen.set(k, now); return is(now);
 }
 // what a student may see of their Learn progress during a quiz: the quiz they are taking, and that others were turned in
+const quizFree = u => ((quizSeen.get(String(u.period)) || {}).free || []).includes(u.username);      // after quizMode(u)
 async function quizLearn(u, data, Q){
   const py = (data || {}).py || {}, closed = await lockedPy(u), out = { code:{}, in:{} };
   for(const k of Q.keys){ if((py.in || {})[k]) out.in[k] = py.in[k]; if((Q.show || !(out.in[k] || closed.includes(k))) && (py.code || {})[k] != null) out.code[k] = py.code[k]; }
@@ -306,7 +309,7 @@ async function api(req, res, url){
       stuck:b.stuck === true ? now : b.stuck === false ? null : (old.stuck || null), brk:b.brk ? now : (old.brk || null) });
     return send(res, 200, { ok:true });
   }
-  if(p[0] === 'me') return send(res, 200, { username:user.username, name:user.name, role:user.role, period:user.period, tutorial:user.tutorial || null, tip:user.helper_tip || null, supports:sup(user), locked, ...(quiz ? { quiz:quiz.keys } : {}) });
+  if(p[0] === 'me') return send(res, 200, { username:user.username, name:user.name, role:user.role, period:user.period, tutorial:user.tutorial || null, tip:user.helper_tip || null, supports:sup(user), locked, ...(!teacher && quizFree(user) ? { quizFree:true } : {}), ...(quiz ? { quiz:quiz.keys } : {}) });
 
   /* the Block Helper: the browser sends the question with the project as
      it is on screen (names and scripts only) and the chat so far */
@@ -422,7 +425,7 @@ async function api(req, res, url){
     if(!/^[\w-]{1,20}$/.test(period)) return send(res, 400, { error:'period' });
     const cls = (await store.getClass(period) || {}).data || {};
     const room = { posts:Array.isArray(cls.posts) ? cls.posts : [], work:cls.work && typeof cls.work === 'object' ? cls.work : {},
-      assignments:Array.isArray(cls.assignments) ? cls.assignments : [], ...(cls.quiz ? { quiz:true } : {}), ...(cls.quizOnly ? { quizOnly:cls.quizOnly } : {}), ...(cls.quizStarted ? { quizStarted:true } : {}),
+      assignments:Array.isArray(cls.assignments) ? cls.assignments : [], ...(cls.quiz ? { quiz:true } : {}), ...(cls.quizOnly ? { quizOnly:cls.quizOnly } : {}), ...(Array.isArray(cls.quizFree) ? { quizFree:cls.quizFree } : {}), ...(cls.quizStarted ? { quizStarted:true } : {}),
       ...(cls.reviews && typeof cls.reviews === 'object' ? { reviews:cls.reviews } : {}) };      // the teacher's Review grades (never sent to students)
     // an assignment with `to` (usernames) is only for those students; without it, the whole class
     const isFor = (a, username) => !Array.isArray(a.to) || !a.to.length || a.to.includes(username);
@@ -596,9 +599,10 @@ async function api(req, res, url){
       await store.saveClass(period, room);
       return send(res, 200, room);
     }
-    if(p[2] === 'quiz' && !p[3] && m === 'PUT'){           // quiz mode for this class: { on, only:'mycalc' | null }
-      const b = await readJSON(req, 200); if('on' in b){ if(b.on) room.quiz = true; else delete room.quiz; }
+    if(p[2] === 'quiz' && !p[3] && m === 'PUT'){           // quiz mode for this class: { on, only:'mycalc' | null, free:[usernames] }
+      const b = await readJSON(req, 4000); if('on' in b){ if(b.on) room.quiz = true; else delete room.quiz; }
       if('only' in b){ if(b.only === 'mycalc') room.quizOnly = 'mycalc'; else delete room.quizOnly; }
+      if(Array.isArray(b.free)) room.quizFree = b.free.filter(n => kidsOf().some(x => x.username === n));
       await store.saveClass(period, room); quizSeen.delete(period);
       return send(res, 200, room);
     }

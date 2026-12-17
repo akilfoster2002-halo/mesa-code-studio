@@ -957,6 +957,17 @@ test('quiz mode: students can open only the quizzes; their other work is shut, k
   await call(T, '/room/2/quiz', { method:'PUT', body:'{"only":null}' });
   assert.strictEqual(await page(A, '/mycalc'), 302); assert.strictEqual(await page(A, '/quiz'), 200);
 
+  // a student who keeps everything open, while the rest of the class does not
+  const B = (await login('ben', 'owl11')).cookie;
+  assert.strictEqual(await page(B, '/code'), 302);
+  await call(T, '/room/2/quiz', { method:'PUT', body:'{"free":["ben","cara"]}' });
+  assert.deepStrictEqual((await (await call(T, '/room/2')).json()).quizFree, ['ben']);
+  for(const p of ['/code', '/notes', '/quiz', '/mycalc']) assert.strictEqual(await page(B, p), 200, p);
+  assert.strictEqual((await call(B, '/projects')).status, 200);
+  const bMe = await (await call(B, '/me')).json(); assert.ok(bMe.quizFree && !bMe.quiz);
+  const bRoom = await (await call(B, '/room/2')).json(); assert.ok(!bRoom.quiz && !bRoom.quizFree);
+  assert.strictEqual(await page(A, '/code'), 302); assert.ok(!(await (await call(A, '/me')).json()).quizFree);
+
   // a teacher's other changes keep it on; off again, everything is back
   await call(T, '/room/2/work/pyquiz', { method:'PUT', body:'{"hidden":false}' });
   assert.strictEqual((await (await call(T, '/room/2')).json()).quiz, true);
