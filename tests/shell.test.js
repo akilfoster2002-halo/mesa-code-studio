@@ -169,3 +169,36 @@ test('Escape the House: mistakes get help and nothing a student needs can be los
   await go('rm note.txt; echo hi > kitchen/letter.txt; rm -r attic'); assert.deepStrictEqual(H.build(sh, 7, w), ['letter.txt']); assert.match((await go('cat note.txt attic/sign.txt')).out, /locked[^]*CLOSED/);
   await go('mkdir kitchen/flashlight.txt'); H.reset(sh, 2, w); assert.strictEqual(sh.node('~/kitchen/flashlight.txt'), null); assert.ok(sh.node('~/kitchen/note.txt'));
 });
+
+/* Command Line Class (/cmdline): the hour-long lesson */
+const CMD = require('../public/js/cmd-lessons.js');
+test('Command Line Class: every step can be done with the commands in its hint, in order', async () => {
+  assert.strictEqual(CMD.LESSONS.length, require('../public/js/classwork.js').CMD_LESSONS);
+  const ids = CMD.STEPS.map(s => s.id); assert.strictEqual(new Set(ids).size, ids.length);
+  let type = ''; const host = { write(){}, clear(){},
+    nano:async p => sh.save(p, type + '\n'),
+    // enough Python for the answers: print("text") and points
+    python:async job => { const src = sh.node(job.path).f; if((src.match(/"/g) || []).length % 2) return 1;
+      for(const l of src.split('\n')){ const m = /^print\((.*)\)$/.exec(l); if(m) job.write((m[1] === 'points + 5' ? '15' : JSON.parse(m[1])) + '\n'); } return 0; } };
+  const sh = new Shell({ user:'ana', files:CMD.START(), host });
+  const run = async (cmds, s, ok) => { type = s.type || ''; let good = false; for(const c of cmds){ const r = await sh.run(c); if(ok(r, sh)) good = true; } return good; };
+  for(const s of CMD.STEPS){
+    assert.ok(s.en && s.es, s.id); CMD.need(sh, s.use);
+    if(s.k === 'ask'){ assert.ok(s.options.length === 3 && s.options[s.right] && s.why[0] && s.why[1], s.id); if(s.cmds){ await sh.run('cd ' + (s.at || '~')); for(const c of s.cmds) assert.strictEqual((await sh.run(c)).cmds[0].code, 0, c); } }
+    if(s.k === 'do'){
+      assert.ok(s.show || s.idea, s.id + ' has no hint'); assert.ok(!s.ok({ cmds:[] }, sh) || s.show, s.id + ' is done before it starts');
+      if(s.at && sh.cwd !== sh.abs(s.at)) await sh.run('cd ' + s.at);
+      assert.ok(await run(s.cmds, s, s.ok), s.id + ' cannot be done with its own commands');
+      if(s.fix) assert.ok(!s.fix(sh), s.id);
+    }
+    if(s.k === 'project') for(const g of s.goals){ assert.ok(g.en && g.es); assert.ok(!g.ok({ cmds:[] }, sh), g.id); assert.ok(await run(g.cmds, g, g.ok), g.id); }
+  }
+  assert.ok(JSON.stringify({ fs:sh.pack(), done:ids }).length < 12000);
+});
+test('Command Line Class: erasing a file by mistake is put right, and lost files come back', async () => {
+  const sh = new Shell({ user:'ana', files:CMD.START(), host:{ write(){}, clear(){} } }), step = id => CMD.STEPS.find(s => s.id === id);
+  CMD.need(sh, step('fish').use); await sh.run('echo "fish" > ideas/pet.txt');
+  assert.ok(step('fish').fix(sh)); assert.strictEqual(sh.node('~/ideas/pet.txt').f, 'dog\n');
+  await sh.run('echo "Sam 100" > scores.txt'); assert.ok(!step('sam').ok({ cmds:[] }, sh)); assert.ok(step('sam').fix(sh)); assert.match(sh.node('~/scores.txt').f, /Maya/);
+  await sh.run('rm -r levels art'); CMD.need(sh, step('q-key').use); assert.match(sh.node('~/levels/hard/level9.txt').f, /KEY/);
+});

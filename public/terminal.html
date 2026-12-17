@@ -63,6 +63,16 @@
   .steps li.on{ color:var(--ink); font-size:19px; font-weight:700; } .steps li.on .es{ font-weight:400; } .steps li.ok > span{ color:#1d7a39; font-weight:700; }
   .rooms{ display:flex; flex-wrap:wrap; gap:4px; margin-top:14px; } .rooms span{ flex:1; min-width:32px; text-align:center; padding:4px 0; border-radius:8px; background:#eef1f7; } .rooms .ok{ background:#d7f2de; } .rooms .on{ background:#fff3c4; outline:2px solid var(--yellow); }
   .made{ margin:6px 0 0; white-space:pre-wrap; font:15px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
+  /* Command Line Class: learn, do, think */
+  main.cls{ grid-template-columns:minmax(0, 3fr) minmax(320px, 2fr); }
+  .mis.learn{ border-top-color:var(--blue); } .mis.ask{ border-top-color:#8e5bd0; }
+  .kind{ display:inline-block; margin-top:12px; font-weight:700; font-size:14px; color:var(--muted); }
+  .ex{ margin:12px 0 0; background:var(--term); color:#fff; border-radius:8px; padding:10px 14px; font:700 18px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; white-space:pre-wrap; overflow-wrap:anywhere; } .ex .o{ color:#b6c0d6; font-weight:400; }
+  .opts{ display:grid; gap:8px; margin-top:12px; } .opt{ text-align:left; border:2px solid #cfd8ea; background:#fff; color:var(--ink); border-radius:10px; padding:10px 14px; font:inherit; font-size:18px; cursor:pointer; } .opt:hover:enabled{ border-color:var(--blue); }
+  .opt.no{ opacity:.55; text-decoration:line-through; } .opt.yes{ border-color:var(--green); background:#e3f6e8; }
+  .good, .where, .idea{ margin-top:12px; border-radius:8px; padding:8px 12px; } .good{ background:#e3f6e8; } .where, .idea{ background:#fff6d6; }
+  .rooms button{ flex:1; min-width:28px; border:0; padding:6px 0; border-radius:8px; background:#eef1f7; font:inherit; cursor:pointer; } .rooms button:disabled{ opacity:.5; cursor:default; }
+  .steps li.todo{ color:var(--ink); } .mini{ border:0; border-radius:8px; background:#e6ebf5; padding:4px 10px; margin-top:4px; font:inherit; cursor:pointer; }
   /* the map */
   .map{ margin:8px 0 0; padding:0; list-style:none; font-size:16px; line-height:1.6; max-height:38vh; overflow:auto; }
   .map li{ white-space:nowrap; padding:0 6px; border-radius:6px; } .map li.here{ background:#fff3c4; font-weight:700; }
@@ -72,7 +82,7 @@
 
   table{ width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; margin-top:12px; }
   th, td{ text-align:left; padding:8px 12px; border-bottom:1px solid #eef1f7; }
-  @media (max-width:860px){ main{ grid-template-columns:minmax(0, 1fr); } .side{ order:-1; } .side .more{ display:none; } .tm{ height:60vh; } }
+  @media (max-width:860px){ main, main.cls{ grid-template-columns:minmax(0, 1fr); } .side{ order:-1; } .side .more{ display:none; } .tm{ height:60vh; } }
   @media (prefers-reduced-motion:reduce){ .meter i{ transition:none; } }
   [hidden]{ display:none !important; }
 </style>
@@ -86,8 +96,9 @@
 <script src="/js/shell-missions.js"></script>
 <script src="/js/hunt-levels.js"></script>
 <script src="/js/house-rooms.js"></script>
+<script src="/js/cmd-lessons.js"></script>
 <script src="/js/pyrun.js?v=1"></script>
-<script src="/js/terminal.js?v=3"></script>
+<script src="/js/terminal.js?v=4"></script>
 <script src="/js/quizguard.js"></script>
 </body>
 </html>

@@ -41,6 +41,9 @@ student goes straight to their own class. Each class has:
   grows beside the typing. Shown only to the students in its `only` list in `classwork.js`.
 - **HTML: Figure It Out** (`/htmlthink`) — 10 puzzles (`js/html-puzzles.js`): change the code until your page matches the goal
   page, then make a page of your own. Shown only to the students in its `only` list. The teacher sees checks and hints used per puzzle.
+- **Command Line Class** (`/cmdline`, starts hidden) — about an hour of teaching on the Terminal page: 8 lessons and a project in
+  `js/cmd-lessons.js`. Each step teaches (📖), gives a job in the terminal (⌨️) or asks a question (🤔). Saved as
+  `learn.py.code.cmdline`; 👥 Progress shows lessons, questions right on the first try, hints and files. Count: `CMD_LESSONS` in `classwork.js`.
 - **Escape the House** (`/house`, starts hidden) — a lab for `pwd ls cd cat mkdir touch echo > >> nano`, on the Terminal page:
   8 rooms in `js/house-rooms.js`. Every folder is a room with a `note.txt`; doing what it says opens the next one and leaves a letter
   of the word that opens the front door (a different word for each student). Saved as `learn.py.code.house`; 👥 Progress shows rooms,
