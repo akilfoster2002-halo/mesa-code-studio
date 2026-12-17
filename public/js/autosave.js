@@ -3,7 +3,7 @@
 
    AUTOSAVE.saver(send, { wait, status })   for any page: mark() after a change. send is async
      and must call fetch right away (a closing tab does not wait).
-     Sends once typing stops, at once when the tab is closed or left, and again
+     Sends once typing stops (and every few seconds while it does not), at once when the tab is closed or left, and again
      every few seconds while the internet is down.
    AUTOSAVE.learn(username, { status })     the Python pages (/api/learn, data.py):
      await load()        the saved work (throws if it cannot load: show loadFail, not an empty editor)
@@ -28,12 +28,12 @@
 
   A.saver = (send, o = {}) => {
     const status = o.status || (() => {});
-    let dirty = false, busy = null, timer = 0;
+    let dirty = false, busy = null, timer = 0, since = 0;      // since: the first change not sent yet
     function flush(leaving){
       clearTimeout(timer);
       if(busy && !leaving) return busy.then(ok => dirty && ok ? flush() : ok);
       if(!dirty) return Promise.resolve(true);
-      dirty = false; status('saving');
+      dirty = false; since = 0; status('saving');
       const p = send().then(() => { status(dirty ? 'saving' : 'saved'); return true; }, e => {
         dirty = true; status('bad');
         const no = e && e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status);   // refused: asking again will not help
@@ -42,8 +42,9 @@
       }).finally(() => { if(busy === p) busy = null; });
       return busy = p;
     }
-    const s = { flush, mark(){ dirty = true; status('saving'); clearTimeout(timer); timer = setTimeout(flush, o.wait || 600); },
-      cancel(){ dirty = false; clearTimeout(timer); }, get dirty(){ return dirty; } };
+    const s = { flush, mark(){ dirty = true; status('saving'); clearTimeout(timer); since = since || Date.now();
+        const wait = o.wait || 600; timer = setTimeout(flush, Math.max(0, Math.min(wait, since + wait + 2400 - Date.now()))); },      // never stops typing: still sent every few seconds
+      cancel(){ dirty = false; since = 0; clearTimeout(timer); }, get dirty(){ return dirty; } };
     all.push(s);
     return s;
   };

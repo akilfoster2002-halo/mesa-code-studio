@@ -60,6 +60,7 @@
   .chip{ display:inline-block; border-radius:20px; padding:2px 10px; font-size:14px; font-weight:700; }
   .chip.in{ background:#e8f7ec; color:#1d7a39; } .chip.st{ background:#fff4d6; color:#8a6400; } .chip.no{ background:#eef1f7; color:var(--muted); }
   .muted{ color:var(--muted); }
+  .savemsg{ margin-left:auto; font-weight:700; font-size:15px; }
   .dots{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
   .dot{ width:36px; height:36px; border-radius:50%; border:2px solid #c9d3e6; background:#fff; color:var(--muted); font:700 14px system-ui; cursor:pointer; }
   .dot.fill{ background:var(--green); border-color:var(--green); color:#fff; } .dot.now{ outline:3px solid var(--yellow); outline-offset:1px; } .dot:disabled{ opacity:.45; cursor:default; }
@@ -326,7 +327,8 @@ const hasIEP = u => !!(u && u.supports && u.supports.iep);
 
 /* ---- the student: one part per screen ---- */
 async function student(me){
-  const main = $('main'), saved = h('span', { class:'es' });
+  const main = $('main'), saved = h('span', { class:'savemsg', role:'status' }, '✓ Saved · Guardado');
+  $('who').before(saved);      // in the blue bar, always in view
   const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }), data = AS.data;
   let closed = false;   // closed: the teacher closed this lab for the period, read only
   try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
@@ -347,7 +349,7 @@ async function student(me){
     so.innerHTML = count() ? highlight(programOf(done)) : '<span class="c">(your code shows up here · tu código aparece aquí)</span>\n';
     return h('section', { class:'card how' }, h('h2', {}, '📄 calculator.py ', h('span', { class:'es' }, '· ' + count() + ' / ' + S.length + ' parts · partes')), ready ? h('div', { class:'side' }, so, box) : so,
       h('div', { class:'row' }, ready ? h('button', { class:'btn run', type:'button', onclick:() => runInto(box, programOf(done)) }, '⚙️ Compile · Compilar') : null,
-        h('a', { class:'btn light', href:'/trycalc', target:'_blank', rel:'noopener' }, '🧮 See how it works · Mira cómo funciona'), saved));
+        h('a', { class:'btn light', href:'/trycalc', target:'_blank', rel:'noopener' }, '🧮 See how it works · Mira cómo funciona')));
   }
   // the program from the first version of this page: kept to look at
   const oldCard = () => old ? h('details', { class:'card' }, h('summary', {}, '📦 Your code from before · Tu código de antes'), (() => { const p = h('pre', { class:'show hl' }); p.innerHTML = highlight(old); return p; })()) : null;
