@@ -195,13 +195,13 @@ async function student(me){
     main.innerHTML = '';
     if(closed && !submitted()){
       main.append(h('div', { class:'card login' }, '🔒 This quiz is locked. Your teacher will open it. · Este examen está cerrado. Tu maestro lo va a abrir.'));
-      main.append(...quizView(a, { readOnly:true }));
+      if(!data.quiz) main.append(...quizView(a, { readOnly:true }));      // quiz mode: no looking back
       return;
     }
     if(submitted()){
       main.append(h('div', { class:'card done' }, '✅ Submitted! Your teacher will check it. · ¡Entregado! Tu maestro lo va a revisar.',
         h('div', { class:'es' }, String(data.in[KEY]).slice(0, 10))));
-      main.append(...quizView(a, { readOnly:true }));
+      if(!data.quiz) main.append(...quizView(a, { readOnly:true }));      // quiz mode: no looking back
       return;
     }
     // one question on the screen at a time: Back / Next, and a dot for each question (filled when answered)

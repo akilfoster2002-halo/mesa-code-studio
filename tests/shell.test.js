@@ -134,3 +134,38 @@ test('file, base64, uniq -u, find -size, names with a dash', async () => {
   assert.strictEqual((await go('echo "ñ hola" | base64 | base64 -d')).out, 'ñ hola\n'); assert.match((await go('echo "%%" | base64 -d')).err, /invalid input/);
   assert.strictEqual((await go('find . -size 3c')).out, './-x\n'); assert.strictEqual((await go('cat -n ./-x')).out, '     1  hi\n');
 });
+
+test('Escape the House: the commands on the cards and in the hints get everyone out', async () => {
+  const H = require('../public/js/house-rooms.js'), C = require('../public/js/classwork.js'); assert.strictEqual(C.HOUSE_ROOMS, H.ROOMS.length);
+  assert.ok(new Set(['ana', 'leo', 'maya', 'sam', 'zoe', 'kim', 'teo', 'lia'].map(u => H.wordsFor(u).word)).size > 3); for(const x of H.WORDS) assert.strictEqual(x.length, 6);
+  for(const user of ['ana', 'leo', 'sam']){
+    const w = H.wordsFor(user), { sh, go } = make({ files:H.START, nano:(s, p) => s.save(p, 'The door is OPEN\nName: Ana\n') }); H.build(sh, 0, w);
+    for(let i = 0; i < H.ROOMS.length; i++){
+      const R = H.ROOMS[i], seen = new Set(); let turns = 0;
+      while(seen.size < R.steps.length){
+        assert.ok(turns++ < 12, R.id + ' is stuck');
+        const s = R.steps.find(x => !seen.has(x.id)); let list = s.cmds(sh, w);
+        if(s.id === 'find') list = [...list, 'cat green-book.txt'];
+        for(const c of list){
+          const r = await go(c.replace('"PASSWORD"', w.pass).replace('"TOOL"', 'ladder').replace('"WORD"', w.word)); assert.strictEqual(r.err, '', R.id + ': ' + c);
+          assert.deepStrictEqual(H.build(sh, i, w), []); if(R.fix) assert.strictEqual(R.fix(sh, w), null);
+          for(const x of R.steps) if(!seen.has(x.id) && x.ok(r.r, sh, w)) seen.add(x.id);
+        }
+        assert.ok(seen.has(s.id), R.id + ': ' + s.id);
+      }
+      if(i < 7) H.build(sh, i + 1, w);
+    }
+    let word = ''; for(const R of H.ROOMS.slice(1, 7)) word += (await go('cat ~/' + R.id + '/letter.txt')).out.trim().slice(-1);
+    assert.strictEqual(word, w.word); assert.ok(sh.size() < Shell.MAX / 2);
+  }
+});
+
+test('Escape the House: mistakes get help and nothing a student needs can be lost', async () => {
+  const H = require('../public/js/house-rooms.js'), w = H.wordsFor('ana'), { sh, go } = make({ files:H.START }); H.build(sh, 7, w); const R = id => H.ROOMS.find(x => x.id === id);
+  await go('mkdir backpack'); assert.match(R('bedroom').wrong(sh, w)[1], /not in the bedroom/);
+  await go('cd library; echo nope > door.txt'); assert.match(R('library').wrong(sh, w)[1], /not the password/); await go('cd ..');
+  await go('echo ladder > basement/list.txt'); assert.match(R('basement').fix(sh, w)[1], /erased/); assert.strictEqual((await go('cat basement/list.txt')).out, 'rope\ntape\n'); assert.strictEqual(R('basement').wrong(sh, w), null);
+  await go('echo start > garage/keys.txt'); assert.match(R('garage').wrong(sh, w)[1], /not in the car/);
+  await go('rm note.txt; echo hi > kitchen/letter.txt; rm -r attic'); assert.deepStrictEqual(H.build(sh, 7, w), ['letter.txt']); assert.match((await go('cat note.txt attic/sign.txt')).out, /locked[^]*CLOSED/);
+  await go('mkdir kitchen/flashlight.txt'); H.reset(sh, 2, w); assert.strictEqual(sh.node('~/kitchen/flashlight.txt'), null); assert.ok(sh.node('~/kitchen/note.txt'));
+});

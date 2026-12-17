@@ -58,6 +58,11 @@
   .cmd{ display:inline-block; background:var(--term); color:#7ee787; border-radius:8px; padding:6px 12px; margin-top:10px; font-weight:700; font-size:18px; white-space:pre-wrap; overflow-wrap:anywhere; }
   .meter{ height:8px; border-radius:8px; background:#e6ebf5; overflow:hidden; margin-top:12px; } .meter i{ display:block; height:100%; background:var(--green); transition:width .3s ease-out; }
   .mis.did{ border-top-color:var(--green); }
+  /* Escape the House: the steps in a room, and the rooms */
+  .steps{ list-style:none; margin:8px 0 0; padding:0; } .steps li{ display:flex; gap:10px; padding:6px 0; color:var(--muted); } .steps li > span{ width:1.2em; flex:none; text-align:center; }
+  .steps li.on{ color:var(--ink); font-size:19px; font-weight:700; } .steps li.on .es{ font-weight:400; } .steps li.ok > span{ color:#1d7a39; font-weight:700; }
+  .rooms{ display:flex; flex-wrap:wrap; gap:4px; margin-top:14px; } .rooms span{ flex:1; min-width:32px; text-align:center; padding:4px 0; border-radius:8px; background:#eef1f7; } .rooms .ok{ background:#d7f2de; } .rooms .on{ background:#fff3c4; outline:2px solid var(--yellow); }
+  .made{ margin:6px 0 0; white-space:pre-wrap; font:15px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; }
   /* the map */
   .map{ margin:8px 0 0; padding:0; list-style:none; font-size:16px; line-height:1.6; max-height:38vh; overflow:auto; }
   .map li{ white-space:nowrap; padding:0 6px; border-radius:6px; } .map li.here{ background:#fff3c4; font-weight:700; }
@@ -80,7 +85,9 @@
 <script src="/js/shell.js"></script>
 <script src="/js/shell-missions.js"></script>
 <script src="/js/hunt-levels.js"></script>
+<script src="/js/house-rooms.js"></script>
 <script src="/js/pyrun.js?v=1"></script>
-<script src="/js/terminal.js?v=2"></script>
+<script src="/js/terminal.js?v=3"></script>
+<script src="/js/quizguard.js"></script>
 </body>
 </html>

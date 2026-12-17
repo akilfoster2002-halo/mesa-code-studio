@@ -913,3 +913,41 @@ test('my python: files are saved apart from notes, private, and read by a teache
   assert.strictEqual((await call(b.cookie, '/pyfiles/ana/' + id)).status, 403);
   assert.strictEqual((await (await call(t.cookie, '/pyfiles')).json()).students[0].topic, 'hello.py');
 });
+
+test('quiz mode: students can open only the quizzes; their other work is shut, kept, and back after', async () => {
+  const T = (await login('teach', 'apple-pear')).cookie, A = (await login('ana', 'tiger42')).cookie, C = (await login('cara', 'fox77')).cookie;
+  const learn = (c, py) => call(c, '/learn', { method:'PUT', body:JSON.stringify({ data:{ py } }) });
+  const page = (c, p) => fetch(base + p, { headers:{ cookie:c }, redirect:'manual' }).then(r => r.status);
+  await learn(A, { code:{ lab:'my lab work', quiz:'{"mc":{"a":"1"}}' }, in:{} });
+  const pr = await (await call(A, '/projects', { method:'POST', body:JSON.stringify({ name:'Secret', data:{ v:1 } }) })).json();
+  const before = (await store.getLearn('ana')).data;
+  assert.strictEqual((await call(A, '/room/2/quiz', { method:'PUT', body:'{"on":true}' })).status, 403);
+  assert.strictEqual((await (await call(T, '/room/2/quiz', { method:'PUT', body:'{"on":true}' })).json()).quiz, true);
+
+  for(const p of ['/projects', '/projects/' + pr.id, '/notes', '/pyfiles', '/drive', '/design', '/class/games', '/feedback/received', '/page/ana/site', '/room/2/assignments/x/work'])
+    assert.strictEqual((await call(A, p)).status, 423, p);
+  for(const p of ['/studio', '/code', '/notes', '/notes.html', '/notes/', '/madlibs', '/htmlthink', '/house', '/anything', '/n%6ftes', '/notes.HTML'])
+    assert.strictEqual(await page(A, p), 302, p);
+  for(const p of ['/', '/quiz', '/quiz2', '/js/autosave.js', '/css/classroom.css']) assert.strictEqual(await page(A, p), 200, p);
+  for(const c of [T, C]) assert.strictEqual(await page(c, '/code'), 200);                     // the teacher and other classes: as always
+
+  let d = await (await call(A, '/learn')).json();
+  assert.deepStrictEqual(d.data, { py:{ code:{ quiz:'{"mc":{"a":"1"}}' }, in:{} } });
+  assert.strictEqual((await learn(A, { code:{ lab:'changed' }, in:{} })).status, 423);
+  d = await (await learn(A, { code:{ quiz:'{"mc":{"a":"2"}}' } })).json();
+  assert.deepStrictEqual(Object.keys(d.data.py.code), ['quiz']);
+  d = await (await learn(A, { in:{ quiz:true } })).json();
+  assert.ok(d.data.py.in.quiz); assert.deepStrictEqual(d.data.py.code, {});                    // turned in: no looking back
+  const room = await (await call(A, '/room/2')).json();
+  assert.ok(room.quiz); assert.deepStrictEqual([room.posts, room.assignments], [[], []]);
+
+  // a teacher's other changes keep it on; off again, everything is back
+  await call(T, '/room/2/work/pyquiz', { method:'PUT', body:'{"hidden":false}' });
+  assert.strictEqual((await (await call(T, '/room/2')).json()).quiz, true);
+  await call(T, '/room/2/quiz', { method:'PUT', body:'{"on":false}' });
+  assert.strictEqual(await page(A, '/code'), 200);
+  assert.strictEqual((await call(A, '/projects/' + pr.id)).status, 200);
+  d = await (await call(A, '/learn')).json();
+  assert.strictEqual(d.data.py.code.lab, 'my lab work'); assert.strictEqual(d.data.py.code.quiz, '{"mc":{"a":"2"}}');
+  assert.deepStrictEqual({ ...d.data, py:0 }, { ...before, py:0 });
+});

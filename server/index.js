@@ -174,6 +174,27 @@ const ACT = new Map();
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.json':'application/json', '.pdf':'application/pdf',
   '.ico':'image/x-icon', '.webmanifest':'application/manifest+json' };
+/* QUIZ MODE: the teacher turns it on for a class (cs_classes data.quiz), and its students can open only the quizzes.
+   Everything else they made is shut on the server: pages go back to the Classroom, the API answers 423. Nothing is deleted.
+   A quiz that is turned in or locked keeps its answers hidden too. */
+const QUIZ_KEYS = ['quiz', 'quiz2'], QUIZ_PAGES = /^\/(classroom|quiz|quiz2)?(\.html|\/)?$/, quizSeen = new Map();
+async function quizMode(u){
+  if(!u || u.role !== 'student' || !u.period) return false;
+  const k = String(u.period), was = quizSeen.get(k); if(was && Date.now() - was.at < 3000) return was.on;
+  const on = ((await store.getClass(k) || {}).data || {}).quiz === true; quizSeen.set(k, { on, at:Date.now() }); return on;
+}
+// what a student may see of their Learn progress during a quiz: the quiz they are taking, and that others were turned in
+async function quizLearn(u, data){
+  const py = (data || {}).py || {}, closed = await lockedPy(u), out = { code:{}, in:{} };
+  for(const k of QUIZ_KEYS){ if((py.in || {})[k]) out.in[k] = py.in[k]; else if(!closed.includes(k) && (py.code || {})[k] != null) out.code[k] = py.code[k]; }
+  return { data:{ py:out }, closed, quiz:QUIZ_KEYS };
+}
+// a page (not a script, style or picture) that a student in a quiz may not open
+async function quizShut(req, pathname){
+  let path_ = pathname; try { path_ = decodeURIComponent(pathname); } catch(e){}
+  if(QUIZ_PAGES.test(path_) || !/(^|\/)[^./]*$|\.(html?|pdf|txt|md|py)$/i.test(path_)) return false;
+  const me = auth.fromReq(req); return !!me && quizMode(await store.getUser(me.u));
+}
 function serveStatic(req, res, pathname){
   // the Classroom is the front page; the block editor (and its #/p/<id> links) is /studio
   if(pathname === '/' || pathname === '/classroom') pathname = '/classroom.html';
@@ -186,6 +207,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/python' || pathname === '/python/') pathname = '/python.html';
   if(pathname === '/mycalc' || pathname === '/mycalc/') pathname = '/mycalc.html';   // My Calculator: 8 parts, one per screen, starter comments for students with an IEP
   if(pathname === '/hunt' || pathname === '/hunt/') pathname = '/terminal.html';   // Password Hunt: the same page with levels (js/hunt-levels.js)
+  if(pathname === '/house' || pathname === '/house/') pathname = '/terminal.html';   // Escape the House: the same page with rooms (js/house-rooms.js)
   if(pathname === '/terminal' || pathname === '/terminal/') pathname = '/terminal.html';   // Terminal: a pretend command line with missions
   if(pathname === '/trycalc' || pathname === '/trycalc/') pathname = '/trycalc.html';   // the calculator's output only, no code
   if(pathname === '/pyshop' || pathname === '/pyshop/') pathname = '/pyshop.html';     // Snack Shop (Python + HTML)
@@ -262,6 +284,9 @@ async function api(req, res, url){
   const teacher = user.role === 'teacher';
   // the teacher can lock a period: its students can open and play their games, not change them
   const locked = !teacher && !!user.locked;
+  // quiz mode: only who they are, the class page (no posts or assignments) and the quiz itself
+  const quiz = !teacher && await quizMode(user);
+  if(quiz && !(p[0] === 'me' || (p[0] === 'activity' && m === 'POST') || (p[0] === 'room' && !p[2] && m === 'GET') || (p[0] === 'learn' && !p[1]))) return send(res, 423, { error:'quiz' });
 
   if(p[0] === 'me' && p[1] === 'tutorial' && m === 'POST'){
     const b = await readJSON(req, 2000);
@@ -276,7 +301,7 @@ async function api(req, res, url){
       stuck:b.stuck === true ? now : b.stuck === false ? null : (old.stuck || null), brk:b.brk ? now : (old.brk || null) });
     return send(res, 200, { ok:true });
   }
-  if(p[0] === 'me') return send(res, 200, { username:user.username, name:user.name, role:user.role, period:user.period, tutorial:user.tutorial || null, tip:user.helper_tip || null, supports:sup(user), locked });
+  if(p[0] === 'me') return send(res, 200, { username:user.username, name:user.name, role:user.role, period:user.period, tutorial:user.tutorial || null, tip:user.helper_tip || null, supports:sup(user), locked, ...(quiz ? { quiz:true } : {}) });
 
   /* the Block Helper: the browser sends the question with the project as
      it is on screen (names and scripts only) and the chat so far */
@@ -392,14 +417,14 @@ async function api(req, res, url){
     if(!/^[\w-]{1,20}$/.test(period)) return send(res, 400, { error:'period' });
     const cls = (await store.getClass(period) || {}).data || {};
     const room = { posts:Array.isArray(cls.posts) ? cls.posts : [], work:cls.work && typeof cls.work === 'object' ? cls.work : {},
-      assignments:Array.isArray(cls.assignments) ? cls.assignments : [],
+      assignments:Array.isArray(cls.assignments) ? cls.assignments : [], ...(cls.quiz ? { quiz:true } : {}), ...(cls.quizStarted ? { quizStarted:true } : {}),
       ...(cls.reviews && typeof cls.reviews === 'object' ? { reviews:cls.reviews } : {}) };      // the teacher's Review grades (never sent to students)
     // an assignment with `to` (usernames) is only for those students; without it, the whole class
     const isFor = (a, username) => !Array.isArray(a.to) || !a.to.length || a.to.includes(username);
     const kidsOf = () => users.filter(u => u.role === 'student' && !u.disabled && String(u.period) === period);
     if(!p[2] && m === 'GET') return send(res, 200, teacher
       ? { ...room, students:kidsOf().map(u => ({ username:u.username, name:u.name })).sort((x, y) => x.name.localeCompare(y.name)) }
-      : { posts:room.posts, assignments:room.assignments.filter(a => isFor(a, user.username)),
+      : { ...(quiz ? { quiz:true } : {}), posts:quiz ? [] : room.posts, assignments:quiz ? [] : room.assignments.filter(a => isFor(a, user.username)),
           work:Object.fromEntries(Object.entries(room.work).map(([k, v]) => { const { open, ...rest } = v || {};
             return [k, { ...rest, ...(rest.locked && Array.isArray(open) && open.includes(user.username) ? { locked:false, extension:true } : {}) }]; })) });
 
@@ -566,6 +591,11 @@ async function api(req, res, url){
       await store.saveClass(period, room);
       return send(res, 200, room);
     }
+    if(p[2] === 'quiz' && !p[3] && m === 'PUT'){           // quiz mode for this class: { on }
+      const b = await readJSON(req, 200); if(b.on) room.quiz = true; else delete room.quiz;
+      await store.saveClass(period, room); quizSeen.delete(period);
+      return send(res, 200, room);
+    }
     if(p[2] === 'posts' && p[3] && m === 'DELETE'){
       room.posts = room.posts.filter(x => x.id !== p[3]);
       await store.saveClass(period, room);
@@ -646,9 +676,16 @@ async function api(req, res, url){
   }
 
   if(p[0] === 'learn' && !p[1]){
-    if(m === 'GET'){ const d = await store.getLearn(user.username); return send(res, 200, { data:d ? d.data : null, closed:await lockedPy(user) }); }
+    if(m === 'GET'){ const d = await store.getLearn(user.username); if(quiz) return send(res, 200, await quizLearn(user, d && d.data)); return send(res, 200, { data:d ? d.data : null, closed:await lockedPy(user) }); }
     if(m === 'PUT'){
       const b = await readJSON(req, 200000);
+      if(quiz){        // only the quiz is saved (and turned in, not taken back); a tab still open on other work is told no
+        const py = (b.data && b.data.py) || {}, code = {}, done = {};
+        for(const k of QUIZ_KEYS){ if(typeof (py.code || {})[k] === 'string') code[k] = py.code[k]; if((py.in || {})[k] === true) done[k] = true; }
+        const asked = [...Object.keys(py.code || {}), ...Object.keys(py.in || {})];
+        if(!asked.length || asked.some(k => !QUIZ_KEYS.includes(k)) && !Object.keys(code).length && !Object.keys(done).length) return send(res, 423, { error:'quiz' });
+        b.data = { py:{ code, in:done } };
+      }
       for(const k of await lockedSites(user)) if(b.data && b.data.html){ delete b.data.html[k]; delete b.data.html[k + 'In']; }
       // a closed Python lab: its code and turned-in mark stay as they are
       for(const k of await lockedPy(user)) if(b.data && b.data.py){ for(const part of ['code', 'in']) if(b.data.py[part]) delete b.data.py[part][k]; }
@@ -664,7 +701,7 @@ async function api(req, res, url){
         for(const [S, text, t] of changed) await keepVersion(user.username, S, text, t, user.username);
         return out;
       });
-      return send(res, 200, { data:merged });
+      return send(res, 200, quiz ? await quizLearn(user, merged) : { data:merged });
     }
   }
 
@@ -1126,6 +1163,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if(url.pathname.startsWith('/api/')) return await api(req, res, url);
     if(req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'method');
+    if(await quizShut(req, url.pathname)){ res.writeHead(302, { Location:'/', 'Cache-Control':'no-store' }); return res.end(); }
     serveStatic(req, res, url.pathname);
   } catch(e){
     if(!res.headersSent) send(res, e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.code ? e.message : 'server' });
@@ -1133,9 +1171,19 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+/* December 17, 2026: a quiz was going on when quiz mode was added, so it starts on for every class; the teacher turns it off */
+async function startQuiz(){
+  if(!process.env.RENDER || Date.now() > Date.parse('2026-12-18T05:00:00Z')) return;
+  for(const p of new Set((await store.listUsers()).filter(u => u.role === 'student' && u.period).map(u => String(u.period)))){
+    const d = ((await store.getClass(p)) || {}).data || {};
+    if(d.quizStarted) continue;
+    await store.saveClass(p, { ...d, quiz:true, quizStarted:true });
+  }
+}
 const ready = (async () => {
   await store.init();
   await seed();
+  await startQuiz();
 })();
 
 if(require.main === module){

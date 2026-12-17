@@ -62,6 +62,7 @@
     const base = k => has(server, k) ? server[k] : null;
     function take(r){
       const py = (r.data && r.data.py) || {};
+      data.quiz = !!r.quiz;                             // quiz mode: finished work stays hidden
       server = py.code || {}; data.in = py.in || {}; data.code = { ...server, ...pending };
     }
     const s = A.saver(async () => {
@@ -75,6 +76,7 @@
         const r = await A.request('/learn'), closed = r.closed || [], b = bak();
         take(r);
         for(const [k, x] of Object.entries(b)){
+          if(r.quiz && !r.quiz.includes(k)) continue;                 // quiz mode: other work is shut; its unsent text waits here
           if(x.base === base(k) && x.text !== x.base && !data.in[k] && !closed.includes(k)){ pending[k] = data.code[k] = x.text; } else delete b[k];
         }
         keep(b); if(Object.keys(pending).length) s.mark();

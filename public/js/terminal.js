@@ -1,10 +1,11 @@
 /* =====================================================================
    TERMINAL PAGE (/terminal): the screen, the editor, Python, the missions
    and the map around the pretend computer in shell.js. See terminal.html.
-   The same page is Password Hunt (/hunt): levels from hunt-levels.js.
+   The same page is Password Hunt (/hunt): levels from hunt-levels.js,
+   and Escape the House (/house): rooms from house-rooms.js.
    ===================================================================== */
 (function(){
-const $ = id => document.getElementById(id), HUNTING = /^\/hunt\b/.test(location.pathname), KEY = HUNTING ? 'hunt' : 'terminal';
+const $ = id => document.getElementById(id), HUNTING = /^\/hunt\b/.test(location.pathname), ESCAPING = /^\/house\b/.test(location.pathname), KEY = HUNTING ? 'hunt' : ESCAPING ? 'house' : 'terminal';
 const { MISSIONS } = SHELLMISSIONS, { LEVELS } = HUNT;
 function h(tag, attrs, ...kids){
   const el = document.createElement(tag);
@@ -244,21 +245,86 @@ async function hunt(me){
   banner(); draw(); drawMap(T.sh); T.focus();
 }
 
+/* ------------------------------------------------------------ Escape the House: each room has a note; do what it says, the next room opens
+   Saved as py.code.house = {"fs":files,"cwd":…,"done":[room ids],"steps":[step ids done in this room],"hints":{room:n}}. */
+async function escape(me){
+  const { ROOMS } = HOUSE, W = HOUSE.wordsFor(me.username), main = $('main'), saved = h('span', { class:'es', role:'status' });
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }); let closed = false;
+  try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  let st = {}; try { st = JSON.parse(AS.data.code[KEY]) || {}; } catch(e){}
+  let done = ROOMS.filter(R => (Array.isArray(st.done) ? st.done : []).includes(R.id)).map(R => R.id), at = ROOMS.findIndex(R => !done.includes(R.id)); if(at < 0) at = ROOMS.length;
+  let steps = new Set(Array.isArray(st.steps) ? st.steps : []), used = st.hints || {}, hint = 0, said = '', wasOut = false, last = AS.data.code[KEY] || '', T;
+  const card = h('section', { class:'card mis', 'aria-live':'polite' }), map = h('ul', { class:'map' });
+  const drawMap = sh => map.replaceChildren(...mapRows(sh)), room = () => ROOMS[at], top = () => Math.min(at, ROOMS.length - 1);
+  const build = () => HOUSE.build(T.sh, at, W);
+  const save = () => { if(closed) return; const t = JSON.stringify({ fs:T.sh.pack(), cwd:T.sh.cwd, done, steps:[...steps], hints:used }); if(t !== last){ last = t; AS.code(KEY, t); } };
+  const tell = (en, es, cls) => { T.write(en + '\n', cls); T.write(es + '\n', 'tip'); };
+  function opened(){
+    const R = room(); done.push(R.id); at++; steps = new Set(); hint = 0; said = ''; build(); const next = room();
+    if(!next) tell('🎉 The door opens. You escaped!', '🎉 La puerta se abre. ¡Escapaste!', 'win');
+    else { if(at > 1) tell('✉️ You found a letter: letter.txt', '✉️ Encontraste una letra: letter.txt', 'win'); tell('🔓 A new room is open: ' + next.id, '🔓 Se abrió un cuarto nuevo: ' + next.id, 'win'); }
+  }
+  T = terminal(me, { fs:st.fs || HOUSE.START, cwd:st.cwd }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
+    SUP.progress(); if(!r.cmds.length) return;
+    const back = build(); if(back.length) tell('The house put back ' + back.join(', ') + '.', 'La casa regresó ' + back.join(', ') + '.', 'err');
+    const out = !(sh.cwd + '/').startsWith(sh.home + '/');
+    if(out && !wasOut) tell('🌳 You went too far back and left the house! Type cd to go back in.', '🌳 ¡Saliste de la casa! Escribe cd para volver a entrar.', 'err');
+    wasOut = out;
+    const R = room();
+    if(R){
+      const was = steps.size; let oops = R.fix && !steps.has('do') ? R.fix(sh, W) : null;
+      for(const s of R.steps) if(!steps.has(s.id) && s.ok(r, sh, W)) steps.add(s.id);
+      if(steps.size > was){ hint = 0; said = ''; }
+      if(steps.size === R.steps.length) opened();
+      else if(steps.size > was) tell('✓ ' + R.steps.filter(s => steps.has(s.id)).length + ' / ' + R.steps.length, '', 'win');
+      if(!oops && room() === R && !steps.has('do') && R.wrong){ const x = R.wrong(sh, W); if(x && x[0] !== said){ said = x[0]; oops = x; } }
+      if(oops) tell('🤔 ' + oops[1], oops[2], 'err');
+    }
+    draw(); drawMap(sh); save();
+  });
+  function draw(){
+    const R = room(), n = done.length, code = x => h('div', {}, h('code', { class:'cmd' }, x));
+    if(closed) saved.textContent = '🔒 Closed: you can play, it does not save · Cerrado: no se guarda';
+    const nav = [h('div', { class:'rooms', role:'img', 'aria-label':n + ' of ' + ROOMS.length + ' rooms done' }, ...ROOMS.map((x, i) => h('span', { class:i < at ? 'ok' : i === at ? 'on' : '' }, i <= at ? x.icon : '🔒'))), h('div', { class:'row' }, h('span', { class:'es' }, n + ' / ' + ROOMS.length), h('span', { class:'grow' }), saved)];
+    card.className = 'card mis' + (R ? '' : ' did');
+    if(!R) return card.replaceChildren(h('div', { class:'do' }, '🎉 You escaped the house!'), h('div', { class:'es' }, '¡Escapaste de la casa!'), h('div', { class:'row' }, 'Want more? Build your own room: a folder with a note.txt in it.'), h('div', { class:'es' }, '¿Quieres más? Crea tu propio cuarto: una carpeta con un note.txt.'), ...nav);
+    const now = R.steps.find(s => !steps.has(s.id)), en = 'Room ' + (at + 1) + ': ' + R.t[0], list = now.cmds(T.sh, W);
+    card.replaceChildren(h('h2', {}, en + ' · ' + R.t[1]), h('ol', { class:'steps' }, ...R.steps.map(s => h('li', { class:steps.has(s.id) ? 'ok' : s === now ? 'on' : null }, h('span', { 'aria-hidden':'true' }, steps.has(s.id) ? '✓' : s === now ? '▶' : '○'), h('div', {}, s === now ? SUP.gloss(h('span', {}, s.t[0])) : s.t[0], h('div', { class:'es' }, s.t[1]), s === now ? SUP.sayBtns(s.t[0], s.t[1]) || '' : '')))),
+      ...(now.show ? list.map(code) : []),
+      hint > 0 ? h('div', { style:'margin-top:10px' }, h('div', {}, '💡 ' + now.idea[0]), h('div', { class:'es' }, now.idea[1])) : '', ...(hint > 1 && !now.show ? list.map(code) : []),
+      h('div', { class:'row' }, hint < (now.show ? 1 : 2) ? h('button', { class:'btn', type:'button', onclick:() => { hint++; used[R.id] = (used[R.id] || 0) + 1; save(); draw(); T.focus(); } }, hint ? '💡 Show the commands · Ver los comandos' : '💡 Hint · Pista') : null), ...nav);
+  }
+  const btn = (label, fn) => h('button', { class:'btn', type:'button', onclick:() => { if(T.busy) return; fn(); draw(); drawMap(T.sh); save(); T.refresh(); T.focus(); } }, label);
+  const tools = h('div', { class:'row' }, btn('↻ Reset this room · Reiniciar cuarto', () => { if(!room()) return; HOUSE.reset(T.sh, at, W); steps = new Set(); hint = 0; said = ''; }),
+    btn('⏮ Start over · Empezar de nuevo', () => { if(!confirm('Start the whole house over? · ¿Empezar toda la casa de nuevo?')) return; done = []; at = 0; steps = new Set(); used = {}; hint = 0; said = ''; T.sh.load(HOUSE.START); }),
+    me.role === 'teacher' ? btn('⏭ Skip room (teacher)', () => { if(room()) opened(); }) : null);
+  main.append(T.box, h('div', { class:'side' }, card, h('section', { class:'card more' }, h('h3', {}, '🗺 House map · Mapa de la casa'), map, tools), commandList(T.sh)));
+  build(); T.write(at ? '🏚️ You are still in the house… · Sigues en la casa…\n' : '🏚️ You walk into an old house. SLAM! The door locks.\n', 'win'); if(!at) T.write('Entras a una casa vieja. ¡PUM! La puerta se cierra.\n', 'tip');
+  draw(); drawMap(T.sh); T.focus();
+}
+
 /* ------------------------------------------------------------ the teacher: who did what */
+// what a student made in the house (not the notes, books and letters that come with it)
+function filesOf(fs){
+  const rows = [], go = (n, p) => (n.d || []).forEach(([k, v]) => { if(v.d){ rows.push('📁 ' + p + k); go(v, p + k + '/'); } else if(!HOUSE.ours.has(k)) rows.push('📄 ' + p + k + (v.f.trim() ? '\n' + v.f.trimEnd().replace(/^/gm, '      ') : '  (empty)')); }); go(fs, '');
+  return rows.length ? h('details', {}, h('summary', {}, 'Files'), h('pre', { class:'made' }, rows.join('\n'))) : null;
+}
 async function progress(){
   const main = $('main'); main.className = 'list'; let rows = [];
   try { const r = await fetch('/api/admin/learn', { credentials:'same-origin' }); if(!r.ok) throw 0; rows = (await r.json()).filter(x => !x.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
-  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0]; const ALL = HUNTING ? LEVELS : MISSIONS;
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0]; const ALL = HUNTING ? LEVELS : ESCAPING ? HOUSE.ROOMS.map(R => ({ id:R.id, icon:R.icon, en:R.t[0] })) : MISSIONS;
   const draw = () => main.replaceChildren(h('div', { class:'row' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' go' : ''), type:'button', onclick:() => { period = p; draw(); } }, 'Period ' + p))),
-    h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, HUNTING ? 'Levels' : 'Missions'), h('th', {}, 'Next one')), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
+    h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, HUNTING ? 'Levels' : ESCAPING ? 'Rooms' : 'Missions'), h('th', {}, 'Next one'), ESCAPING ? h('th', {}, 'Hints') : null), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
       const raw = ((r.py || {}).code || {})[KEY]; let d = []; try { d = JSON.parse(raw).done || []; } catch(e){}
+      let x = {}; if(ESCAPING) try { x = JSON.parse(raw) || {}; } catch(e){}
       const n = ALL.filter(m => d.includes(m.id)).length, next = ALL.find(m => !d.includes(m.id));
-      return h('tr', {}, h('td', {}, h('b', {}, r.name)), h('td', {}, n + ' / ' + ALL.length, h('div', { class:'meter', style:'margin-top:4px' }, h('i', { style:'width:' + 100 * n / ALL.length + '%' }))),
-        h('td', {}, !raw ? '— Not started' : next ? (next.icon || next.chapter.icon) + ' ' + next.en : '🎉 Done')); })));
+      return h('tr', {}, h('td', {}, h('b', {}, r.name), x.fs ? filesOf(x.fs) : null), h('td', {}, n + ' / ' + ALL.length, h('div', { class:'meter', style:'margin-top:4px' }, h('i', { style:'width:' + 100 * n / ALL.length + '%' }))),
+        h('td', {}, !raw ? '— Not started' : next ? (next.icon || next.chapter.icon) + ' ' + next.en : '🎉 Done'), ESCAPING ? h('td', {}, String(Object.values(x.hints || {}).reduce((a, b) => a + b, 0) || '—')) : null); })));
   draw();
 }
 
 if(HUNTING){ document.title = 'Password Hunt'; document.querySelector('header h1').textContent = '🔐 Password Hunt · Caza de contraseñas'; }
+if(ESCAPING){ document.title = 'Escape the House'; document.querySelector('header h1').textContent = '🏚️ Escape the House · Escapa de la casa'; }
 (async () => {
   let me = null;
   try { const r = await fetch('/api/me', { credentials:'same-origin' }); me = await r.json(); me = me && (me.user || me); } catch(e){}
@@ -268,8 +334,8 @@ if(HUNTING){ document.title = 'Password Hunt'; document.querySelector('header h1
   }
   $('who').textContent = me.name || me.username;
   const list = me.role === 'teacher' && location.hash === '#progress';
-  if(me.role === 'teacher'){ $('tools').append(h('a', { href:list ? location.pathname : '#progress' }, list ? (HUNTING ? '🔐 Play' : '⌨️ Terminal') : '👥 Progress')); addEventListener('hashchange', () => location.reload()); }
+  if(me.role === 'teacher'){ $('tools').append(h('a', { href:list ? location.pathname : '#progress' }, list ? (HUNTING ? '🔐 Play' : ESCAPING ? '🏚️ Play' : '⌨️ Terminal') : '👥 Progress')); addEventListener('hashchange', () => location.reload()); }
   SUP.init(me, KEY);
-  if(list) progress(); else if(HUNTING) hunt(me); else play(me);
+  if(list) progress(); else if(HUNTING) hunt(me); else if(ESCAPING) escape(me); else play(me);
 })();
 })();

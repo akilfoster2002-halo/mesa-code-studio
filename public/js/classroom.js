@@ -50,6 +50,9 @@
     noGame:{ en:'No game yet', es:'Aún no hay juego' },
     seeSite:{ en:'See it', es:'Verlo' },
     review:{ en:'Review all', es:'Revisar todo' }, reviewT:{ en:'Look through every student’s page in one tab, with their progress and the rubric level', es:'Revisa la página de cada estudiante en una pestaña, con su progreso y el nivel de la rúbrica' },
+    quizMode:{ en:'Quiz mode', es:'Modo examen' }, quizOn:{ en:'On', es:'Activado' }, quizOff:{ en:'Off', es:'Desactivado' }, quizAllOn:{ en:'Turn on for all', es:'Activar para todos' }, quizAllOff:{ en:'Turn off for all', es:'Desactivar para todos' },
+    quizT:{ en:'On: students can open only the Python quizzes. All their other work, notes and games are closed. Nothing is deleted.', es:'Activado: los estudiantes solo pueden abrir los exámenes de Python. Todo su otro trabajo, notas y juegos están cerrados. No se borra nada.' },
+    quizS:{ en:'Quiz time! Your other work is closed until the quiz is over.', es:'¡Hora del examen! Tu otro trabajo está cerrado hasta que termine el examen.' },
     lockEdit:{ en:'Lock editing', es:'Bloquear cambios' }, unlockEdit:{ en:'Unlock editing', es:'Desbloquear cambios' },
     lockT:{ en:'Students in this class can open their page but not change it, turn it in or unsubmit it', es:'Los estudiantes de esta clase pueden abrir su página pero no cambiarla, entregarla ni anular la entrega' },
     sureLock:{ en:'Lock this assignment for the whole class? Students can still open and read their page, but nobody can change it, turn it in or unsubmit it until you unlock it.', es:'¿Bloquear esta tarea para toda la clase? Los estudiantes pueden abrir y leer su página, pero nadie puede cambiarla, entregarla ni anular la entrega hasta que la desbloquees.' },
@@ -124,8 +127,10 @@
     g.thumb ? h('img', { src:g.thumb, alt:'' }) : h('span', { class:'cr-game-blank' }, '◆'), h('span', { class:'cr-game-n' }, g.name), extra || null);
   const subOf = x => ({ turnedIn:x.turnedIn, at:x.at, files:x.files.length, grade:x.grade });
   // every item in this class: the built-in ones and the teacher's own assignments
-  const allItems = () => [...room.assignments.map(custom), ...ITEMS];
-  const allAssignments = () => [...room.assignments.map(custom), ...ASSIGNMENTS];
+  // quiz mode: a student sees only the quizzes
+  const QUIZZES = ['pyquiz', 'pyquiz2'], inQuiz = () => !!(me && me.role !== 'teacher' && room && room.quiz), onlyQuiz = l => inQuiz() ? l.filter(it => QUIZZES.includes(it.id)) : l;
+  const allItems = () => onlyQuiz([...room.assignments.map(custom), ...ITEMS]);
+  const allAssignments = () => onlyQuiz([...room.assignments.map(custom), ...ASSIGNMENTS]);
 
   /* ---------------------------------------------------------- helpers */
   const today = () => new Date().toISOString().slice(0, 10);
@@ -162,13 +167,14 @@
 
   /* -------------------------------------------------------------- chrome */
   const langBtn = () => h('button', { class:'btn ghost lang', type:'button', title:'English / Español', onclick:() => { I18N.set(I18N.lang === 'es' ? 'en' : 'es'); route(true); } }, I18N.lang === 'es' ? 'EN' : 'ES');
+  const quizNote = () => inQuiz() ? h('div', { class:'cr-quiz-s', role:'status' }, '🔒 ' + w('quizS')) : '';
   function topbar(period, tab){
     const tabs = period ? [['', w('stream')], ['work', w('work')], ...(me.role === 'teacher' ? [['people', w('people')], ['grades', w('grades')]] : [['grades', w('myWork')]])] : [];
     return h('header', { class:'cr-top' },
       h('a', { class:'cr-logo', href:'#/' }, h('span', { class:'cr-logo-mark' }, '◆'), h('span', { class:'cr-logo-t' },
         period ? [h('b', {}, w('cls')), h('small', {}, w('period') + ' ' + period)] : h('b', {}, w('app')))),
       h('nav', { class:'cr-tabs' }, ...tabs.map(([id, label]) => h('a', { class:'cr-tab' + (id === tab ? ' on' : ''), href:'#/c/' + period + (id ? '/' + id : '') }, label))),
-      h('span', { class:'grow' }), h('a', { class:'btn ghost cr-drive', href:'/notes' }, '📝 ' + w('notes')), h('a', { class:'btn ghost cr-drive', href:'/code' }, '🐍 Python'), me.role === 'teacher' ? null : h('a', { class:'btn ghost cr-drive', href:'/drive', target:'_blank', rel:'noopener' }, '☁️ ' + w('drive')), langBtn(),
+      h('span', { class:'grow' }), ...(inQuiz() ? [] : [h('a', { class:'btn ghost cr-drive', href:'/notes' }, '📝 ' + w('notes')), h('a', { class:'btn ghost cr-drive', href:'/code' }, '🐍 Python')]), me.role === 'teacher' || inQuiz() ? null : h('a', { class:'btn ghost cr-drive', href:'/drive', target:'_blank', rel:'noopener' }, '☁️ ' + w('drive')), langBtn(),
       h('span', { class:'cr-me', title:me.username }, avatar(me.name, '#1967d2'), h('span', { class:'who' }, me.name)),
       h('button', { class:'btn ghost', type:'button', onclick:async () => { await fetch('/api/logout', { method:'POST' }).catch(() => {}); me = null; location.hash = '#/'; route(true); } }, t('Log out')));
   }
@@ -224,8 +230,20 @@
   }
 
   /* ------------------------------------------------- the teacher's classes */
+  // quiz mode, class by class
+  function quizCard(){
+    const box = h('section', { class:'cr-card cr-quiz' });
+    const draw = on => { const set = (ps, v) => async e => { box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        for(const p of ps) try { on[p] = !!(await put('/room/' + p + '/quiz', { on:v })).quiz; } catch(x){ UI.toast && UI.toast(t('Could not reach the server.')); }
+        draw(on); };
+      box.replaceChildren(h('h2', {}, '🔒 ' + w('quizMode')), h('p', { class:'muted' }, w('quizT')),
+        h('div', { class:'cr-quiz-row' }, ...periods.map(p => h('button', { class:'btn cr-quiz-b' + (on[p] ? ' on' : ''), type:'button', 'aria-pressed':String(!!on[p]), onclick:set([p], !on[p]) }, w('period') + ' ' + p + ': ' + w(on[p] ? 'quizOn' : 'quizOff')))),
+        h('div', { class:'cr-quiz-row' }, h('button', { class:'btn small', type:'button', onclick:set(periods, true) }, w('quizAllOn')), h('button', { class:'btn small', type:'button', onclick:set(periods, false) }, w('quizAllOff')))); };
+    Promise.all(periods.map(p => api('/room/' + encodeURIComponent(p)).then(r => [p, !!r.quiz]))).then(l => draw(Object.fromEntries(l)), () => {});
+    return box;
+  }
   function homeView(){
-    app.replaceChildren(topbar(), h('main', { class:'cr-main' },
+    app.replaceChildren(topbar(), h('main', { class:'cr-main' }, me.role === 'teacher' && periods.length ? quizCard() : null,
       h('h2', { class:'cr-h' }, w('yourClasses')),
       h('div', { class:'cr-cards' }, ...periods.map(p => h('a', { class:'cr-ccard', href:'#/c/' + p },
         h('div', { class:'cr-ccard-top', style:{ background:color(p) } }, h('b', {}, w('cls')), h('small', {}, w('period') + ' ' + p)),
@@ -273,7 +291,7 @@
         h('span', { class:'grow' }), st ? stateChip(st, it) : null), kids); };
     const feed = [...allItems().filter(it => (it.kind === 'assignment' || (it.only && it.only.length)) && visible(it)).map(it => ({ it, at:it.custom ? it.custom.at : it.at || '' })), ...room.posts]
       .sort((a, b) => b.at.localeCompare(a.at));        // newest first
-    app.replaceChildren(topbar(period, ''), h('main', { class:'cr-main' },
+    app.replaceChildren(topbar(period, ''), quizNote(), h('main', { class:'cr-main' },
       h('div', { class:'cr-banner', style:{ background:color(period) } }, h('b', {}, w('cls')), h('span', {}, w('period') + ' ' + period)),
       h('div', { class:'cr-stream' },
         h('aside', { class:'cr-card cr-upcoming' }, h('b', {}, w('upcoming')),
@@ -335,10 +353,10 @@
           h('div', { class:'cr-item-btns' }, view, go, ...tools)));
     };
     const form = h('div');
-    app.replaceChildren(topbar(period, 'work'), h('main', { class:'cr-main narrow' },
+    app.replaceChildren(topbar(period, 'work'), quizNote(), h('main', { class:'cr-main narrow' },
       teacher ? h('div', { class:'cr-worktop' }, h('button', { class:'btn cr-create', type:'button', onclick:() => form.replaceChildren(assignmentForm(period, null, () => form.replaceChildren())) }, '＋ ' + w('create'))) : null,
       form,
-      ...topicsWith(room.assignments).map(tp => {
+      ...topicsWith(room.assignments).map(tp => ({ ...tp, items:onlyQuiz(tp.items) })).filter(tp => !inQuiz() || tp.items.length).map(tp => {
         const items = tp.items.filter(visible);
         return items.length ? h('section', { class:'cr-topic' }, h('h2', { class:'cr-topic-h' }, h('span', {}, tp.icon), L(tp.title)), ...items.map(row)) : null;
       })));
@@ -397,7 +415,7 @@
     const body = h('div', { class:'cr-a-body' }, head, below,
       L(it.line) ? (a ? richText(a.text) : h('p', {}, L(it.line))) : null,
       a || it.slips || it.frame || it.site ? null : h('div', {}, h('a', { class:'btn primary', href:it.href }, it.icon + ' ' + w('open'))));
-    app.replaceChildren(topbar(period, 'work'), h('main', { class:'cr-main' },
+    app.replaceChildren(topbar(period, 'work'), quizNote(), h('main', { class:'cr-main' },
       h('a', { class:'cr-back', href:'#/c/' + period + '/work' }, '◀ ' + w('back')),
       h('div', { class:'cr-a' + (teacher ? ' teacher' : '') }, body, teacher ? null : side), teacher ? h('div', { class:'cr-sw' }) : null));
     if(!teacher && it.slips) return feedbackWork(period, it, body, side);
@@ -804,7 +822,7 @@
   /* ------------------------------------------------- my work (a student) */
   function myWorkView(period){
     const items = allAssignments().filter(visible);
-    app.replaceChildren(topbar(period, 'grades'), h('main', { class:'cr-main narrow' },
+    app.replaceChildren(topbar(period, 'grades'), quizNote(), h('main', { class:'cr-main narrow' },
       h('section', { class:'cr-topic' }, h('h2', { class:'cr-topic-h' }, '📋 ' + w('myWork')),
         ...items.map(it => { const st = status(it, mine);
           return h('a', { class:'cr-item cr-mine', href:'#/c/' + period + '/a/' + it.id },

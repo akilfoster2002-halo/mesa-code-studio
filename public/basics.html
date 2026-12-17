@@ -441,5 +441,6 @@ async function teacher(){
   if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); CHEAT.show([...CHEAT.BASIC, ...CHEAT.DECIDE.filter(r => !/elif/.test(r[1]))]); student(me); }
 })();
 </script>
+<script src="/js/quizguard.js"></script>
 </body>
 </html>

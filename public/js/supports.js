@@ -49,7 +49,8 @@ body.sup-fmt main{font-size:20px}body.sup-fmt .card h2{font-size:24px}body.sup-f
   let lastPing = 0;
   async function ping(extra){
     try { await fetch('/api/activity', { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json' },
-      body:JSON.stringify({ page:S.page, ...extra }) }); } catch(e){}
+      body:JSON.stringify({ page:S.page, ...extra }) });
+    } catch(e){}
   }
   /* the page calls this whenever the student makes progress (answers, types, runs) */
   S.progress = () => { const now = Date.now(); if(now - lastPing > 15000){ lastPing = now; ping({ progress:true }); } };

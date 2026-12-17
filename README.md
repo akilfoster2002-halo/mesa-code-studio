@@ -41,6 +41,10 @@ student goes straight to their own class. Each class has:
   grows beside the typing. Shown only to the students in its `only` list in `classwork.js`.
 - **HTML: Figure It Out** (`/htmlthink`) — 10 puzzles (`js/html-puzzles.js`): change the code until your page matches the goal
   page, then make a page of your own. Shown only to the students in its `only` list. The teacher sees checks and hints used per puzzle.
+- **Escape the House** (`/house`, starts hidden) — a lab for `pwd ls cd cat mkdir touch echo > >> nano`, on the Terminal page:
+  8 rooms in `js/house-rooms.js`. Every folder is a room with a `note.txt`; doing what it says opens the next one and leaves a letter
+  of the word that opens the front door (a different word for each student). Saved as `learn.py.code.house`; 👥 Progress shows rooms,
+  hints used and the files each student made. Count: `HOUSE_ROOMS` in `classwork.js`.
 - **Password Hunt** (`/hunt`, starts hidden) — 9 levels in the spirit of OverTheWire's Bandit, on the same page
   (`js/hunt-levels.js`). Find the password, `unlock` it, get the next level. Passwords are made from the user
   name, so each student's are different. Saved as `learn.py.code.hunt`; count: `HUNT_LEVELS` in `classwork.js`.

@@ -19,6 +19,7 @@
   const prog = (n, of, text) => ({ state:n >= of ? 'done' : n > 0 ? 'started' : 'none', pct:of ? Math.round(100 * Math.min(n, of) / of) : 0, text });
   const FEEDBACK_SLIPS = 4;
   const TERMINAL_MISSIONS = 21;         // how many are in shell-missions.js
+  const HOUSE_ROOMS = 8;                // how many are in house-rooms.js
   const HUNT_LEVELS = 9;                // how many are in hunt-levels.js
   // a page typed in the editor (My Resume, Website Presentation): done = turned in (as in Google Classroom);
   // its checklist shows how far the page is
@@ -100,6 +101,12 @@
         line:{ en:'Use a computer with no buttons: type commands to move around, make files and run Python.', es:'Usa una computadora sin botones: escribe comandos para moverte, crear archivos y correr Python.' },
         status:d => { const x = (d.learn && d.learn.py) || {}; let n = 0; try { n = new Set(JSON.parse((x.code || {}).terminal).done).size; } catch(e){}
           return prog(n, TERMINAL_MISSIONS, n ? n + ' / ' + TERMINAL_MISSIONS : ''); } },
+      // Escape the House: a lab on moving around and making files (pwd ls cd cat mkdir touch echo nano), in the same terminal. Starts hidden.
+      { id:'pyhouse', kind:'assignment', hidden:true, at:'2026-12-17T14:00:00Z', icon:'🏚️', title:{ en:'Escape the House', es:'Escapa de la casa' },
+        href:'/house',
+        line:{ en:'Every folder is a room. Read the note, do what it says, and get out!', es:'Cada carpeta es un cuarto. Lee la nota, haz lo que dice, ¡y sal!' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, raw = (x.code || {}).house; let n = 0; try { n = new Set(JSON.parse(raw).done).size; } catch(e){}
+          return prog(n, HOUSE_ROOMS, n ? n + ' / ' + HOUSE_ROOMS : ''); } },
       // Password Hunt: 9 levels like OverTheWire's Bandit, in the same terminal; each password opens the next level. Starts hidden.
       { id:'pyhunt', kind:'assignment', hidden:true, at:'2026-12-16T14:00:00Z', icon:'🔐', title:{ en:'Password Hunt', es:'Caza de contraseñas' },
         href:'/hunt',
@@ -249,8 +256,8 @@
   }
 
   /* labs and quizzes the teacher can lock per class, and open for one student: item -> its key in the Learn progress */
-  const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pyterminal:'terminal', pyhunt:'hunt', webthink:'htmlthink' };
+  const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pyterminal:'terminal', pyhunt:'hunt', pyhouse:'house', webthink:'htmlthink' };
 
-  const CLASSWORK = { PYWORK, TERMINAL_MISSIONS, HUNT_LEVELS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
+  const CLASSWORK = { PYWORK, TERMINAL_MISSIONS, HUNT_LEVELS, HOUSE_ROOMS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
   if(typeof module !== 'undefined' && module.exports) module.exports = CLASSWORK; else root.CLASSWORK = CLASSWORK;
 })(typeof window !== 'undefined' ? window : this);
