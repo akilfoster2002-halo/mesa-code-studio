@@ -2,7 +2,7 @@
    SUPPORTS: testing accommodations, per student, set by the teacher at /supports.
    A page calls SUP.init(me, 'quiz') once it knows who is logged in; me.supports is
    that student's profile (only they and teachers can see it):
-     iep    the student has an IEP: My Calculator starts each part with a comment per step
+     iep    the student has an IEP: My Calculator starts each part with a comment per step and has the cheat sheet
      read   0 off · 1 read aloud · 2 read aloud twice ("Read again")
      auto   read each question out loud when it opens
      gloss  tap a code word to see what it means (EN/ES)
