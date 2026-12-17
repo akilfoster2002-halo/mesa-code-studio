@@ -184,7 +184,10 @@ const QUIZ_SETS = { quizzes:{ keys:['quiz', 'quiz2'], items:['pyquiz', 'pyquiz2'
 const quizSet = d => d && d.quiz === true ? QUIZ_SETS[d.quizOnly === 'mycalc' ? 'mycalc' : 'quizzes'] : false;
 async function quizMode(u){
   if(!u || u.role !== 'student' || !u.period || u.username === 'student2') return false;      // student2: the teacher's own account for trying things
-  const is = x => !x.free.includes(u.username) && x.on;      // free: students who keep everything open (data.quizFree, set by the teacher)
+  // it.peek: an item opened for a few students stays open for them during a quiz
+  const also = CLASSWORK.ITEMS.filter(i => (i.peek || []).includes(u.username) && CLASSWORK.PYWORK[i.id]);
+  const plus = Q => Q && also.length ? { ...Q, keys:[...new Set([...Q.keys, ...also.map(i => CLASSWORK.PYWORK[i.id])])], items:[...new Set([...Q.items, ...also.map(i => i.id)])] } : Q;
+  const is = x => !x.free.includes(u.username) && plus(x.on);      // free: students who keep everything open (data.quizFree, set by the teacher)
   const k = String(u.period), was = quizSeen.get(k); if(was && Date.now() - was.at < 3000) return is(was);
   const d = (await store.getClass(k) || {}).data, now = { on:quizSet(d), free:d && Array.isArray(d.quizFree) ? d.quizFree : [], at:Date.now() };
   quizSeen.set(k, now); return is(now);

@@ -957,6 +957,15 @@ test('quiz mode: students can open only the quizzes; their other work is shut, k
   await call(T, '/room/2/quiz', { method:'PUT', body:'{"only":null}' });
   assert.strictEqual(await page(A, '/mycalc'), 302); assert.strictEqual(await page(A, '/quiz'), 200);
 
+  // an item opened for one student (it.peek) stays open for them in quiz mode, and nothing else does
+  const item = require('../public/js/classwork.js').ITEMS.find(i => i.id === 'pycmdline'), was = item.peek; item.peek = ['dev'];
+  const devC = (await login('dev', 'bear55')).cookie;
+  assert.strictEqual(await page(devC, '/cmdline'), 200); assert.strictEqual(await page(devC, '/code'), 302); assert.strictEqual(await page(devC, '/house'), 302); assert.strictEqual(await page(A, '/cmdline'), 302);
+  assert.ok((await (await call(devC, '/room/2')).json()).quizItems.includes('pycmdline')); assert.ok(!(await (await call(A, '/room/2')).json()).quizItems.includes('pycmdline'));
+  assert.deepStrictEqual((await (await learn(devC, { code:{ cmdline:'{"done":["l-term"]}' } })).json()).data.py.code, { cmdline:'{"done":["l-term"]}' });
+  assert.strictEqual((await learn(A, { code:{ cmdline:'x' } })).status, 423);
+  item.peek = was;
+
   // a student who keeps everything open, while the rest of the class does not
   const B = (await login('ben', 'owl11')).cookie;
   assert.strictEqual(await page(B, '/code'), 302);

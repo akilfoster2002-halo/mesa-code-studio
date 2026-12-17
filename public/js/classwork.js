@@ -97,7 +97,7 @@
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).mycalc ? { state:'started', pct:50, text:'🛠️' } : { state:'none', pct:0, text:'' }; } },
       // Command Line Class: teaching, practice and questions for about an hour, in the same terminal (js/cmd-lessons.js). Starts hidden.
-      { id:'pycmdline', kind:'assignment', hidden:true, at:'2026-12-17T18:00:00Z', icon:'💻', title:{ en:'Command Line Class', es:'Clase de la línea de comandos' },
+      { id:'pycmdline', kind:'assignment', hidden:true, peek:['tatiannam'], at:'2026-12-17T18:00:00Z', icon:'💻', title:{ en:'Command Line Class', es:'Clase de la línea de comandos' },
         href:'/cmdline',
         line:{ en:'Learn to use a computer by typing. 8 short lessons and a project.', es:'Aprende a usar una computadora escribiendo. 8 lecciones cortas y un proyecto.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, raw = (x.code || {}).cmdline; let n = 0; try { n = new Set(JSON.parse(raw).lessons).size; } catch(e){}
