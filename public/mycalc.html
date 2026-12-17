@@ -318,7 +318,10 @@ function parse(raw){
   return st;
 }
 /* the finished functions as one file, a blank line between functions */
-const programOf = done => done.filter(Boolean).map(x => x + '\n').join('\n');
+// a part typed with spaces before every line runs alone (Python's runner takes them off), so they come off here too:
+// without this the joined program stops with an IndentationError. What the student typed stays as it is.
+const flush = x => { const L = x.split('\n'), n = Math.min(...L.filter(l => l.trim()).map(l => l.match(/^[ \t]*/)[0].length)); return n > 0 && n < Infinity ? L.map(l => l.trim() ? l.slice(n) : '').join('\n') : x; };
+const programOf = done => done.filter(Boolean).map(x => flush(x) + '\n').join('\n');
 
 const terminal = () => h('div', { class:'term' }, h('div', { class:'wait' }, '⚙️ Press Compile to see it run here', h('br'), 'Presiona Compilar para verlo aquí'));
 
