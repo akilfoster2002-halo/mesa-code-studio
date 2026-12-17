@@ -476,7 +476,9 @@ async function teacher(){
     return;
   }
   $('who').textContent = me.name || me.username;
-  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY); CHEAT.show(CHEAT.FUNCS.map(r => r[0].startsWith('Plus, times') ? ['Plus, minus, times, divided by', 'a + b    a - b\na * b    a / b', '+ adds, - subtracts, * multiplies, / divides', '+ suma, - resta, * multiplica, / divide', r[4], r[5]] : r).flatMap(r => r[0] === 'Call a function' ? [r, ['Parameter', 'def double(n):', 'the name in the ( ) that holds the input', 'el nombre en los ( ) que guarda la entrada', 'A parameter is a variable that gets its value when you call the function.', 'Un parámetro es una variable que recibe su valor cuando llamas a la función.'], ['Return', 'return n * 2', 'gives the answer back to the code that called it', 'devuelve la respuesta al código que la llamó', 'Return sends the answer out of the function. Print it to see it.', 'Return manda la respuesta fuera de la función. Imprímela para verla.']] : [r])); student(me); }
+  if(me.role === 'teacher') teacher(); else { SUP.init(me, KEY);
+    // an assessment: the cheat sheet is only for students whose supports have cheat, as on Quiz 2
+    if(me.supports && me.supports.cheat) CHEAT.show(CHEAT.FUNCS.map(r => r[0].startsWith('Plus, times') ? ['Plus, minus, times, divided by', 'a + b    a - b\na * b    a / b', '+ adds, - subtracts, * multiplies, / divides', '+ suma, - resta, * multiplica, / divide', r[4], r[5]] : r).flatMap(r => r[0] === 'Call a function' ? [r, ['Parameter', 'def double(n):', 'the name in the ( ) that holds the input', 'el nombre en los ( ) que guarda la entrada', 'A parameter is a variable that gets its value when you call the function.', 'Un parámetro es una variable que recibe su valor cuando llamas a la función.'], ['Return', 'return n * 2', 'gives the answer back to the code that called it', 'devuelve la respuesta al código que la llamó', 'Return sends the answer out of the function. Print it to see it.', 'Return manda la respuesta fuera de la función. Imprímela para verla.']] : [r])); student(me); }
 })();
 </script>
 <script src="/js/quizguard.js"></script>
