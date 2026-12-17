@@ -174,26 +174,31 @@ const ACT = new Map();
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.json':'application/json', '.pdf':'application/pdf',
   '.ico':'image/x-icon', '.webmanifest':'application/manifest+json' };
-/* QUIZ MODE: the teacher turns it on for a class (cs_classes data.quiz), and its students can open only the quizzes.
+/* QUIZ MODE: the teacher turns it on for a class (cs_classes data.quiz), and its students can open only the quizzes,
+   or only My Calculator (data.quizOnly = 'mycalc').
    Everything else they made is shut on the server: pages go back to the Classroom, the API answers 423. Nothing is deleted.
    A quiz that is turned in or locked keeps its answers hidden too. */
-const QUIZ_KEYS = ['quiz', 'quiz2'], QUIZ_PAGES = /^\/(classroom|quiz|quiz2)?(\.html|\/)?$/, quizSeen = new Map();
+// keys = the saved work, which are also the page names; items = what Classwork shows; show = turned-in work can still be seen
+const QUIZ_SETS = { quizzes:{ keys:['quiz', 'quiz2'], items:['pyquiz', 'pyquiz2'] },
+  mycalc:{ keys:['mycalc', 'trycalc'], items:['pymycalc'], show:true } }, quizSeen = new Map();
+const quizSet = d => d && d.quiz === true ? QUIZ_SETS[d.quizOnly === 'mycalc' ? 'mycalc' : 'quizzes'] : false;
 async function quizMode(u){
   if(!u || u.role !== 'student' || !u.period || u.username === 'student2') return false;      // student2: the teacher's own account for trying things
   const k = String(u.period), was = quizSeen.get(k); if(was && Date.now() - was.at < 3000) return was.on;
-  const on = ((await store.getClass(k) || {}).data || {}).quiz === true; quizSeen.set(k, { on, at:Date.now() }); return on;
+  const on = quizSet((await store.getClass(k) || {}).data); quizSeen.set(k, { on, at:Date.now() }); return on;
 }
 // what a student may see of their Learn progress during a quiz: the quiz they are taking, and that others were turned in
-async function quizLearn(u, data){
+async function quizLearn(u, data, Q){
   const py = (data || {}).py || {}, closed = await lockedPy(u), out = { code:{}, in:{} };
-  for(const k of QUIZ_KEYS){ if((py.in || {})[k]) out.in[k] = py.in[k]; else if(!closed.includes(k) && (py.code || {})[k] != null) out.code[k] = py.code[k]; }
-  return { data:{ py:out }, closed, quiz:QUIZ_KEYS };
+  for(const k of Q.keys){ if((py.in || {})[k]) out.in[k] = py.in[k]; if((Q.show || !(out.in[k] || closed.includes(k))) && (py.code || {})[k] != null) out.code[k] = py.code[k]; }
+  return { data:{ py:out }, closed, quiz:Q.keys };
 }
 // a page (not a script, style or picture) that a student in a quiz may not open
 async function quizShut(req, pathname){
   let path_ = pathname; try { path_ = decodeURIComponent(pathname); } catch(e){}
-  if(QUIZ_PAGES.test(path_) || !/(^|\/)[^./]*$|\.(html?|pdf|txt|md|py)$/i.test(path_)) return false;
-  const me = auth.fromReq(req); return !!me && quizMode(await store.getUser(me.u));
+  if(/^\/(classroom(\.html)?\/?)?$/.test(path_) || !/(^|\/)[^./]*$|\.(html?|pdf|txt|md|py)$/i.test(path_)) return false;
+  const me = auth.fromReq(req); const Q = !!me && await quizMode(await store.getUser(me.u));
+  return !!Q && !Q.keys.some(k => [k, k + '/', k + '.html'].includes(path_.slice(1)));
 }
 function serveStatic(req, res, pathname){
   // the Classroom is the front page; the block editor (and its #/p/<id> links) is /studio
@@ -301,7 +306,7 @@ async function api(req, res, url){
       stuck:b.stuck === true ? now : b.stuck === false ? null : (old.stuck || null), brk:b.brk ? now : (old.brk || null) });
     return send(res, 200, { ok:true });
   }
-  if(p[0] === 'me') return send(res, 200, { username:user.username, name:user.name, role:user.role, period:user.period, tutorial:user.tutorial || null, tip:user.helper_tip || null, supports:sup(user), locked, ...(quiz ? { quiz:true } : {}) });
+  if(p[0] === 'me') return send(res, 200, { username:user.username, name:user.name, role:user.role, period:user.period, tutorial:user.tutorial || null, tip:user.helper_tip || null, supports:sup(user), locked, ...(quiz ? { quiz:quiz.keys } : {}) });
 
   /* the Block Helper: the browser sends the question with the project as
      it is on screen (names and scripts only) and the chat so far */
@@ -417,14 +422,14 @@ async function api(req, res, url){
     if(!/^[\w-]{1,20}$/.test(period)) return send(res, 400, { error:'period' });
     const cls = (await store.getClass(period) || {}).data || {};
     const room = { posts:Array.isArray(cls.posts) ? cls.posts : [], work:cls.work && typeof cls.work === 'object' ? cls.work : {},
-      assignments:Array.isArray(cls.assignments) ? cls.assignments : [], ...(cls.quiz ? { quiz:true } : {}), ...(cls.quizStarted ? { quizStarted:true } : {}),
+      assignments:Array.isArray(cls.assignments) ? cls.assignments : [], ...(cls.quiz ? { quiz:true } : {}), ...(cls.quizOnly ? { quizOnly:cls.quizOnly } : {}), ...(cls.quizStarted ? { quizStarted:true } : {}),
       ...(cls.reviews && typeof cls.reviews === 'object' ? { reviews:cls.reviews } : {}) };      // the teacher's Review grades (never sent to students)
     // an assignment with `to` (usernames) is only for those students; without it, the whole class
     const isFor = (a, username) => !Array.isArray(a.to) || !a.to.length || a.to.includes(username);
     const kidsOf = () => users.filter(u => u.role === 'student' && !u.disabled && String(u.period) === period);
     if(!p[2] && m === 'GET') return send(res, 200, teacher
       ? { ...room, students:kidsOf().map(u => ({ username:u.username, name:u.name })).sort((x, y) => x.name.localeCompare(y.name)) }
-      : { ...(quiz ? { quiz:true } : {}), posts:quiz ? [] : room.posts, assignments:quiz ? [] : room.assignments.filter(a => isFor(a, user.username)),
+      : { ...(quiz ? { quiz:true, quizItems:quiz.items } : {}), posts:quiz ? [] : room.posts, assignments:quiz ? [] : room.assignments.filter(a => isFor(a, user.username)),
           work:Object.fromEntries(Object.entries(room.work).map(([k, v]) => { const { open, ...rest } = v || {};
             return [k, { ...rest, ...(rest.locked && Array.isArray(open) && open.includes(user.username) ? { locked:false, extension:true } : {}) }]; })) });
 
@@ -591,8 +596,9 @@ async function api(req, res, url){
       await store.saveClass(period, room);
       return send(res, 200, room);
     }
-    if(p[2] === 'quiz' && !p[3] && m === 'PUT'){           // quiz mode for this class: { on }
-      const b = await readJSON(req, 200); if(b.on) room.quiz = true; else delete room.quiz;
+    if(p[2] === 'quiz' && !p[3] && m === 'PUT'){           // quiz mode for this class: { on, only:'mycalc' | null }
+      const b = await readJSON(req, 200); if('on' in b){ if(b.on) room.quiz = true; else delete room.quiz; }
+      if('only' in b){ if(b.only === 'mycalc') room.quizOnly = 'mycalc'; else delete room.quizOnly; }
       await store.saveClass(period, room); quizSeen.delete(period);
       return send(res, 200, room);
     }
@@ -676,14 +682,14 @@ async function api(req, res, url){
   }
 
   if(p[0] === 'learn' && !p[1]){
-    if(m === 'GET'){ const d = await store.getLearn(user.username); if(quiz) return send(res, 200, await quizLearn(user, d && d.data)); return send(res, 200, { data:d ? d.data : null, closed:await lockedPy(user) }); }
+    if(m === 'GET'){ const d = await store.getLearn(user.username); if(quiz) return send(res, 200, await quizLearn(user, d && d.data, quiz)); return send(res, 200, { data:d ? d.data : null, closed:await lockedPy(user) }); }
     if(m === 'PUT'){
       const b = await readJSON(req, 200000);
       if(quiz){        // only the quiz is saved (and turned in, not taken back); a tab still open on other work is told no
         const py = (b.data && b.data.py) || {}, code = {}, done = {};
-        for(const k of QUIZ_KEYS){ if(typeof (py.code || {})[k] === 'string') code[k] = py.code[k]; if((py.in || {})[k] === true) done[k] = true; }
+        for(const k of quiz.keys){ if(typeof (py.code || {})[k] === 'string') code[k] = py.code[k]; const v = (py.in || {})[k]; if(v === true || v === false && quiz.show) done[k] = v; }
         const asked = [...Object.keys(py.code || {}), ...Object.keys(py.in || {})];
-        if(!asked.length || asked.some(k => !QUIZ_KEYS.includes(k)) && !Object.keys(code).length && !Object.keys(done).length) return send(res, 423, { error:'quiz' });
+        if(!asked.length || asked.some(k => !quiz.keys.includes(k)) && !Object.keys(code).length && !Object.keys(done).length) return send(res, 423, { error:'quiz' });
         b.data = { py:{ code, in:done } };
       }
       for(const k of await lockedSites(user)) if(b.data && b.data.html){ delete b.data.html[k]; delete b.data.html[k + 'In']; }
@@ -701,7 +707,7 @@ async function api(req, res, url){
         for(const [S, text, t] of changed) await keepVersion(user.username, S, text, t, user.username);
         return out;
       });
-      return send(res, 200, quiz ? await quizLearn(user, merged) : { data:merged });
+      return send(res, 200, quiz ? await quizLearn(user, merged, quiz) : { data:merged });
     }
   }
 

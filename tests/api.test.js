@@ -946,6 +946,17 @@ test('quiz mode: students can open only the quizzes; their other work is shut, k
   const room = await (await call(A, '/room/2')).json();
   assert.ok(room.quiz); assert.deepStrictEqual([room.posts, room.assignments], [[], []]);
 
+  // only My Calculator: the quizzes are shut, the calculator opens, saves and can still be seen
+  await call(T, '/room/2/quiz', { method:'PUT', body:'{"only":"mycalc"}' });
+  for(const p of ['/mycalc', '/trycalc', '/mycalc.html']) assert.strictEqual(await page(A, p), 200, p);
+  for(const p of ['/quiz', '/quiz2', '/code', '/graphing', '/python']) assert.strictEqual(await page(A, p), 302, p);
+  assert.deepStrictEqual((await (await call(A, '/room/2')).json()).quizItems, ['pymycalc']);
+  assert.strictEqual((await learn(A, { code:{ quiz2:'x' } })).status, 423);
+  d = await (await learn(A, { code:{ mycalc:'{"done":[]}' } })).json();
+  assert.deepStrictEqual(d.data.py, { code:{ mycalc:'{"done":[]}' }, in:{} });
+  await call(T, '/room/2/quiz', { method:'PUT', body:'{"only":null}' });
+  assert.strictEqual(await page(A, '/mycalc'), 302); assert.strictEqual(await page(A, '/quiz'), 200);
+
   // a teacher's other changes keep it on; off again, everything is back
   await call(T, '/room/2/work/pyquiz', { method:'PUT', body:'{"hidden":false}' });
   assert.strictEqual((await (await call(T, '/room/2')).json()).quiz, true);

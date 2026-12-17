@@ -280,3 +280,4 @@ button.cr-game{cursor:pointer;font:inherit;text-align:left;width:100%;grid-templ
 .cr-quiz{ padding:16px 20px; margin-bottom:20px; } .cr-quiz h2{ margin:0 0 4px; font-size:18px; } .cr-quiz p{ margin:0 0 10px; }
 .cr-quiz-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } .cr-quiz-b.on{ background:#c5221f; border-color:#c5221f; color:#fff; }
 .cr-quiz-s{ background:#fef7e0; border:1px solid #f9ab00; border-radius:8px; padding:14px 18px; margin:0 auto 16px; max-width:1000px; margin-top:16px; font-weight:600; }
+.cr-quiz-p{ display:inline-flex; flex-direction:column; gap:4px; }

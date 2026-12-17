@@ -9,8 +9,8 @@
     try {
       const r = await fetch('/api/me', { credentials:'same-origin', cache:'no-store' });
       if(!r.ok) return;
-      const on = !!(await r.json()).quiz;
-      if(!home){ if(on) location.replace('/'); return; }
+      const open = (await r.json()).quiz, on = open ? open.join() : '';
+      if(!home){ if(on && !open.includes(location.pathname.slice(1).replace(/(\.html)?\/?$/, ''))) location.replace('/'); return; }
       if(was !== null && was !== on) location.reload();
       was = on;
     } catch(e){}

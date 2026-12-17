@@ -51,7 +51,8 @@
     seeSite:{ en:'See it', es:'Verlo' },
     review:{ en:'Review all', es:'Revisar todo' }, reviewT:{ en:'Look through every student’s page in one tab, with their progress and the rubric level', es:'Revisa la página de cada estudiante en una pestaña, con su progreso y el nivel de la rúbrica' },
     quizMode:{ en:'Quiz mode', es:'Modo examen' }, quizOn:{ en:'On', es:'Activado' }, quizOff:{ en:'Off', es:'Desactivado' }, quizAllOn:{ en:'Turn on for all', es:'Activar para todos' }, quizAllOff:{ en:'Turn off for all', es:'Desactivar para todos' },
-    quizT:{ en:'On: students can open only the Python quizzes. All their other work, notes and games are closed. Nothing is deleted.', es:'Activado: los estudiantes solo pueden abrir los exámenes de Python. Todo su otro trabajo, notas y juegos están cerrados. No se borra nada.' },
+    quizT:{ en:'On: students can open only what you pick here. All their other work, notes and games are closed. Nothing is deleted.', es:'Activado: los estudiantes solo pueden abrir lo que elijas aquí. Todo su otro trabajo, notas y juegos están cerrados. No se borra nada.' },
+    quizPy:{ en:'Python quizzes', es:'Exámenes de Python' }, quizCalc:{ en:'My Calculator', es:'Mi calculadora' },
     quizS:{ en:'Quiz time! Your other work is closed until the quiz is over.', es:'¡Hora del examen! Tu otro trabajo está cerrado hasta que termine el examen.' },
     lockEdit:{ en:'Lock editing', es:'Bloquear cambios' }, unlockEdit:{ en:'Unlock editing', es:'Desbloquear cambios' },
     lockT:{ en:'Students in this class can open their page but not change it, turn it in or unsubmit it', es:'Los estudiantes de esta clase pueden abrir su página pero no cambiarla, entregarla ni anular la entrega' },
@@ -128,7 +129,7 @@
   const subOf = x => ({ turnedIn:x.turnedIn, at:x.at, files:x.files.length, grade:x.grade });
   // every item in this class: the built-in ones and the teacher's own assignments
   // quiz mode: a student sees only the quizzes
-  const QUIZZES = ['pyquiz', 'pyquiz2'], inQuiz = () => !!(me && me.role !== 'teacher' && room && room.quiz), onlyQuiz = l => inQuiz() ? l.filter(it => QUIZZES.includes(it.id)) : l;
+  const inQuiz = () => !!(me && me.role !== 'teacher' && room && room.quiz), onlyQuiz = l => inQuiz() ? l.filter(it => (room.quizItems || []).includes(it.id)) : l;
   const allItems = () => onlyQuiz([...room.assignments.map(custom), ...ITEMS]);
   const allAssignments = () => onlyQuiz([...room.assignments.map(custom), ...ASSIGNMENTS]);
 
@@ -233,13 +234,16 @@
   // quiz mode, class by class
   function quizCard(){
     const box = h('section', { class:'cr-card cr-quiz' });
-    const draw = on => { const set = (ps, v) => async e => { box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const draw = (on, only) => { const set = (ps, v) => async e => { box.querySelectorAll('button').forEach(b => { b.disabled = true; });
         for(const p of ps) try { on[p] = !!(await put('/room/' + p + '/quiz', { on:v })).quiz; } catch(x){ UI.toast && UI.toast(t('Could not reach the server.')); }
-        draw(on); };
+        draw(on, only); };
+      const pick = p => h('select', { class:'inp sm', 'aria-label':w('period') + ' ' + p, onchange:async e => { const s = e.target; s.disabled = true;
+          try { only[p] = (await put('/room/' + p + '/quiz', { only:s.value || null })).quizOnly; } catch(x){ UI.toast && UI.toast(t('Could not reach the server.')); } draw(on, only); } },
+        h('option', { value:'' }, w('quizPy')), h('option', { value:'mycalc', selected:only[p] === 'mycalc' ? true : null }, w('quizCalc')));
       box.replaceChildren(h('h2', {}, '🔒 ' + w('quizMode')), h('p', { class:'muted' }, w('quizT')),
-        h('div', { class:'cr-quiz-row' }, ...periods.map(p => h('button', { class:'btn cr-quiz-b' + (on[p] ? ' on' : ''), type:'button', 'aria-pressed':String(!!on[p]), onclick:set([p], !on[p]) }, w('period') + ' ' + p + ': ' + w(on[p] ? 'quizOn' : 'quizOff')))),
+        h('div', { class:'cr-quiz-row' }, ...periods.map(p => h('span', { class:'cr-quiz-p' }, h('button', { class:'btn cr-quiz-b' + (on[p] ? ' on' : ''), type:'button', 'aria-pressed':String(!!on[p]), onclick:set([p], !on[p]) }, w('period') + ' ' + p + ': ' + w(on[p] ? 'quizOn' : 'quizOff')), pick(p)))),
         h('div', { class:'cr-quiz-row' }, h('button', { class:'btn small', type:'button', onclick:set(periods, true) }, w('quizAllOn')), h('button', { class:'btn small', type:'button', onclick:set(periods, false) }, w('quizAllOff')))); };
-    Promise.all(periods.map(p => api('/room/' + encodeURIComponent(p)).then(r => [p, !!r.quiz]))).then(l => draw(Object.fromEntries(l)), () => {});
+    Promise.all(periods.map(p => api('/room/' + encodeURIComponent(p)).then(r => [p, r]))).then(l => draw(Object.fromEntries(l.map(([p, r]) => [p, !!r.quiz])), Object.fromEntries(l.map(([p, r]) => [p, r.quizOnly]))), () => {});
     return box;
   }
   function homeView(){
