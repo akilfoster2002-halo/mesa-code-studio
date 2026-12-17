@@ -179,7 +179,7 @@ const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
    A quiz that is turned in or locked keeps its answers hidden too. */
 const QUIZ_KEYS = ['quiz', 'quiz2'], QUIZ_PAGES = /^\/(classroom|quiz|quiz2)?(\.html|\/)?$/, quizSeen = new Map();
 async function quizMode(u){
-  if(!u || u.role !== 'student' || !u.period) return false;
+  if(!u || u.role !== 'student' || !u.period || u.username === 'student2') return false;      // student2: the teacher's own account for trying things
   const k = String(u.period), was = quizSeen.get(k); if(was && Date.now() - was.at < 3000) return was.on;
   const on = ((await store.getClass(k) || {}).data || {}).quiz === true; quizSeen.set(k, { on, at:Date.now() }); return on;
 }

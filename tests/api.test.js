@@ -931,6 +931,11 @@ test('quiz mode: students can open only the quizzes; their other work is shut, k
   for(const p of ['/', '/quiz', '/quiz2', '/js/autosave.js', '/css/classroom.css']) assert.strictEqual(await page(A, p), 200, p);
   for(const c of [T, C]) assert.strictEqual(await page(c, '/code'), 200);                     // the teacher and other classes: as always
 
+  await store.upsertUser({ username:'student2', name:'Demo', period:'2', role:'student', ...auth.makeHash('demo-test') });
+  const D = (await login('student2', 'demo-test')).cookie;                                     // the teacher's demo account stays open
+  for(const p of ['/mycalc', '/trycalc', '/graphing', '/python']){ assert.strictEqual(await page(D, p), 200, p); assert.strictEqual(await page(A, p), 302, p); }
+  assert.strictEqual((await (await call(D, '/room/2')).json()).quiz, undefined);
+
   let d = await (await call(A, '/learn')).json();
   assert.deepStrictEqual(d.data, { py:{ code:{ quiz:'{"mc":{"a":"1"}}' }, in:{} } });
   assert.strictEqual((await learn(A, { code:{ lab:'changed' }, in:{} })).status, 423);
