@@ -58,7 +58,7 @@
   function changed(){
     dirty = true; say('Saving… / Guardando…'); clearTimeout(timer); timer = setTimeout(save, 1000);
     let m = mine.find(x => x.id === note.id);
-    if(!m) mine.unshift(m = { id:note.id });
+    if(!m) mine.unshift(m = { id:note.id, ...(note.data.page ? { page:note.data.page } : {}) });
     m.topic = note.data.topic || ''; m.updated = new Date().toISOString(); list();
   }
   async function save(){
@@ -88,7 +88,7 @@
     const b = queue.shift(); if(!b) return;
     const es = lang === 'es', s = SECTIONS.find(x => x.id === b.dataset.id);
     const wrote = $$('[data-field]', b).map(x => x.value.trim()).filter(Boolean);
-    const text = (s ? (es ? s.es : s.en) + '. ' + s.say[es ? 1 : 0] : es ? 'Tema.' : 'Topic.') + (wrote.length ? (es ? ' Escribiste: ' : ' You wrote: ') + wrote.join('. ') : '');
+    const text = (s ? (es ? s.es : s.en) + '. ' + s.say[es ? 1 : 0] : b.dataset.id === 'doc' ? (es ? 'Tu página.' : 'Your page.') : es ? 'Tema.' : 'Topic.') + (wrote.length ? (es ? ' Escribiste: ' : ' You wrote: ') + wrote.join('. ') : '');
     const u = new SpeechSynthesisUtterance(text), all = synth.getVoices().filter(v => v.lang.toLowerCase().startsWith(lang));
     u.voice = all.find(v => /natural|google|samantha|m[oó]nica|paulina/i.test(v.name)) || all[0] || null; u.lang = es ? 'es-US' : 'en-US'; u.rate = rate;
     b.classList.add('reading'); b.scrollIntoView({ block:'nearest', behavior:'smooth' });
@@ -140,14 +140,16 @@
   }
   const when = d => new Date(d).toLocaleDateString(undefined, { month:'short', day:'numeric' });
   const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const create = () => { location.hash = '#/' + newId(); };
-  const newBtn = () => h('button', { class:'tbtn big', type:'button', onclick:create }, '＋ New note ', h('em', {}, 'Nota nueva'));
+  let makeFree = false;                                   // the next new note is a blank page (data.page = 'free')
+  const create = free => { makeFree = !!free; location.hash = '#/' + newId(); };
+  const newBtn = () => h('div', { class:'news' }, h('button', { class:'tbtn big', type:'button', onclick:() => create(true) }, '✏️ Blank page ', h('em', {}, 'Página en blanco')),
+    h('button', { class:'tbtn', type:'button', onclick:() => create(false) }, '＋ Note sheet ', h('em', {}, 'Hoja de apuntes')));
 
   function list(){
     const box = $('.list'); if(!box) return;
     const teacher = me.role === 'teacher', at = box.scrollTop;
     const item = (n, owner) => h('button', { class:'item' + (note && note.id === n.id && note.owner === (owner || me.username) ? ' on' : ''), type:'button', onclick:() => { location.hash = owner ? '#/s/' + owner + '/' + n.id : '#/' + n.id; } },
-      n.topic || 'No topic yet / Sin tema', h('small', {}, (owner ? n.name + (n.period ? ' · P' + n.period : '') + ' · ' : '') + when(n.updated)));
+      (n.page === 'free' ? '✏️ ' : '') + (n.topic || 'No topic yet / Sin tema'), h('small', {}, (owner ? n.name + (n.period ? ' · P' + n.period : '') + ' · ' : '') + when(n.updated)));
     const rows = $('.rows', box) || box.appendChild(h('div', { class:'rows' }));
     const q = find.toLowerCase(), st = students.filter(n => (n.name + ' ' + (n.topic || '')).toLowerCase().includes(q));
     rows.replaceChildren(...(mine.length ? mine.map(n => item(n)) : teacher ? [] : [h('div', { class:'none' }, 'No notes yet / Todavía no hay notas')]),
@@ -159,11 +161,33 @@
     const box = s => h('section', { class:'box', 'data-id':s.id }, h('div', { class:'cap' }, h('h2', {}, s.en, h('em', {}, s.es)),
       h('button', { class:'icon', type:'button', title:'Read this out loud / Leer', 'aria-label':'Read this out loud', onclick:e => read([e.currentTarget.closest('.box')]) }, '🔊')), h('div', { class:'body' }, s.body()));
     const out = [h('header', { class:'box top', 'data-id':'topic' },
-      h('h1', {}, h('span', {}, note.readonly ? note.name : 'Lecture Notes', h('em', {}, note.readonly ? 'Read only / Solo lectura' : 'Apuntes de la clase')),
+      h('h1', {}, h('span', {}, note.readonly ? note.name : note.data.page === 'free' ? 'Blank page' : 'Lecture Notes', h('em', {}, note.readonly ? 'Read only / Solo lectura' : note.data.page === 'free' ? 'Página en blanco' : 'Apuntes de la clase')),
         note.readonly ? null : h('button', { class:'icon', type:'button', title:'Delete this note / Borrar', 'aria-label':'Delete this note', onclick:remove }, '🗑')),
       h('label', {}, two('Topic ', 'Tema'), line('topic', 'Topic')))];
+    if(note.data.page === 'free') return h('div', {}, ...out, freePage());
     for(let i = 0; i < SECTIONS.length; i++) out.push(SECTIONS[i].half ? h('div', { class:'two' }, box(SECTIONS[i]), box(SECTIONS[++i])) : box(SECTIONS[i]));
     return h('div', {}, ...out);
+  }
+  /* A blank page: written any way the student likes, saved as plain text with a few marks
+     (# heading, - list, **bold**, *italic*, `code`, ``` around lines of code). The pi-top shows them styled. */
+  function freePage(){
+    const t = area('doc', 22, 'Write anything here. / Escribe lo que quieras.', 'Your page', false, 'doc');
+    const ta = t.tagName === 'TEXTAREA' ? t : $('textarea', t);
+    const put = (before, after = '') => { const a = ta.selectionStart, z = ta.selectionEnd, v = ta.value;
+      ta.value = v.slice(0, a) + before + v.slice(a, z) + after + v.slice(z); ta.selectionStart = a + before.length; ta.selectionEnd = z + before.length;
+      ta.focus(); ta.dispatchEvent(new Event('input', { bubbles:true })); };
+    const lead = mark => { const a = ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1; ta.selectionStart = ta.selectionEnd = a; put(mark); };
+    if(!note.readonly) ta.addEventListener('keydown', e => {
+      if(e.key === 'Tab' && !e.shiftKey){ e.preventDefault(); put('    '); }
+      else if((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'i')){ e.preventDefault(); const m = e.key === 'b' ? '**' : '*'; put(m, m); }
+    });
+    const tools = note.readonly ? null : h('div', { class:'doc-tools' },
+      tool('B', 'Bold / Negrita (Ctrl+B)', () => put('**', '**')), tool('I', 'Italic / Cursiva (Ctrl+I)', () => put('*', '*')),
+      tool('Heading', 'Heading / Título', () => lead('# ')), tool('• List', 'List / Lista', () => lead('- ')),
+      tool('`code`', 'Code word / Código', () => put('`', '`')), tool('{ } Code block', 'Code block / Bloque de código', () => put('\n```python\n', '\n```\n')));
+    return h('section', { class:'box', 'data-id':'doc' }, h('div', { class:'cap' }, h('h2', {}, 'My page', h('em', {}, 'Mi página')),
+      h('button', { class:'icon', type:'button', title:'Read this out loud / Leer', 'aria-label':'Read this out loud', onclick:e => read([e.currentTarget.closest('.box')]) }, '🔊')),
+      h('div', { class:'body' }, tools, t));
   }
   async function remove(){
     if(!confirm('Delete this note?\n¿Borrar esta nota?')) return;
@@ -191,7 +215,7 @@
     if(!m) note = null;
     else {
       const owner = m[1] || me.username, id = m[2], known = owner !== me.username || mine.some(x => x.id === id);
-      let d = { data:{} };
+      let d = { data:makeFree ? { page:'free' } : {} }; makeFree = false;
       if(known) try { d = await api('/notes/' + encodeURIComponent(owner) + '/' + id); } catch(e){ if(my !== turn) return; note = null; draw(); say('⚠ Could not open that note / No se pudo abrir', true); return; }
       if(my !== turn) return;
       note = { id, owner, name:d.name || '', data:d.data || {}, readonly:owner !== me.username };

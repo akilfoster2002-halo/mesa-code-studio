@@ -63,3 +63,7 @@ textarea.code{font-family:Menlo,Consolas,"DejaVu Sans Mono",monospace;line-heigh
 @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:240px}}
 @media (max-width:700px){.two,.def{grid-template-columns:1fr}.def.head{display:none}.def .n{text-align:left;padding:0}.rate{grid-template-columns:1fr 1fr}}
 @media print{.bar,.list,.icon,.sup-bar{display:none!important}.wrap{display:block;padding:0}body{background:#fff}}
+/* blank page */
+.news{ display:flex; flex-direction:column; gap:6px; }
+.doc-tools{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+textarea.doc{ width:100%; min-height:28em; font-family:"DejaVu Sans Mono", Menlo, Consolas, monospace; line-height:1.5; tab-size:4; }

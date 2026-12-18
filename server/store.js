@@ -174,7 +174,7 @@ class FileStore {
   _notes(kind){ return this.db[kind] || (this.db[kind] = {}); }
   async listNotes(kind, owner){
     return Object.values(this._notes(kind)).filter(n => !n.deleted && (!owner || n.owner === owner)).sort((a, b) => a.updated < b.updated ? 1 : -1)
-      .map(n => ({ id:n.id, owner:n.owner, topic:n.data.topic || '', updated:n.updated }));
+      .map(n => ({ id:n.id, owner:n.owner, topic:n.data.topic || '', ...(n.data.page ? { page:n.data.page } : {}), updated:n.updated }));
   }
   async readNotes(kind, owner){ return Object.values(this._notes(kind)).filter(n => !n.deleted && n.owner === owner); }
   async getNote(kind, owner, id){ return this._notes(kind)[owner + '/' + id] || null; }
@@ -542,9 +542,9 @@ class PgStore {
     return r.rows.map(d => ({ ...d, updated:iso(d.updated) }));
   }
   async listNotes(kind, owner){
-    const r = await this.q(`SELECT id, owner, COALESCE(data->>'topic','') AS topic, updated FROM ${NOTE_TABLE[kind]}
+    const r = await this.q(`SELECT id, owner, COALESCE(data->>'topic','') AS topic, data->>'page' AS page, updated FROM ${NOTE_TABLE[kind]}
       WHERE deleted IS NULL AND ($1::text IS NULL OR owner=$1) ORDER BY updated DESC`, [owner || null]);
-    return r.rows.map(d => ({ ...d, updated:iso(d.updated) }));
+    return r.rows.map(({ page, ...d }) => ({ ...d, ...(page ? { page } : {}), updated:iso(d.updated) }));
   }
   async readNotes(kind, owner){
     const r = await this.q(`SELECT id, owner, data, updated FROM ${NOTE_TABLE[kind]} WHERE deleted IS NULL AND owner=$1`, [owner]);
