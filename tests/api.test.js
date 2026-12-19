@@ -1004,3 +1004,21 @@ test('quiz mode: students can open only the quizzes; their other work is shut, k
   assert.strictEqual(d.data.py.code.lab, 'my lab work'); assert.strictEqual(d.data.py.code.quiz, '{"mc":{"a":"2"}}');
   assert.deepStrictEqual({ ...d.data, py:0 }, { ...before, py:0 });
 });
+
+test('edit history: Python labs, notes and files keep timestamped copies a teacher can read', async () => {
+  const s = (await login('ana', 'tiger42')).cookie, t = (await login('teach', 'apple-pear')).cookie;
+  await call(s, '/learn', { method:'PUT', body:JSON.stringify({ data:{ py:{ code:{ histlab:'def add(a, b):\n    return a + b' } } } }) });
+  await call(s, '/learn', { method:'PUT', body:JSON.stringify({ data:{ py:{ code:{ histlab:'def add(a, b):\n    return a + b\nprint(add(1, 2))' } } } }) });
+  const id = 'ab12cd34ef56ab78';
+  assert.strictEqual((await call(s, '/pyfiles/' + id, { method:'PUT', body:JSON.stringify({ data:{ topic:'calc.py', code:'x = 1' } }) })).status, 200);
+  assert.strictEqual((await call(s, '/admin/history/ana')).status, 403);         // students can't read it
+  const keys = await (await call(t, '/admin/history/ana')).json();
+  const lab = keys.keys.find(k => k.key === 'py:histlab'), file = keys.keys.find(k => k.key === 'pyfiles:' + id);
+  assert.ok(lab && file, 'both have history');
+  assert.match(file.label, /calc\.py/);
+  const vs = (await (await call(t, '/admin/history/ana/' + encodeURIComponent('py:histlab'))).json()).versions;
+  assert.strictEqual(vs.length, 1);                                               // two saves inside 2 minutes share a copy
+  assert.strictEqual(vs[0].saves, 2);
+  const v = await (await call(t, '/admin/history/ana/' + encodeURIComponent('py:histlab') + '/' + vs[0].id)).json();
+  assert.match(v.text, /print\(add\(1, 2\)\)/);                                   // the newest text
+});

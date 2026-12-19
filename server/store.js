@@ -195,6 +195,11 @@ class FileStore {
     return ((this.db.pageVersions || {})[owner + '/' + key] || []).map(({ text, ...v }) => ({ ...v, len:text.length })).reverse();
   }
   async getPageVersion(owner, key, id){ return ((this.db.pageVersions || {})[owner + '/' + key] || []).find(v => v.id === id) || null; }
+  async listHistoryKeys(owner){
+    return Object.entries(this.db.pageVersions || {}).filter(([k]) => k.startsWith(owner + '/'))
+      .map(([k, vs]) => ({ key:k.slice(owner.length + 1), versions:vs.length, last:vs.length ? vs[vs.length - 1].updated : null }))
+      .sort((a, b) => String(b.last).localeCompare(String(a.last)));
+  }
 
   /* a class (one per period): the teacher's posts on the Stream and the Classwork settings */
   async getClass(period){ return (this.db.classes || {})[period] || null; }
@@ -580,6 +585,10 @@ class PgStore {
     const r = await this.q(`SELECT id,author,created,updated,done,added,removed,saves,length(text) len FROM cs_page_versions
       WHERE owner=$1 AND key=$2 ORDER BY created DESC`, [owner, key]);
     return r.rows.map(({ author, ...v }) => ({ ...v, by:author, created:iso(v.created), updated:iso(v.updated) }));
+  }
+  async listHistoryKeys(owner){
+    const r = await this.q('SELECT key, count(*)::int versions, max(updated) last FROM cs_page_versions WHERE owner=$1 GROUP BY key ORDER BY max(updated) DESC', [owner]);
+    return r.rows.map(x => ({ key:x.key, versions:x.versions, last:iso(x.last) }));
   }
   async getPageVersion(owner, key, id){
     const r = await this.q('SELECT * FROM cs_page_versions WHERE owner=$1 AND key=$2 AND id=$3', [owner, key, id]);

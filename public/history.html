@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     HISTORY — the teacher sees how any student's work grew: pick a student,
+     pick one thing they typed (a Python lab, a note, a file, a page), then
+     step through its copies. Each copy shows what changed since the one
+     before (green = new lines). /history?u=<username>&k=<key>
+     Data: /api/admin/history (see keepEdit in server/index.js).
+     ===================================================================== -->
+<title>Edit history</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f2933;background:#f4f6f8}
+header{background:#1967d2;color:#fff;padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:19px;margin:0 auto 0 0}
+header a{color:#fff}
+select,input{font:inherit;padding:7px 10px;border-radius:8px;border:1px solid #c5ccd3;min-height:38px}
+.cols{display:grid;grid-template-columns:240px 260px minmax(0,1fr);gap:12px;padding:12px;height:calc(100vh - 62px)}
+@media(max-width:900px){.cols{grid-template-columns:1fr;height:auto}}
+.pane{background:#fff;border-radius:10px;box-shadow:0 1px 3px #0002;overflow:auto;min-height:0}
+.pane h2{font-size:13px;color:#5a6470;margin:0;padding:10px 12px;border-bottom:1px solid #e3e7eb;position:sticky;top:0;background:#fff}
+.row{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef1f4;background:none;padding:9px 12px;font:inherit;cursor:pointer}
+.row:hover{background:#f1f6fe}.row.on{background:#e3eefd;font-weight:600}
+.row small{display:block;color:#6b7680;font-weight:400}
+.add{color:#1e7d32}.del{color:#c0392b}
+.view{display:flex;flex-direction:column}
+.bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid #e3e7eb;flex-wrap:wrap}
+.bar button{font:inherit;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid #c5ccd3;background:#fff;cursor:pointer}
+.bar button:disabled{opacity:.4;cursor:default}
+.bar input[type=range]{flex:1;min-width:120px}
+pre{margin:0;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;flex:1}
+pre .n{background:#e6f4ea;display:block}
+.empty{padding:20px;color:#6b7680}
+</style>
+</head>
+<body>
+<header><h1>🕘 Edit history</h1><select id="per" aria-label="Period"><option value="">All periods</option></select><input id="q" type="search" placeholder="Find a student" aria-label="Find a student"><a href="/">Back</a></header>
+<div class="cols">
+  <div class="pane"><h2>Students</h2><div id="kids"></div></div>
+  <div class="pane"><h2 id="kh">Their work</h2><div id="keys"><div class="empty">Pick a student.</div></div></div>
+  <div class="pane view"><div class="bar"><button id="prev">◀</button><input id="slide" type="range" min="0" max="0" value="0" aria-label="Copy"><button id="next">▶</button><span id="when"></span></div><pre id="text"><span class="empty">Pick something they typed.</span></pre></div>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const api = async p => { const r = await fetch('/api' + p, { credentials:'same-origin' }); if(!r.ok) throw new Error(r.status); return r.json(); };
+const when = t => t ? new Date(t).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '';
+let kids = [], U = null, K = null, vs = [], texts = {};
+const url = new URLSearchParams(location.search);
+
+function drawKids(){
+  const p = $('per').value, q = $('q').value.toLowerCase();
+  $('kids').innerHTML = kids.filter(k => (!p || k.period === p) && (!q || k.name.toLowerCase().includes(q)))
+    .map(k => `<button class="row ${U === k.username ? 'on' : ''}" data-u="${esc(k.username)}">${esc(k.name)}<small>Period ${esc(k.period || '–')}</small></button>`).join('') || '<div class="empty">No students.</div>';
+}
+async function pickKid(u){
+  U = u; K = null; drawKids(); $('keys').innerHTML = '<div class="empty">Loading…</div>';
+  const d = await api('/admin/history/' + encodeURIComponent(u));
+  $('kh').textContent = d.name + ' · their work';
+  $('keys').innerHTML = d.keys.map(k => `<button class="row" data-k="${esc(k.key)}">${esc(k.label)}<small>${k.versions} cop${k.versions === 1 ? 'y' : 'ies'} · last ${esc(when(k.last))}</small></button>`).join('')
+    || '<div class="empty">No history yet. It starts with their next save.</div>';
+  history.replaceState(null, '', '?u=' + encodeURIComponent(u));
+}
+async function pickKey(k){
+  K = k; texts = {};
+  for(const b of document.querySelectorAll('#keys .row')) b.classList.toggle('on', b.dataset.k === k);
+  const d = await api('/admin/history/' + encodeURIComponent(U) + '/' + encodeURIComponent(k));
+  vs = d.versions.slice().reverse();                       // oldest first
+  $('slide').max = Math.max(0, vs.length - 1); $('slide').value = vs.length - 1;
+  history.replaceState(null, '', '?u=' + encodeURIComponent(U) + '&k=' + encodeURIComponent(k));
+  show();
+}
+const textOf = async i => texts[i] ?? (texts[i] = (await api('/admin/history/' + encodeURIComponent(U) + '/' + encodeURIComponent(K) + '/' + vs[i].id)).text);
+async function show(){
+  const i = +$('slide').value, v = vs[i];
+  $('prev').disabled = i <= 0; $('next').disabled = i >= vs.length - 1;
+  if(!v){ $('text').innerHTML = '<span class="empty">No copies.</span>'; $('when').textContent = ''; return; }
+  $('when').innerHTML = `Copy ${i + 1} of ${vs.length} · ${esc(when(v.updated))} · <span class="add">+${v.added}</span> <span class="del">−${v.removed}</span> letters · ${v.saves} save${v.saves === 1 ? '' : 's'}`;
+  const now = await textOf(i), before = i ? await textOf(i - 1) : '';
+  const had = new Map(); for(const l of before.split('\n')) had.set(l, (had.get(l) || 0) + 1);
+  $('text').innerHTML = now.split('\n').map(l => { const n = had.get(l); if(n){ had.set(l, n - 1); return esc(l) + '\n'; } return `<span class="n">${esc(l) || ' '}</span>`; }).join('');
+}
+$('kids').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if(b) pickKid(b.dataset.u); });
+$('keys').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if(b) pickKey(b.dataset.k); });
+$('per').addEventListener('change', drawKids); $('q').addEventListener('input', drawKids);
+$('slide').addEventListener('input', show);
+$('prev').addEventListener('click', () => { $('slide').value = +$('slide').value - 1; show(); });
+$('next').addEventListener('click', () => { $('slide').value = +$('slide').value + 1; show(); });
+addEventListener('keydown', e => { if(e.target.tagName === 'INPUT' && e.target.type !== 'range') return; if(e.key === 'ArrowLeft') $('prev').click(); if(e.key === 'ArrowRight') $('next').click(); });
+(async () => {
+  try { kids = (await api('/admin/learn')).filter(k => !k.disabled).sort((a, b) => String(a.period).localeCompare(String(b.period)) || a.name.localeCompare(b.name)); }
+  catch(e){ $('kids').innerHTML = '<div class="empty">Teachers only. Sign in first.</div>'; return; }
+  for(const p of [...new Set(kids.map(k => k.period).filter(Boolean))].sort()) $('per').insertAdjacentHTML('beforeend', `<option value="${esc(p)}">Period ${esc(p)}</option>`);
+  drawKids();
+  if(url.get('u')){ await pickKid(url.get('u')); if(url.get('k')) await pickKey(url.get('k')); }
+})();
+}
+</script>
+</body>
+</html>

@@ -216,6 +216,7 @@ function serveStatic(req, res, pathname){
   if(/^\/(resume|wiki|game)\/?$/.test(pathname)) pathname = '/resume.html';   // one editor for both pages
   if(pathname === '/review' || pathname === '/review/') pathname = '/review.html';     // the teacher's Review page
   if(pathname === '/python' || pathname === '/python/') pathname = '/python.html';
+  if(pathname === '/history' || pathname === '/history/') pathname = '/history.html';   // teacher: every student's edit history
   if(pathname === '/mycalc' || pathname === '/mycalc/') pathname = '/mycalc.html';   // My Calculator: 8 parts, one per screen, starter comments for students with an IEP
   if(pathname === '/hunt' || pathname === '/hunt/') pathname = '/terminal.html';   // Password Hunt: the same page with levels (js/hunt-levels.js)
   if(pathname === '/cmdline' || pathname === '/cmdline/') pathname = '/terminal.html';   // Command Line Class: the same page with lessons (js/cmd-lessons.js)
@@ -713,6 +714,9 @@ async function api(req, res, url){
         }
         await store.saveLearn(user.username, out);
         for(const [S, text, t] of changed) await keepVersion(user.username, S, text, t, user.username);
+        // everything else typed here keeps its history too: each Python lab, and the Intro to HTML page
+        for(const [id, code] of Object.entries((out.py || {}).code || {})) await keepEdit(user.username, 'py:' + id, ((old.py || {}).code || {})[id] || '', code, user.username);
+        await keepEdit(user.username, 'htmlpage', (old.html || {}).page || '', (out.html || {}).page || '', user.username);
         return out;
       });
       return send(res, 200, quiz ? await quizLearn(user, merged, quiz) : { data:merged });
@@ -776,6 +780,7 @@ async function api(req, res, url){
     if(old && old.deleted) return send(res, 410, { error:'deleted' });
     if(!old && (await store.listNotes(kind, user.username)).length >= 300) return send(res, 413, { error:'full' });
     await store.saveNote(kind, user.username, p[1], data);
+    await keepEdit(user.username, kind + ':' + p[1], noteText(old && old.data), noteText(data), user.username);
     return send(res, 200, { ok:true });
   }
 
@@ -953,12 +958,29 @@ async function api(req, res, url){
       if(b.base !== undefined && old && (was.savedAt || 0) !== (b.base || 0)) return send(res, 409, { error:'newer', data:was, updated:old.updated });
       const data = { ...b.data, approved: !!was.approved, approvedBy: was.approvedBy || null, turnedIn:false, turnedInAt:null };    // only a teacher sets these
       const d = await store.saveDesign(user.username, data);
+      const { savedAt:_a, ...was2 } = was, { savedAt:_b, ...now2 } = b.data;
+      await keepEdit(user.username, 'design', old ? JSON.stringify(was2, null, 1) : '', JSON.stringify(now2, null, 1), user.username);
       return send(res, 200, { updated:d.updated });
     }
   }
 
   if(p[0] === 'admin'){
     if(!teacher) return send(res, 403, { error:'teacher' });
+    /* EDIT HISTORY, for every student and everything they type (see keepEdit):
+         GET /api/admin/history/:owner             what has history: [{ key, label, versions, last }]
+         GET /api/admin/history/:owner/:key        its copies, newest first
+         GET /api/admin/history/:owner/:key/:id    one copy's text */
+    if(p[1] === 'history' && p[2] && m === 'GET' && !p[5]){
+      const u = await store.getUser(decodeURIComponent(p[2]));
+      if(!u) return send(res, 404, { error:'none' });
+      if(!p[3]) return send(res, 200, { name:u.name, period:u.period, keys:await Promise.all((await store.listHistoryKeys(u.username)).map(async k => {
+        const [kind, id] = k.key.split(':'), n = NOTE_KINDS.includes(kind) && await store.getNote(kind, u.username, id);
+        return { ...k, label:n && n.data && n.data.topic ? historyLabel(k.key).replace(/ \w{6}$/, '') + ': ' + n.data.topic : historyLabel(k.key) };
+      })) });
+      const key = decodeURIComponent(p[3]);
+      if(p[4]){ const v = await store.getPageVersion(u.username, key, p[4]); return v ? send(res, 200, { id:v.id, created:v.created, updated:v.updated, by:v.by, text:v.text }) : send(res, 404, { error:'none' }); }
+      return send(res, 200, { key, label:historyLabel(key), versions:await store.listPageVersions(u.username, key) });
+    }
     if(p[1] === 'feedback' && !p[2] && m === 'GET'){
       const period = String(url.searchParams.get('period') || ''), project = String(url.searchParams.get('project') || '');
       if(project) return send(res, 200, await withNames(await store.listFeedback({ project })));
@@ -1129,6 +1151,30 @@ async function keepVersion(owner, S, text, t, by){
     const h = (((await store.getLearn(owner)) || {}).data || {}).html || {};
     await store.savePageVersion(owner, S.key, { by, text, done:S.info(text, S.who ? h[S.who] : '').has.length, added:t.added, removed:t.removed });
   } catch(e){ console.error('page history', e.message); }        // the page itself is saved either way
+}
+
+/* EDIT HISTORY for everything else a student types: Python labs (key 'py:<lab>'), the Intro to HTML page
+   ('htmlpage'), My Notes ('notes:<id>'), My Python ('pyfiles:<id>'), Desktop files ('files:<id>') and the
+   design plan ('design'). Same store as the typed pages' history: a copy at most every 2 minutes per person,
+   with letters added and taken away, thinned past 300 copies. Saving never fails because of it. */
+const HISTORY_MAX = 300000;
+const NOTE_KINDS = ['notes', 'pyfiles', 'files'];
+async function keepEdit(owner, key, before, after, by){
+  before = String(before || ''); after = String(after || '');
+  if(before === after || after.length > HISTORY_MAX) return;
+  try {
+    const t = HIST.track(before, after, null, by);
+    await store.savePageVersion(owner, key, { by, text:after, done:0, added:t.added, removed:t.removed });
+  } catch(e){ console.error('edit history', key, e.message); }
+}
+// a note sheet or file as text: a file's code, or a note's fields one after another
+const noteText = d => !d ? '' : typeof d.code === 'string' ? (d.topic ? '# ' + d.topic + '\n' : '') + d.code
+  : Object.entries(d).map(([k, v]) => '## ' + k + '\n' + v).join('\n\n');
+function historyLabel(key){
+  const [kind, id] = key.split(':');
+  if(kind === 'py') return 'Python: ' + id;
+  return { htmlpage:'Intro to HTML page', design:'Design plan', notes:'Note sheet ' + (id || '').slice(0, 6), pyfiles:'My Python file ' + (id || '').slice(0, 6),
+    files:'Desktop file ' + (id || '').slice(0, 6), site:'My Resume (resume.html)', wiki:'Website Presentation (character.html)', game:'Game Website (index.html)' }[kind] || key;
 }
 
 /* a typed page (My Resume, Website Presentation, Game Website) the teacher has locked for a class:
