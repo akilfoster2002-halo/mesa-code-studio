@@ -110,3 +110,17 @@ test('files: the AI writes several, old one-file apps still open, hand edits are
   await (await call(ana, '/claude/' + ID, { method:'POST', body:JSON.stringify({ q:'more' }) })).text();
   assert.deepStrictEqual(gseen.files, { 'index.html':'<b>mine</b>', 'js/app.js':'go()' });   // this app was switched to Gemini
 });
+
+test('screen: the teacher asks, the student sends a picture, only teachers can look', async () => {
+  const t = await login('teach', 'apple-pear'), ana = await login('ana', 'tiger42');
+  assert.deepStrictEqual(await (await call(ana, '/screen/want')).json(), { want:false });
+  assert.strictEqual((await call(t, '/screen/ana')).status, 204);                        // nothing yet, but now ana is asked
+  assert.deepStrictEqual(await (await call(ana, '/screen/want')).json(), { want:true });
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  assert.strictEqual((await fetch(base + '/api/screen', { method:'POST', headers:{ cookie:ana }, body:jpg })).status, 200);
+  assert.strictEqual((await fetch(base + '/api/screen', { method:'POST', headers:{ cookie:ana }, body:'not a picture' })).status, 400);
+  const r = await call(t, '/screen/ana');
+  assert.strictEqual(r.headers.get('content-type'), 'image/jpeg');
+  assert.deepStrictEqual(Buffer.from(await r.arrayBuffer()), jpg);
+  assert.strictEqual((await call(ana, '/screen/ana')).status, 403);
+});

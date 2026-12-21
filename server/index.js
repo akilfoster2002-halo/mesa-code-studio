@@ -192,6 +192,10 @@ function claudeBusy(username){
 function sup(u){ try { return u && u.supports ? JSON.parse(u.supports) : null; } catch(e){ return null; } }
 /* live activity for the teacher board (memory only): page, last ping, last progress, "I'm stuck" */
 const ACT = new Map();
+/* the teacher sees a student's pi-top screen: while the teacher looks (WANT, renewed by each look), the pi-top
+   sends a small picture every few seconds (SHOTS). Memory only, never saved; the student sees a note while it happens */
+const SHOTS = new Map(), WANT = new Map();
+const LOOK_MS = 20000;
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.json':'application/json', '.pdf':'application/pdf',
   '.ico':'image/x-icon', '.webmanifest':'application/manifest+json' };
@@ -321,7 +325,7 @@ async function api(req, res, url){
   const locked = !teacher && !!user.locked;
   // quiz mode: only who they are, the class page (no posts or assignments) and the quiz itself
   const quiz = !teacher && await quizMode(user);
-  if(quiz && !(p[0] === 'me' || (p[0] === 'activity' && m === 'POST') || (p[0] === 'room' && !p[2] && m === 'GET') || (p[0] === 'learn' && !p[1]))) return send(res, 423, { error:'quiz' });
+  if(quiz && !(p[0] === 'me' || (p[0] === 'activity' && m === 'POST') || p[0] === 'screen' || (p[0] === 'room' && !p[2] && m === 'GET') || (p[0] === 'learn' && !p[1]))) return send(res, 423, { error:'quiz' });
 
   if(p[0] === 'me' && p[1] === 'tutorial' && m === 'POST'){
     const b = await readJSON(req, 2000);
@@ -335,6 +339,23 @@ async function api(req, res, url){
     ACT.set(user.username, { page:String(b.page || '').slice(0, 40), at:now, progress:b.progress || !old.progress || old.page !== b.page ? now : old.progress,
       stuck:b.stuck === true ? now : b.stuck === false ? null : (old.stuck || null), brk:b.brk ? now : (old.brk || null) });
     return send(res, 200, { ok:true });
+  }
+  if(p[0] === 'screen'){
+    if(m === 'GET' && p[1] === 'want' && !p[2]) return send(res, 200, { want:Date.now() - (WANT.get(user.username) || 0) < LOOK_MS });
+    if(m === 'POST' && !p[1]){
+      const jpg = await readBody(req, 800000);
+      if(jpg.length < 4 || jpg[0] !== 0xff || jpg[1] !== 0xd8) return send(res, 400, { error:'jpeg' });
+      SHOTS.set(user.username, { jpg, at:Date.now() });
+      return send(res, 200, { ok:true });
+    }
+    if(m === 'GET' && p[1] && !p[2]){
+      if(!teacher) return send(res, 403, { error:'forbidden' });
+      WANT.set(p[1], Date.now());
+      const s = SHOTS.get(p[1]);
+      if(!s) return send(res, 204, '');
+      return send(res, 200, s.jpg, { 'Content-Type':'image/jpeg', 'X-Shot-Age':String(Date.now() - s.at) });
+    }
+    return send(res, 400, { error:'screen' });
   }
   if(p[0] === 'me') return send(res, 200, { username:user.username, name:user.name, role:user.role, period:user.period, tutorial:user.tutorial || null, tip:user.helper_tip || null, supports:sup(user), locked, ...(!teacher && quizFree(user) ? { quizFree:true } : {}), ...(quiz ? { quiz:quiz.keys } : {}) });
 

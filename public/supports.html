@@ -49,7 +49,7 @@ function h(tag, attrs, ...kids){
   return el;
 }
 async function api(path, opts){ const r = await fetch('/api' + path, { credentials:'same-origin', ...opts }); if(!r.ok) throw new Error(r.status); return r.json(); }
-const PAGES = { quiz:'📝 Python Quiz', quiz2:'📝 Python Quiz 2', graphing:'📈 Graphing Calculator', madlibs:'🎭 Mad Libs', mymadlib:'✍️ My Own Mad Lib', mycalc:'🛠️ My Calculator', cmdline:'💻 Command Line Class', terminal:'⌨️ Terminal', hunt:'🔐 Password Hunt', house:'🏚️ Escape the House', notes:'📝 Notes', code:'🐍 My Python', typehtml:'🌐 HTML Typing Practice', htmlthink:'🧩 HTML: Figure It Out' };
+const PAGES = { quiz:'📝 Python Quiz', quiz2:'📝 Python Quiz 2', graphing:'📈 Graphing Calculator', madlibs:'🎭 Mad Libs', mymadlib:'✍️ My Own Mad Lib', mycalc:'🛠️ My Calculator', cmdline:'💻 Command Line Class', terminal:'⌨️ Terminal', hunt:'🔐 Password Hunt', house:'🏚️ Escape the House', notes:'📝 Notes', code:'🐍 My Python', typehtml:'🌐 HTML Typing Practice', htmlthink:'🧩 HTML: Figure It Out', desktop:'🖥 pi-top Desktop', ai:'✨ AI Apps' };
 const IDLE = 3 * 60000;
 /* the settings, in table order */
 const FIELDS = [
@@ -89,7 +89,7 @@ const FIELDS = [
     const stuckN = list.filter(x => x.a && x.a.stuck).length, idleN = list.filter(x => x.rank === 1).length;
     main.append(h('div', { class:'card' }, h('b', {}, '🙋 ' + stuckN + ' stuck · ⏳ ' + idleN + ' no progress for 3+ min'),
       h('span', { class:'muted' }, ' · updates every 10 seconds. Students with supports are in bold.')));
-    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'On'), h('th', {}, 'Status'), h('th', {}, 'Supports')),
+    main.append(h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'On'), h('th', {}, 'Status'), h('th', {}, 'Supports'), h('th', {}, 'Screen')),
       ...list.map(({ r, a, rank }) => {
         const mins = a ? Math.floor((now - a.progress) / 60000) : null;
         const flag = !a ? h('span', { class:'muted' }, 'not on a lesson')
@@ -99,8 +99,32 @@ const FIELDS = [
           : h('span', { class:'flag ok' }, '✓ Working');
         return h('tr', { class:a && (a.stuck || rank === 1) ? 'hot' : null },
           h('td', { class:r.supports ? 'has' : null }, r.name, h('div', { class:'muted' }, r.username)),
-          h('td', {}, a ? (PAGES[a.page] || a.page) : ''), h('td', {}, flag), h('td', { class:'muted' }, summary(r.supports)));
+          h('td', {}, a ? (PAGES[a.page] || a.page) : ''), h('td', {}, flag), h('td', { class:'muted' }, summary(r.supports)), h('td', {}, h('button', { class:'btn', type:'button', title:'See this student\'s pi-top screen', onclick:() => watch(r) }, '👁 View')));
       })));
+  }
+  /* a student's pi-top screen, refreshed every 3 seconds while this is open; the student sees a note */
+  function watch(r){
+    const img = h('img', { alt:r.name + "'s screen", style:'max-width:100%;max-height:78vh;display:none;border:2px solid #1b2547;border-radius:8px' });
+    const note = h('div', { class:'muted' }, 'Asking their pi-top for a picture… (only pi-tops can send one)');
+    const box = h('div', { style:'position:fixed;inset:0;background:rgba(10,20,40,.8);display:grid;place-items:center;z-index:50' },
+      h('div', { class:'card', style:'max-width:95vw' }, h('div', { style:'display:flex;gap:12px;align-items:center;margin-bottom:8px' },
+        h('b', {}, '👁 ' + r.name), note, h('span', { style:'flex:1' }), h('button', { class:'btn', type:'button', onclick:() => close() }, '✕ Close')), img));
+    let on = true, url = null, tries = 0;
+    const close = () => { on = false; box.remove(); if(url) URL.revokeObjectURL(url); };
+    box.onclick = e => { if(e.target === box) close(); };
+    async function look(){
+      if(!on) return;
+      try {
+        const res = await fetch('/api/screen/' + encodeURIComponent(r.username), { credentials:'same-origin' });
+        const age = Number(res.headers.get('X-Shot-Age') || 0);
+        if(res.status === 200){
+          const u = URL.createObjectURL(await res.blob()); img.src = u; img.style.display = ''; if(url) URL.revokeObjectURL(url); url = u;
+          note.textContent = age > 15000 ? 'Last picture ' + Math.round(age / 1000) + ' s ago (pi-top off or logged out?)' : 'Live · updates every few seconds';
+        } else if(++tries > 4) note.textContent = 'No picture yet. Is ' + r.name.split(' ')[0] + ' logged in on a pi-top?';
+      } catch(e){ note.textContent = 'Could not reach the site.'; }
+      setTimeout(look, 3000);
+    }
+    document.body.append(box); look();
   }
   function summary(s){
     if(!s) return '';
