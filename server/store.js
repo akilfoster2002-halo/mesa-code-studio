@@ -24,7 +24,7 @@ const VERSION_GAP_MS = 2 * 60 * 1000;      // at most one automatic version ever
 const now = () => new Date().toISOString();
 const newId = () => crypto.randomBytes(9).toString('base64url');
 
-const NOTE_TABLE = { notes:'cs_notes', pyfiles:'cs_pyfiles', files:'cs_files' };
+const NOTE_TABLE = { notes:'cs_notes', pyfiles:'cs_pyfiles', files:'cs_files', apps:'cs_apps' };
 
 /* ------------------------------------------------------------ JSON files */
 class FileStore {
@@ -356,6 +356,14 @@ class PgStore {
         PRIMARY KEY (owner, id)
       );
       CREATE TABLE IF NOT EXISTS cs_pyfiles (
+        owner   TEXT NOT NULL REFERENCES cs_users(username),
+        id      TEXT NOT NULL,
+        data    JSONB NOT NULL,
+        updated TIMESTAMPTZ DEFAULT now(),
+        deleted TIMESTAMPTZ,
+        PRIMARY KEY (owner, id)
+      );
+      CREATE TABLE IF NOT EXISTS cs_apps (
         owner   TEXT NOT NULL REFERENCES cs_users(username),
         id      TEXT NOT NULL,
         data    JSONB NOT NULL,

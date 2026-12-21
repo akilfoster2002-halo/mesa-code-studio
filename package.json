@@ -4,7 +4,9 @@
   "private": true,
   "description": "MESA CS Code Studio: a Scratch-style block editor with student logins, uploads, auto-save and history",
   "main": "server/index.js",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server/index.js",
     "dev": "node server/index.js",
@@ -13,6 +15,7 @@
     "seed": "node tools/seed.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "pg": "^8.11.5"
   }
 }

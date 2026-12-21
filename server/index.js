@@ -7,6 +7,9 @@
      GET /api/projects/:id/versions[/:vid]   POST /api/projects/:id/restore/:vid
      POST /api/assets (raw bytes)   GET /api/assets/:id
      POST /api/helper/ask           a Block Helper question, answered by the AI (server/ai.js)
+     Claude (/claude, server/claude.js): GET /api/claude (on or off for me), POST /api/claude/:id { q } (the answer,
+       streamed as text; the chat and the app saved as kind 'apps'); teacher: POST /api/claude/off { period, off }.
+       The apps are read like notes: GET /api/apps, GET /api/apps/:owner/:id, DELETE /api/apps/:id
      teacher only: GET /api/admin/overview, /api/admin/students/:u/projects,
                    POST /api/admin/users (add a student or teacher),
                    POST /api/admin/students/:u/password, /api/admin/students/:u/disable,
@@ -40,6 +43,7 @@ const auth = require('./auth');
 const { open, projectStats } = require('./store');
 const names = require('./names');
 const ai = require('./ai');
+const claude = require('./claude');
 const FEEDBACK = require('../public/js/feedback-def.js');
 const HTMLLESSONS = require('../public/js/html-lessons.js');
 const MERGE = require('../public/js/merge.js');
@@ -166,6 +170,19 @@ function aiBusy(username){
   return null;
 }
 
+const claudeHits = new Map();
+let claudeDay = { day:'', n:0 };
+function claudeBusy(username){
+  const day = new Date().toISOString().slice(0, 10);
+  if(claudeDay.day !== day) claudeDay = { day, n:0 };
+  if(claudeDay.n >= (Number(process.env.CLAUDE_DAILY_LIMIT) || 400)) return 'day';
+  const t = claudeHits.get(username);
+  if(t && Date.now() - t.start < 60*60*1000 && t.n >= 30) return 'hour';
+  if(!t || Date.now() - t.start >= 60*60*1000) claudeHits.set(username, { start:Date.now(), n:1 }); else t.n++;
+  claudeDay.n++;
+  return null;
+}
+
 /* --------------------------------------------------------------- static */
 /* testing accommodations: a JSON object per student, set by the teacher; only the student and teachers see it */
 function sup(u){ try { return u && u.supports ? JSON.parse(u.supports) : null; } catch(e){ return null; } }
@@ -239,6 +256,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/typehtml' || pathname === '/typehtml/') pathname = '/typehtml.html';   // Intro to HTML: Typing Practice (only some students)
   if(pathname === '/typing' || pathname === '/typing/') pathname = '/typing.html';      // Code Typing Practice (only some students)
   if(pathname === '/code' || pathname === '/code/') pathname = '/code.html';   // My Python: write, save and run .py files
+  if(pathname === '/claude' || pathname === '/claude/') pathname = '/claude.html';   // Claude: build apps by chatting
   if(pathname === '/notes' || pathname === '/notes/') pathname = '/notes.html';   // My Notes: lecture note sheets
   if(pathname === '/drive' || pathname === '/drive/') pathname = '/drive.html';
   const file = path.normalize(path.join(PUBLIC, decodeURIComponent(pathname)));
@@ -753,7 +771,58 @@ async function api(req, res, url){
     }
     return send(res, 200, { owner, name:o.name, files });
   }
-  if(p[0] === 'notes' || p[0] === 'pyfiles' || p[0] === 'files'){
+  /* Claude: one app per chat. Each student gets 30 answers an hour, the whole school CLAUDE_DAILY_LIMIT (400) a day */
+  if(p[0] === 'claude'){
+    const off = async u => !!((await store.getClass(u.period || '') || {}).data || {}).claudeOff;
+    if(m === 'GET' && !p[1]){
+      const out = { on:claude.enabled() && (teacher || !(await off(user))) };
+      if(teacher){
+        const periods = [...new Set((await store.listUsers()).filter(u => u.role === 'student' && u.period).map(u => u.period))].sort();
+        out.periods = [];
+        for(const k of periods) out.periods.push({ period:k, off:!!((await store.getClass(k) || {}).data || {}).claudeOff });
+        out.key = claude.enabled();
+      }
+      return send(res, 200, out);
+    }
+    if(p[1] === 'off' && m === 'POST'){
+      if(!teacher) return send(res, 403, { error:'forbidden' });
+      const b = await readJSON(req, 2000), period = String(b.period || '').slice(0, 20);
+      if(!period) return send(res, 400, { error:'period' });
+      const cur = (await store.getClass(period) || {}).data || {};
+      await store.saveClass(period, { ...cur, claudeOff:!!b.off });
+      return send(res, 200, { ok:true });
+    }
+    if(m !== 'POST' || !/^[a-f0-9]{16,32}$/.test(p[1] || '') || p[2]) return send(res, 400, { error:'app' });
+    if(!claude.enabled()) return send(res, 503, { error:'off' });
+    if(!teacher && await off(user)) return send(res, 403, { error:'off' });
+    const b = await readJSON(req, 20000);
+    const q = String(b.q == null ? '' : b.q).replace(/\u0000/g, '').trim().slice(0, 4000);
+    if(!q) return send(res, 400, { error:'empty' });
+    const old = await store.getNote('apps', user.username, p[1]);
+    if(old && old.deleted) return send(res, 410, { error:'deleted' });
+    if(!old && (await store.listNotes('apps', user.username)).length >= 100) return send(res, 413, { error:'full' });
+    const busy = claudeBusy(user.username);
+    if(busy) return send(res, 429, { error:busy });
+    const d = (old && old.data) || {};
+    let chat = []; try { chat = JSON.parse(d.chat || '[]'); } catch(e){}
+    res.writeHead(200, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store', 'X-Accel-Buffering':'no' });
+    let r = null, err = null;
+    try { r = await claude.ask({ chat, code:d.code || '', q, onText:t => res.write(t) }); }
+    catch(e){
+      err = e instanceof claude.Anthropic.RateLimitError ? 'busy' : e instanceof claude.Anthropic.AuthenticationError ? 'key'
+        : e instanceof claude.Anthropic.APIError && /credit/i.test(e.message || '') ? 'credit' : 'ai';
+      console.error('claude:', e.status || '', e.message);
+    }
+    if(r){
+      chat.push({ role:'user', text:q, at:new Date().toISOString() }, { role:'assistant', text:r.text, at:new Date().toISOString() });
+      const data = { topic:d.topic || q.replace(/\s+/g, ' ').slice(0, 60), chat:JSON.stringify(chat.slice(-60)), code:r.code || d.code || '' };
+      if(!data.code) delete data.code;
+      await store.saveNote('apps', user.username, p[1], data);
+    }
+    res.end('\u0000' + JSON.stringify(r ? { ok:true, refused:r.refused, cut:r.cut, code:!!r.code } : { error:err }));
+    return;
+  }
+  if(p[0] === 'notes' || p[0] === 'pyfiles' || p[0] === 'files' || p[0] === 'apps'){
     const kind = p[0];
     if(m === 'GET' && !p[1]){
       const out = { mine:await store.listNotes(kind, user.username) };
@@ -772,7 +841,7 @@ async function api(req, res, url){
     }
     if(!/^[a-f0-9]{16,32}$/.test(p[1] || '') || p[2]) return send(res, 400, { error:'note' });
     if(m === 'DELETE'){ await store.deleteNote(kind, user.username, p[1]); return send(res, 200, { ok:true }); }
-    if(m !== 'PUT') return send(res, 405, { error:'method' });
+    if(m !== 'PUT' || kind === 'apps') return send(res, 405, { error:'method' });   // apps change only through Claude
     const b = await readJSON(req, 200000), data = {};
     if(!b.data || typeof b.data !== 'object' || Array.isArray(b.data)) return send(res, 400, { error:'note' });
     for(const [k, v] of Object.entries(b.data).slice(0, 40)) if(/^[a-z]{1,12}\d?$/.test(k) && typeof v === 'string' && v) data[k] = v.replace(/\u0000/g, '').slice(0, 20000);

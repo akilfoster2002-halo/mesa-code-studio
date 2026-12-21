@@ -1,0 +1,30 @@
+/* CLAUDE — the chat and the running app side by side (on top of notes.css) */
+.bar .title{font-size:17px}
+.wrap{grid-template-columns:240px minmax(0,1fr);max-width:1700px;margin:0 auto}
+.main{min-width:0}
+.top h1{margin:0 0 10px;font-size:1.15rem}
+.note{background:var(--paper);border:1.5px solid var(--rule);border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.note .per{display:inline-flex;gap:6px;align-items:center;font-weight:600}
+.bad{color:var(--stuck);font-weight:700}
+.split{display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.15fr);gap:12px;height:calc(100vh - 140px);min-height:480px}
+.chat,.preview{background:var(--paper);border:1.5px solid var(--rule);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.turn{border-radius:10px;padding:8px 12px;max-width:100%;overflow-wrap:anywhere}
+.turn .who{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.turn p{margin:.3em 0;white-space:pre-wrap}
+.turn.me{background:#e8eef8;align-self:flex-end;max-width:88%}
+.turn.claude{background:var(--fill)}
+.words code{font-family:Menlo,Consolas,"DejaVu Sans Mono",monospace;background:#fff;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:.92em}
+.words pre,.codeblock pre{font-family:Menlo,Consolas,"DejaVu Sans Mono",monospace;font-size:13px;background:#15181d;color:#e8e8e8;border-radius:7px;padding:10px;overflow:auto;max-height:360px;white-space:pre}
+.codeblock summary{cursor:pointer;font-weight:700;padding:6px 0}
+.dots{font-size:24px;letter-spacing:3px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.hello{text-align:center;padding:30px 10px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.idea{font:inherit;font-size:15px;border:1.5px solid var(--line);border-radius:20px;background:var(--paper);padding:6px 14px;cursor:pointer}
+.idea:hover{background:var(--fill)}
+.compose{border-top:1.5px solid var(--line);padding:10px;display:flex;gap:8px;align-items:flex-end}
+.compose .ask{flex:1;resize:none}
+.compose .btns{display:flex;flex-direction:column;gap:6px}
+.phead{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1.5px solid var(--line);background:var(--fill);flex-wrap:wrap}
+.run{flex:1;width:100%;border:0;background:#fff}
+@media (max-width:1100px){ .wrap{grid-template-columns:1fr} .list{position:static;max-height:220px} .split{grid-template-columns:1fr;height:auto} .chat{height:70vh} .run{height:70vh} }
