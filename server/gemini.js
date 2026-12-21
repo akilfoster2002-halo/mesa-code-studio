@@ -7,7 +7,7 @@
      GEMINI_API_KEY   Render → Environment (free at aistudio.google.com/apikey)
                       On a laptop it can instead be the only line of
                       private/gemini.key (private/ is gitignored).
-     GEMINI_MODEL     default gemini-2.5-flash
+     GEMINI_MODEL     default gemini-3.5-flash-lite
 
    What is sent: the chat so far (the last 20 turns) and the app's code as
    it is now. Never the student's name or username. On Google's free plan
@@ -34,7 +34,7 @@ async function ask({ chat, files, q, onText }){
   const contents = turns.map(t => ({ role:t.role === 'assistant' ? 'model' : 'user', parts:[{ text:t.text }] }));
   contents.push({ role:'user', parts:[{ text:project.context(files) + q }] });
 
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse', {
     method:'POST',
     headers:{ 'Content-Type':'application/json', 'x-goog-api-key':key() },
