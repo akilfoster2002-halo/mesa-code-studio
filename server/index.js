@@ -7,7 +7,7 @@
      GET /api/projects/:id/versions[/:vid]   POST /api/projects/:id/restore/:vid
      POST /api/assets (raw bytes)   GET /api/assets/:id
      POST /api/helper/ask           a Block Helper question, answered by the AI (server/ai.js)
-     Claude (/claude, server/claude.js): GET /api/claude (on or off for me), POST /api/claude/:id { q } (the answer,
+     Claude (/claude, server/claude.js): GET /api/claude (on or off for me), POST /api/claude/:id { q, engine:'claude'|'gemini' } (the answer,
        streamed as text; the chat and the app saved as kind 'apps'); teacher: POST /api/claude/off { period, off }.
        The apps are read like notes: GET /api/apps, GET /api/apps/:owner/:id, DELETE /api/apps/:id
      teacher only: GET /api/admin/overview, /api/admin/students/:u/projects,
@@ -44,6 +44,9 @@ const { open, projectStats } = require('./store');
 const names = require('./names');
 const ai = require('./ai');
 const claude = require('./claude');
+const gemini = require('./gemini');
+const ENGINES = { claude, gemini };   // the 🤖 page can use either; each needs its own key
+const engines = () => Object.keys(ENGINES).filter(k => ENGINES[k].enabled());
 const FEEDBACK = require('../public/js/feedback-def.js');
 const HTMLLESSONS = require('../public/js/html-lessons.js');
 const MERGE = require('../public/js/merge.js');
@@ -775,12 +778,12 @@ async function api(req, res, url){
   if(p[0] === 'claude'){
     const off = async u => !!((await store.getClass(u.period || '') || {}).data || {}).claudeOff;
     if(m === 'GET' && !p[1]){
-      const out = { on:claude.enabled() && (teacher || !(await off(user))) };
+      const out = { on:engines().length > 0 && (teacher || !(await off(user))), engines:engines() };
       if(teacher){
         const periods = [...new Set((await store.listUsers()).filter(u => u.role === 'student' && u.period).map(u => u.period))].sort();
         out.periods = [];
         for(const k of periods) out.periods.push({ period:k, off:!!((await store.getClass(k) || {}).data || {}).claudeOff });
-        out.key = claude.enabled();
+        out.key = claude.enabled(); out.gemini = gemini.enabled();
       }
       return send(res, 200, out);
     }
@@ -793,7 +796,7 @@ async function api(req, res, url){
       return send(res, 200, { ok:true });
     }
     if(m !== 'POST' || !/^[a-f0-9]{16,32}$/.test(p[1] || '') || p[2]) return send(res, 400, { error:'app' });
-    if(!claude.enabled()) return send(res, 503, { error:'off' });
+    if(!engines().length) return send(res, 503, { error:'off' });
     if(!teacher && await off(user)) return send(res, 403, { error:'off' });
     const b = await readJSON(req, 20000);
     const q = String(b.q == null ? '' : b.q).replace(/\u0000/g, '').trim().slice(0, 4000);
@@ -804,22 +807,23 @@ async function api(req, res, url){
     const busy = claudeBusy(user.username);
     if(busy) return send(res, 429, { error:busy });
     const d = (old && old.data) || {};
+    const engine = engines().includes(b.engine) ? b.engine : engines().includes(d.engine) ? d.engine : engines()[0];
     let chat = []; try { chat = JSON.parse(d.chat || '[]'); } catch(e){}
     res.writeHead(200, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store', 'X-Accel-Buffering':'no' });
     let r = null, err = null;
-    try { r = await claude.ask({ chat, code:d.code || '', q, onText:t => res.write(t) }); }
+    try { r = await ENGINES[engine].ask({ chat, code:d.code || '', q, onText:t => res.write(t) }); }
     catch(e){
-      err = e instanceof claude.Anthropic.RateLimitError ? 'busy' : e instanceof claude.Anthropic.AuthenticationError ? 'key'
+      err = e.kind ? e.kind : e instanceof claude.Anthropic.RateLimitError ? 'busy' : e instanceof claude.Anthropic.AuthenticationError ? 'key'
         : e instanceof claude.Anthropic.APIError && /credit/i.test(e.message || '') ? 'credit' : 'ai';
-      console.error('claude:', e.status || '', e.message);
+      console.error(engine + ':', e.status || '', e.message);
     }
     if(r){
-      chat.push({ role:'user', text:q, at:new Date().toISOString() }, { role:'assistant', text:r.text, at:new Date().toISOString() });
-      const data = { topic:d.topic || q.replace(/\s+/g, ' ').slice(0, 60), chat:JSON.stringify(chat.slice(-60)), code:r.code || d.code || '' };
+      chat.push({ role:'user', text:q, at:new Date().toISOString() }, { role:'assistant', text:r.text, engine, at:new Date().toISOString() });
+      const data = { topic:d.topic || q.replace(/\s+/g, ' ').slice(0, 60), chat:JSON.stringify(chat.slice(-60)), code:r.code || d.code || '', engine };
       if(!data.code) delete data.code;
       await store.saveNote('apps', user.username, p[1], data);
     }
-    res.end('\u0000' + JSON.stringify(r ? { ok:true, refused:r.refused, cut:r.cut, code:!!r.code } : { error:err }));
+    res.end('\u0000' + JSON.stringify(r ? { ok:true, refused:r.refused, cut:r.cut, code:!!r.code, engine } : { error:err }));
     return;
   }
   if(p[0] === 'notes' || p[0] === 'pyfiles' || p[0] === 'files' || p[0] === 'apps'){

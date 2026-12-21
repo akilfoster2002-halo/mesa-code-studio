@@ -28,3 +28,9 @@
 .phead{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1.5px solid var(--line);background:var(--fill);flex-wrap:wrap}
 .run{flex:1;width:100%;border:0;background:#fff}
 @media (max-width:1100px){ .wrap{grid-template-columns:1fr} .list{position:static;max-height:220px} .split{grid-template-columns:1fr;height:auto} .chat{height:70vh} .run{height:70vh} }
+
+/* Claude or Gemini */
+.engines{display:flex;flex-direction:column;border:1px solid #c9d3e0;border-radius:8px;overflow:hidden;margin-right:auto}
+.engines button{border:0;background:#fff;padding:6px 10px;font:inherit;cursor:pointer;color:#445}
+.engines button[aria-checked="true"]{background:#1f3a5f;color:#fff}
+.engines button:focus-visible{outline:2px solid #4a90e2;outline-offset:-2px}

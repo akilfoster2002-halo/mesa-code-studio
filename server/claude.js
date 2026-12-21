@@ -30,7 +30,7 @@ function api(){
   return client;
 }
 
-const SYSTEM = `You are Claude, the coding partner in MESA Code Studio, a class where adult students learn to build apps. Many are English learners: reply in the language the student writes in (English or Spanish), in short, plain sentences.
+const system = name => `You are ${name}, the coding partner in MESA Code Studio, a class where adult students learn to build apps. Many are English learners: reply in the language the student writes in (English or Spanish), in short, plain sentences.
 
 When the student asks for an app, a game, a page or a change to one:
 - Write the WHOLE app as ONE complete HTML file (HTML, CSS and JavaScript together, no build step, no outside files except well-known CDNs if truly needed) inside a single \`\`\`html code block. Always send the full file, never a part of it.
@@ -61,7 +61,7 @@ async function ask({ chat, code, q, onText }){
   const stream = api().beta.messages.stream({
     model:process.env.CLAUDE_MODEL || 'claude-opus-5-5',
     max_tokens:32000,
-    system:SYSTEM,
+    system:system('Claude'),
     output_config:{ effort:process.env.CLAUDE_EFFORT || 'medium' },
     betas:['server-side-fallback-2026-07-01'],
     fallbacks:'default',          // a declined request is retried on another model
@@ -73,4 +73,4 @@ async function ask({ chat, code, q, onText }){
   return { text, code:codeFrom(text), refused:msg.stop_reason === 'refusal', cut:msg.stop_reason === 'max_tokens' };
 }
 
-module.exports = { enabled, ask, codeFrom, Anthropic };
+module.exports = { enabled, ask, codeFrom, system, Anthropic };

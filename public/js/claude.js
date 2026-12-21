@@ -9,7 +9,11 @@
 (function(){
   const { h, $ } = UI;
   const app = $('#app');
-  let me = null, info = { on:false }, mine = [], students = [], cur = null, busy = false, find = '';
+  let me = null, info = { on:false, engines:[] }, mine = [], students = [], cur = null, busy = false, find = '';
+  const NAMES = { claude:'🤖 Claude', gemini:'✨ Gemini' };
+  const who = e => NAMES[e] || NAMES.claude;
+  let pick = localStorage.getItem('aiEngine') || '';   // the engine the student chose last
+  const engine = () => (info.engines || []).includes(pick) ? pick : (cur && (info.engines || []).includes(cur.engine)) ? cur.engine : (info.engines || [])[0];
   // cur: { id, owner, name, topic, chat:[{ role, text }], code, readonly }
 
   async function api(path, opts={}){
@@ -68,7 +72,7 @@
   function bar(){
     return h('div', { class:'bar' },
       h('a', { class:'tbtn', href:'/' }, '← ', two('Classroom', 'Clase')),
-      h('b', { class:'title' }, '🤖 Claude'),
+      h('b', { class:'title' }, '🤖 AI Apps / Apps con IA'),
       h('span', { class:'grow' }),
       h('span', { class:'saved', role:'status' }));
   }
@@ -76,11 +80,13 @@
 
   function teacherBox(){
     if(me.role !== 'teacher') return null;
-    if(!info.key) return h('div', { class:'note bad' }, '⚠ Claude has no key yet: add ANTHROPIC_API_KEY in Render → Environment.');
-    return h('div', { class:'note' }, h('b', {}, 'Claude is on for: '),
+    const keys = h('div', { class:'note' + (info.key || info.gemini ? '' : ' bad') },
+      (info.key ? '✓' : '⚠') + ' Claude ' + (info.key ? 'ready' : 'has no key (ANTHROPIC_API_KEY)') + ' · ' + (info.gemini ? '✓' : '⚠') + ' Gemini ' + (info.gemini ? 'ready' : 'has no key (GEMINI_API_KEY, free at aistudio.google.com)') + ' · keys go in Render → Environment.');
+    if(!info.key && !info.gemini) return keys;
+    return h('div', {}, keys, h('div', { class:'note' }, h('b', {}, 'AI is on for: '),
       ...(info.periods || []).map(x => h('label', { class:'per' }, h('input', { type:'checkbox', checked:!x.off, onchange:async e => {
         try { await api('/claude/off', { method:'POST', body:JSON.stringify({ period:x.period, off:!e.target.checked }) }); x.off = !e.target.checked; say('Saved ✓'); }
-        catch(err){ e.target.checked = !e.target.checked; say('⚠ Not saved', true); } } }), ' Period ' + x.period)));
+        catch(err){ e.target.checked = !e.target.checked; say('⚠ Not saved', true); } } }), ' Period ' + x.period))));
   }
 
   function draw(){
@@ -89,10 +95,10 @@
     list();
     if(!cur){
       main.append(teacherBox() || '', h('div', { class:'empty' }, h('div', {}, '🤖'),
-        h('h1', {}, two('Build an app with Claude', 'Crea una app con Claude')),
-        h('p', {}, two('Say what you want to make. Claude writes it, and it runs right here.', 'Di lo que quieres hacer. Claude lo escribe y funciona aquí mismo.')),
+        h('h1', {}, two('Build an app with AI', 'Crea una app con IA')),
+        h('p', {}, two('Say what you want to make. The AI writes it, and it runs right here.', 'Di lo que quieres hacer. La IA lo escribe y funciona aquí mismo.')),
         info.on && me.role !== 'teacher' ? h('button', { class:'tbtn big', type:'button', onclick:() => { location.hash = '#/' + newId(); } }, '＋ ', two('New app', 'App nueva'))
-          : me.role === 'teacher' ? null : h('p', { class:'bad' }, two('Claude is off right now.', 'Claude está apagado ahora.'))));
+          : me.role === 'teacher' ? null : h('p', { class:'bad' }, two('The AI is off right now.', 'La IA está apagada ahora.'))));
       return;
     }
     const log = h('div', { class:'log', 'aria-live':'polite' });
@@ -100,7 +106,7 @@
     if(!cur.chat.length) log.append(h('div', { class:'hello' }, h('b', {}, two('What do you want to build?', '¿Qué quieres crear?')),
       ...['A tip calculator for a restaurant bill', 'Una lista de tareas con casillas', 'A memory card game with emojis'].map(x =>
         h('button', { class:'idea', type:'button', disabled:cur.readonly, onclick:() => { ask.value = x; ask.focus(); } }, x))));
-    const ask = h('textarea', { class:'ask', rows:3, maxlength:4000, placeholder:'Tell Claude what to build or change… / Dile a Claude qué crear o cambiar…', 'aria-label':'Message to Claude',
+    const ask = h('textarea', { class:'ask', rows:3, maxlength:4000, placeholder:'Tell the AI what to build or change… / Dile a la IA qué crear o cambiar…', 'aria-label':'Message to the AI',
       onkeydown:e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); } } });
     const go = h('button', { class:'tbtn big send', type:'button', onclick:() => send() }, two('Send', 'Enviar'));
     const mic = SR ? h('button', { class:'icon', type:'button', title:'Speak / Hablar', 'aria-label':'Speak instead of typing', onclick:e => listen(e.currentTarget, ask) }, '🎤') : null;
@@ -113,7 +119,7 @@
     main.append(
       h('div', { class:'top' }, h('h1', {}, cur.readonly ? cur.name + ': ' : '', cur.topic || 'New app / App nueva')),
       h('div', { class:'split' },
-        h('section', { class:'chat' }, log, cur.readonly ? null : h('div', { class:'compose' }, ask, h('div', { class:'btns' }, mic, go))),
+        h('section', { class:'chat' }, log, cur.readonly ? null : h('div', { class:'compose' }, ask, h('div', { class:'btns' }, chooser(), mic, go))),
         h('section', { class:'preview' }, head, frame)));
     log.scrollTop = log.scrollHeight;
     if(!cur.readonly) ask.focus();
@@ -121,14 +127,15 @@
     async function send(){
       const q = ask.value.trim();
       if(!q || busy) return;
-      busy = true; go.disabled = true; ask.value = ''; say('Claude is working… / Claude está trabajando…');
+      const e = engine(), name = who(e).slice(2).trim();
+      busy = true; go.disabled = true; ask.value = ''; say(name + ' is working… / ' + name + ' está trabajando…');
       log.querySelector('.hello')?.remove();
       log.append(turn({ role:'user', text:q }));
-      const out = h('div', { class:'turn claude' }, h('div', { class:'who' }, '🤖 Claude'), h('div', { class:'dots' }, '…'));
+      const out = h('div', { class:'turn claude' }, h('div', { class:'who' }, who(e)), h('div', { class:'dots' }, '…'));
       log.append(out); log.scrollTop = log.scrollHeight;
       let text = '', tail = null;
       try {
-        const r = await fetch('/api/claude/' + cur.id, { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ q }) });
+        const r = await fetch('/api/claude/' + cur.id, { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ q, engine:e }) });
         if(!r.ok){ const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.error || r.statusText), { status:r.status }); }
         const rd = r.body.getReader(), dec = new TextDecoder();
         let raw = '', last = 0;
@@ -144,18 +151,19 @@
         if(!tail) try { tail = JSON.parse(raw.slice(raw.indexOf('\u0000') + 1)); } catch(e){}
         if(!tail || tail.error) throw new Error((tail && tail.error) || 'ai');
         out.replaceChildren(out.firstChild, words(text));
-        cur.chat.push({ role:'user', text:q }, { role:'assistant', text });
+        cur.chat.push({ role:'user', text:q }, { role:'assistant', text, engine:e }); cur.engine = e;
         const code = [...text.matchAll(/```html\s*\n([\s\S]*?)```/gi)].pop();
         if(code){ cur.code = code[1].trim(); frame.srcdoc = cur.code; head.querySelector('button[disabled]')?.removeAttribute('disabled'); }
         if(!cur.topic) cur.topic = q.replace(/\s+/g, ' ').slice(0, 60);
         let m = mine.find(x => x.id === cur.id);
         if(!m) mine.unshift(m = { id:cur.id, topic:cur.topic });
         m.updated = new Date().toISOString(); list();
-        say(tail.refused ? '⚠ Claude could not help with that / Claude no puede ayudar con eso' : tail.cut ? '⚠ The answer was too long and got cut. Ask for a smaller change. / Muy largo' : 'Saved ✓ / Guardado ✓', tail.refused || tail.cut);
+        say(tail.refused ? '⚠ ' + name + ' could not help with that / No puede ayudar con eso' : tail.cut ? '⚠ The answer was too long and got cut. Ask for a smaller change. / Muy largo' : 'Saved ✓ / Guardado ✓', tail.refused || tail.cut);
       } catch(e){
         out.remove(); log.lastChild?.remove(); ask.value = q;
-        const why = { hour:'You asked a lot this hour. Try again later. / Muchas preguntas esta hora.', day:'Claude is done for today. / Claude terminó por hoy.', off:'Claude is off right now. / Claude está apagado.',
-          busy:'Claude is busy. Try again in a minute. / Claude está ocupado.', credit:'Claude is out of credit. Tell your teacher. / Avisa a tu maestro.', key:'Claude is not set up. Tell your teacher. / Avisa a tu maestro.',
+        const other = (info.engines || []).length > 1 ? ' Or switch to the other AI. / O cambia a la otra IA.' : '';
+        const why = { hour:'You asked a lot this hour. Try again later. / Muchas preguntas esta hora.', day:'The AI is done for today. / La IA terminó por hoy.', off:'The AI is off right now. / La IA está apagada.',
+          busy:name + ' is busy. Try again in a minute. / Está ocupado.' + other, credit:name + ' is out of credit. Tell your teacher. / Avisa a tu maestro.' + other, key:name + ' is not set up. Tell your teacher. / Avisa a tu maestro.' + other,
           login:'Log in again. / Entra otra vez.' }[e.message] || 'Something went wrong. Try again. / Algo salió mal.';
         say('⚠ ' + why, true);
       }
@@ -165,7 +173,16 @@
   function turn(t){
     return t.role === 'user'
       ? h('div', { class:'turn me' }, h('div', { class:'who' }, cur.readonly ? cur.name : 'You / Tú'), h('p', {}, t.text))
-      : h('div', { class:'turn claude' }, h('div', { class:'who' }, '🤖 Claude'), words(t.text));
+      : h('div', { class:'turn claude' }, h('div', { class:'who' }, who(t.engine)), words(t.text));
+  }
+  /* Claude or Gemini: shown only when both have a key */
+  function chooser(){
+    if((info.engines || []).length < 2) return null;
+    const box = h('div', { class:'engines', role:'radiogroup', 'aria-label':'Which AI / Qué IA' });
+    const paint = () => { for(const b of box.children) b.setAttribute('aria-checked', String(b.dataset.e === engine())); };
+    for(const e of info.engines) box.append(h('button', { type:'button', role:'radio', 'data-e':e, onclick:() => { pick = e; localStorage.setItem('aiEngine', e); paint(); } }, who(e)));
+    paint();
+    return box;
   }
   const blank = () => '<body style="font:18px system-ui;color:#667;display:grid;place-items:center;height:90vh;margin:0;text-align:center">Your app will show up here.<br>Tu app aparecerá aquí.</body>';
   function download(){
@@ -204,7 +221,7 @@
       if(known) try { d = await api('/apps/' + encodeURIComponent(owner) + '/' + id); } catch(e){ if(my !== step) return; cur = null; draw(); say('⚠ Could not open that app / No se pudo abrir', true); return; }
       if(my !== step) return;
       let chat = []; try { chat = JSON.parse(d.data.chat || '[]'); } catch(e){}
-      cur = { id, owner, name:d.name || '', topic:d.data.topic || '', chat, code:d.data.code || '', readonly:owner !== me.username };
+      cur = { id, owner, name:d.name || '', topic:d.data.topic || '', chat, code:d.data.code || '', engine:d.data.engine || 'claude', readonly:owner !== me.username };
       if(!cur.readonly && !known && (!info.on || me.role === 'teacher')){ cur = null; history.replaceState(null, '', '#/'); }
     }
     draw();
