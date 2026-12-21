@@ -9,17 +9,18 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-claude-'));
 process.env.DATA_DIR = dir; process.env.AI_KEY_DIR = dir;
 delete process.env.ANTHROPIC_API_KEY; delete process.env.DATABASE_URL;
 const claude = require('../server/claude.js');
+const project = require('../server/project.js');
 const gemini = require('../server/gemini.js');
 let gseen = null;
 gemini.enabled = () => true;
-gemini.ask = async ({ chat, q, onText }) => { gseen = { chat:[...chat], q }; const text = 'Gemini app\n```html\n<p>g</p>\n```'; onText(text); return { text, code:'<p>g</p>', refused:false, cut:false }; };
+gemini.ask = async ({ chat, files, q, onText }) => { gseen = { chat:[...chat], files, q }; const text = 'Gemini app\n```css style.css\np{color:red}\n```'; onText(text); return { text, changes:project.changesFrom(text), refused:false, cut:false }; };
 let seen = null;
 claude.enabled = () => true;
-claude.ask = async ({ chat, code, q, onText }) => {
-  seen = { chat:[...chat], code, q };
+claude.ask = async ({ chat, files, q, onText }) => {
+  seen = { chat:[...chat], files:{ ...files }, q };
   const text = 'Here is your app.\n\n```html\n<h1>' + q + '</h1>\n```\n\nTry a color next.';
   onText(text.slice(0, 10)); onText(text.slice(10));
-  return { text, code:claude.codeFrom(text), refused:false, cut:false };
+  return { text, changes:project.changesFrom(text), refused:false, cut:false };
 };
 const { server, store, ready } = require('../server/index.js');
 const auth = require('../server/auth');
@@ -52,13 +53,13 @@ test('a question streams back and the app is saved; the next one sends the chat 
   const raw = await (await call(ana, '/claude/' + ID, { method:'POST', body:JSON.stringify({ q:'tip calculator' }) })).text();
   const [text, tail] = raw.split('\u0000');
   assert.match(text, /<h1>tip calculator<\/h1>/);
-  assert.deepStrictEqual(JSON.parse(tail), { ok:true, refused:false, cut:false, code:true, engine:'claude' });
+  assert.deepStrictEqual(JSON.parse(tail), { ok:true, refused:false, cut:false, code:true, files:{ 'index.html':'<h1>tip calculator</h1>\n' }, engine:'claude' });
   const d = await (await call(ana, '/apps/ana/' + ID)).json();
   assert.strictEqual(d.data.topic, 'tip calculator');
-  assert.strictEqual(d.data.code, '<h1>tip calculator</h1>');
+  assert.deepStrictEqual(JSON.parse(d.data.files), { 'index.html':'<h1>tip calculator</h1>\n' });
   assert.strictEqual(JSON.parse(d.data.chat).length, 2);
   await (await call(ana, '/claude/' + ID, { method:'POST', body:JSON.stringify({ q:'make it blue' }) })).text();
-  assert.strictEqual(seen.code, '<h1>tip calculator</h1>');
+  assert.deepStrictEqual(seen.files, { 'index.html':'<h1>tip calculator</h1>\n' });
   assert.strictEqual(seen.chat.length, 2);
   assert.strictEqual(seen.q, 'make it blue');
 });
@@ -91,6 +92,21 @@ test('a student can switch the same app to Gemini; the chat says which AI answer
   assert.strictEqual(gseen.chat.length, 4);
   const d = await (await call(ana, '/apps/ana/' + ID)).json();
   assert.strictEqual(d.data.engine, 'gemini');
-  assert.strictEqual(d.data.code, '<p>g</p>');
+  assert.deepStrictEqual(JSON.parse(d.data.files), { 'index.html':'<h1>make it blue</h1>\n', 'style.css':'p{color:red}\n' });
   assert.strictEqual(JSON.parse(d.data.chat).pop().engine, 'gemini');
+});
+
+test('files: the AI writes several, old one-file apps still open, hand edits are checked', async () => {
+  assert.deepStrictEqual(project.filesOf({ code:'<p>old</p>' }), { 'index.html':'<p>old</p>' });
+  assert.deepStrictEqual(project.changesFrom('```css style.css\na{}\n```\n```js\nexample()\n```\n```txt x.txt\nDELETE\n```'), { 'style.css':'a{}\n', 'x.txt':null });
+  const ana = await login('ana', 'tiger42'), ben = await login('ben', 'owl11');
+  const put = (c, files, id=ID) => call(c, '/claude/' + id + '/files', { method:'PUT', body:JSON.stringify({ files }) });
+  assert.strictEqual((await put(ana, { 'index.html':'<b>mine</b>', 'js/app.js':'go()' })).status, 200);
+  const d = await (await call(ana, '/apps/ana/' + ID)).json();
+  assert.deepStrictEqual(JSON.parse(d.data.files), { 'index.html':'<b>mine</b>', 'js/app.js':'go()' });
+  assert.strictEqual((await put(ana, { '../x':'no' })).status, 413);
+  assert.strictEqual((await put(ana, { 'a.html':'x'.repeat(project.MAX_FILE + 1) })).status, 413);
+  assert.strictEqual((await put(ben, { 'index.html':'x' })).status, 404);      // not ben's app
+  await (await call(ana, '/claude/' + ID, { method:'POST', body:JSON.stringify({ q:'more' }) })).text();
+  assert.deepStrictEqual(gseen.files, { 'index.html':'<b>mine</b>', 'js/app.js':'go()' });   // this app was switched to Gemini
 });

@@ -29,7 +29,7 @@
   /* ------------------------------------------------------------ Claude's words: paragraphs, `code`, **bold**, code blocks folded */
   function words(text, live){
     const out = h('div', { class:'words' });
-    const parts = text.split(/```(\w*)\n?([\s\S]*?)(?:```|$)/);
+    const parts = text.split(/```([^\n`]*)\n?([\s\S]*?)(?:```|$)/);
     for(let i = 0; i < parts.length; i += 3){
       for(const para of parts[i].split(/\n{2,}/)) if(para.trim()){
         const p = h('p');
@@ -41,10 +41,11 @@
         out.append(p);
       }
       if(i + 2 < parts.length){
-        const lang = parts[i + 1] || 'code', code = parts[i + 2];
+        const info = (parts[i + 1] || '').trim().split(/\s+/), code = parts[i + 2];
+        const file = info[1] || (info[0] === 'html' ? 'index.html' : /\./.test(info[0]) ? info[0] : '');
         const lines = code.split('\n').length;
-        out.append(lang === 'html'
-          ? h('details', { class:'codeblock' }, h('summary', {}, (live && i + 3 >= parts.length ? '✍️ Writing the app… / Escribiendo la app… ' : '📦 App code / Código de la app ') + '(' + lines + ')'), h('pre', {}, code))
+        out.append(file
+          ? h('details', { class:'codeblock' }, h('summary', {}, (live && i + 3 >= parts.length ? '✍️ ' : '📄 ') + file + ' (' + lines + ')'), h('pre', {}, code))
           : h('pre', { class:'snippet' }, code));
       }
     }
@@ -110,17 +111,18 @@
       onkeydown:e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); } } });
     const go = h('button', { class:'tbtn big send', type:'button', onclick:() => send() }, two('Send', 'Enviar'));
     const mic = SR ? h('button', { class:'icon', type:'button', title:'Speak / Hablar', 'aria-label':'Speak instead of typing', onclick:e => listen(e.currentTarget, ask) }, '🎤') : null;
-    const frame = h('iframe', { class:'run', title:'Your app', sandbox:'allow-scripts allow-forms allow-modals', srcdoc:cur.code || blank() });
+    const frame = h('iframe', { class:'run', title:'Your app', sandbox:'allow-scripts allow-forms allow-modals', srcdoc:bundle(cur.files) });
     const head = h('div', { class:'phead' }, h('b', {}, two('Your app', 'Tu app')), h('span', { class:'grow' }),
-      h('button', { class:'tbtn', type:'button', onclick:() => { frame.srcdoc = cur.code || blank(); } }, '↻ ', two('Run again', 'Otra vez')),
+      h('button', { class:'tbtn', type:'button', onclick:() => { frame.srcdoc = bundle(cur.files); } }, '↻ ', two('Run again', 'Otra vez')),
       h('button', { class:'tbtn', type:'button', onclick:() => frame.requestFullscreen && frame.requestFullscreen() }, '⛶'),
-      h('button', { class:'tbtn', type:'button', disabled:!cur.code, onclick:download }, '⬇ .html'),
+      h('button', { class:'tbtn', type:'button', disabled:!Object.keys(cur.files).length, onclick:download }, '⬇ .html'),
       cur.readonly ? null : h('button', { class:'tbtn', type:'button', title:'Delete / Borrar', onclick:remove }, '🗑'));
     main.append(
       h('div', { class:'top' }, h('h1', {}, cur.readonly ? cur.name + ': ' : '', cur.topic || 'New app / App nueva')),
       h('div', { class:'split' },
         h('section', { class:'chat' }, log, cur.readonly ? null : h('div', { class:'compose' }, ask, h('div', { class:'btns' }, chooser(), mic, go))),
-        h('section', { class:'preview' }, head, frame)));
+        h('section', { class:'preview' }, head, h('div', { class:'files' }), frame)));
+    fileList();
     log.scrollTop = log.scrollHeight;
     if(!cur.readonly) ask.focus();
 
@@ -152,8 +154,7 @@
         if(!tail || tail.error) throw new Error((tail && tail.error) || 'ai');
         out.replaceChildren(out.firstChild, words(text));
         cur.chat.push({ role:'user', text:q }, { role:'assistant', text, engine:e }); cur.engine = e;
-        const code = [...text.matchAll(/```html\s*\n([\s\S]*?)```/gi)].pop();
-        if(code){ cur.code = code[1].trim(); frame.srcdoc = cur.code; head.querySelector('button[disabled]')?.removeAttribute('disabled'); }
+        if(tail.code && tail.files){ cur.files = tail.files; frame.srcdoc = bundle(cur.files); head.querySelector('button[disabled]')?.removeAttribute('disabled'); fileList(); }
         if(!cur.topic) cur.topic = q.replace(/\s+/g, ' ').slice(0, 60);
         let m = mine.find(x => x.id === cur.id);
         if(!m) mine.unshift(m = { id:cur.id, topic:cur.topic });
@@ -170,6 +171,12 @@
       busy = false; go.disabled = false; ask.focus();
     }
   }
+  function fileList(){
+    const box = $('.files'); if(!box) return;
+    const ks = Object.keys(cur.files || {}).sort();
+    box.replaceChildren(...ks.map(k => h('span', { class:'file' }, '📄 ' + k)));
+    box.hidden = ks.length < 2;
+  }
   function turn(t){
     return t.role === 'user'
       ? h('div', { class:'turn me' }, h('div', { class:'who' }, cur.readonly ? cur.name : 'You / Tú'), h('p', {}, t.text))
@@ -184,9 +191,20 @@
     paint();
     return box;
   }
+  /* the project's files → one page the frame can run: style.css and script.js links are put inline */
+  function bundle(files){
+    const names = Object.keys(files || {});
+    const main = files['index.html'] != null ? 'index.html' : names.find(n => /\.html?$/.test(n));
+    if(!main) return names.length ? '<pre style="font:16px monospace;padding:20px">No index.html yet.\nTodavía no hay index.html.</pre>' : blank();
+    const dir = main.includes('/') ? main.replace(/[^/]*$/, '') : '';
+    const get = href => { const k = (dir + href).replace(/^\.\//, '').replace(/[?#].*$/, ''); return files[k] != null ? files[k] : files[href.replace(/^\.\//, '')]; };
+    return files[main]
+      .replace(/<link\b[^>]*href=["']([^"':]+)["'][^>]*>/gi, (all, href) => /stylesheet/i.test(all) && get(href) != null ? '<style>\n' + get(href) + '\n</style>' : all)
+      .replace(/<script\b([^>]*)src=["']([^"':]+)["']([^>]*)>\s*<\/script>/gi, (all, a, href, b) => get(href) != null ? '<script' + a + b + '>\n' + get(href).replace(/<\/script/gi, '<\\/script') + '\n</script>' : all);
+  }
   const blank = () => '<body style="font:18px system-ui;color:#667;display:grid;place-items:center;height:90vh;margin:0;text-align:center">Your app will show up here.<br>Tu app aparecerá aquí.</body>';
   function download(){
-    const a = h('a', { href:URL.createObjectURL(new Blob([cur.code], { type:'text/html' })), download:(cur.topic || 'app').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) + '.html' });
+    const a = h('a', { href:URL.createObjectURL(new Blob([bundle(cur.files)], { type:'text/html' })), download:(cur.topic || 'app').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) + '.html' });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   async function remove(){
@@ -220,8 +238,9 @@
       let d = { data:{} };
       if(known) try { d = await api('/apps/' + encodeURIComponent(owner) + '/' + id); } catch(e){ if(my !== step) return; cur = null; draw(); say('⚠ Could not open that app / No se pudo abrir', true); return; }
       if(my !== step) return;
-      let chat = []; try { chat = JSON.parse(d.data.chat || '[]'); } catch(e){}
-      cur = { id, owner, name:d.name || '', topic:d.data.topic || '', chat, code:d.data.code || '', engine:d.data.engine || 'claude', readonly:owner !== me.username };
+      let chat = [], files = {}; try { chat = JSON.parse(d.data.chat || '[]'); } catch(e){}
+      try { files = d.data.files ? JSON.parse(d.data.files) : d.data.code ? { 'index.html':d.data.code } : {}; } catch(e){}
+      cur = { id, owner, name:d.name || '', topic:d.data.topic || '', chat, files, engine:d.data.engine || 'claude', readonly:owner !== me.username };
       if(!cur.readonly && !known && (!info.on || me.role === 'teacher')){ cur = null; history.replaceState(null, '', '#/'); }
     }
     draw();

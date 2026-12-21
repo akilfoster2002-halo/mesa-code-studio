@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const Anthropic = require('@anthropic-ai/sdk');
+const project = require('./project');
 
 const PRIVATE = process.env.AI_KEY_DIR || path.join(__dirname, '..', 'private');
 function key(){
@@ -33,12 +34,13 @@ function api(){
 const system = name => `You are ${name}, the coding partner in MESA Code Studio, a class where adult students learn to build apps. Many are English learners: reply in the language the student writes in (English or Spanish), in short, plain sentences.
 
 When the student asks for an app, a game, a page or a change to one:
-- Write the WHOLE app as ONE complete HTML file (HTML, CSS and JavaScript together, no build step, no outside files except well-known CDNs if truly needed) inside a single \`\`\`html code block. Always send the full file, never a part of it.
+${project.RULES}
+- No build step: plain HTML, CSS and JavaScript the browser runs as they are.
 - Before the code, say in 2–4 short lines what you made or changed. After the code, give one idea for what they could try next.
 - Keep the code readable for a beginner: clear names and a few short comments.
 - It runs in a sandboxed frame inside the page, so do not rely on localStorage, cookies, pop-up windows or opening other pages.
 
-When the student asks a question (how something works, why code breaks, what a word means), explain it simply with a small example and do not rewrite their app unless they ask.
+When the student asks a question (how something works, why code breaks, what a word means), explain it simply with a small example (an example block has only the language on its first line, no file name, so it is not saved as a file) and do not rewrite their app unless they ask.
 
 Do not ask for or use anyone's personal information.`;
 
@@ -50,13 +52,13 @@ function codeFrom(text){
   return last && last.trim();
 }
 
-/* chat: [{ role:'user'|'assistant', text }] (oldest first); code: the app now.
-   onText(delta) gets the answer as it is written. Resolves { text, code, refused } */
-async function ask({ chat, code, q, onText }){
+/* chat: [{ role:'user'|'assistant', text }] (oldest first); files: the project now { path: text }.
+   onText(delta) gets the answer as it is written. Resolves { text, changes, refused, cut } */
+async function ask({ chat, files, q, onText }){
   const turns = (chat || []).slice(-20).filter(t => t && (t.role === 'user' || t.role === 'assistant') && t.text);
   while(turns.length && turns[0].role !== 'user') turns.shift();
   const messages = turns.map(t => ({ role:t.role, content:t.text }));
-  messages.push({ role:'user', content:(code ? 'The app right now:\n```html\n' + code + '\n```\n\n' : '') + q });
+  messages.push({ role:'user', content:project.context(files) + q });
 
   const stream = api().beta.messages.stream({
     model:process.env.CLAUDE_MODEL || 'claude-opus-5-5',
@@ -70,7 +72,7 @@ async function ask({ chat, code, q, onText }){
   if(onText) stream.on('text', d => onText(d));
   const msg = await stream.finalMessage();
   const text = msg.content.filter(b => b.type === 'text').map(b => b.text).join('');
-  return { text, code:codeFrom(text), refused:msg.stop_reason === 'refusal', cut:msg.stop_reason === 'max_tokens' };
+  return { text, changes:project.changesFrom(text), refused:msg.stop_reason === 'refusal', cut:msg.stop_reason === 'max_tokens' };
 }
 
 module.exports = { enabled, ask, codeFrom, system, Anthropic };

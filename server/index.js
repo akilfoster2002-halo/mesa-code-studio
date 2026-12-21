@@ -45,6 +45,7 @@ const names = require('./names');
 const ai = require('./ai');
 const claude = require('./claude');
 const gemini = require('./gemini');
+const project = require('./project');
 const ENGINES = { claude, gemini };   // the 🤖 page can use either; each needs its own key
 const engines = () => Object.keys(ENGINES).filter(k => ENGINES[k].enabled());
 const FEEDBACK = require('../public/js/feedback-def.js');
@@ -795,6 +796,15 @@ async function api(req, res, url){
       await store.saveClass(period, { ...cur, claudeOff:!!b.off });
       return send(res, 200, { ok:true });
     }
+    /* the student edits the files by hand: PUT /api/claude/:id/files { files:{ path:text } } */
+    if(m === 'PUT' && /^[a-f0-9]{16,32}$/.test(p[1] || '') && p[2] === 'files' && !p[3]){
+      const b = await readJSON(req, project.MAX_ALL + 50000);
+      if(!project.check(b.files)) return send(res, 413, { error:'files' });
+      const old = await store.getNote('apps', user.username, p[1]);
+      if(!old || old.deleted) return send(res, 404, { error:'app' });
+      await store.saveNote('apps', user.username, p[1], { ...old.data, files:JSON.stringify(b.files), code:undefined });
+      return send(res, 200, { ok:true });
+    }
     if(m !== 'POST' || !/^[a-f0-9]{16,32}$/.test(p[1] || '') || p[2]) return send(res, 400, { error:'app' });
     if(!engines().length) return send(res, 503, { error:'off' });
     if(!teacher && await off(user)) return send(res, 403, { error:'off' });
@@ -811,7 +821,8 @@ async function api(req, res, url){
     let chat = []; try { chat = JSON.parse(d.chat || '[]'); } catch(e){}
     res.writeHead(200, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store', 'X-Accel-Buffering':'no' });
     let r = null, err = null;
-    try { r = await ENGINES[engine].ask({ chat, code:d.code || '', q, onText:t => res.write(t) }); }
+    const files = project.filesOf(d);
+    try { r = await ENGINES[engine].ask({ chat, files, q, onText:t => res.write(t) }); }
     catch(e){
       err = e.kind ? e.kind : e instanceof claude.Anthropic.RateLimitError ? 'busy' : e instanceof claude.Anthropic.AuthenticationError ? 'key'
         : e instanceof claude.Anthropic.APIError && /credit/i.test(e.message || '') ? 'credit' : 'ai';
@@ -819,11 +830,12 @@ async function api(req, res, url){
     }
     if(r){
       chat.push({ role:'user', text:q, at:new Date().toISOString() }, { role:'assistant', text:r.text, engine, at:new Date().toISOString() });
-      const data = { topic:d.topic || q.replace(/\s+/g, ' ').slice(0, 60), chat:JSON.stringify(chat.slice(-60)), code:r.code || d.code || '', engine };
-      if(!data.code) delete data.code;
+      r.files = project.merge(files, r.changes) || files;          // too big: the old files stay
+      r.code = Object.keys(r.changes || {}).length > 0;
+      const data = { topic:d.topic || q.replace(/\s+/g, ' ').slice(0, 60), chat:JSON.stringify(chat.slice(-60)), files:JSON.stringify(r.files), engine };
       await store.saveNote('apps', user.username, p[1], data);
     }
-    res.end('\u0000' + JSON.stringify(r ? { ok:true, refused:r.refused, cut:r.cut, code:!!r.code, engine } : { error:err }));
+    res.end('\u0000' + JSON.stringify(r ? { ok:true, refused:r.refused, cut:r.cut, code:r.code, files:r.files, engine } : { error:err }));
     return;
   }
   if(p[0] === 'notes' || p[0] === 'pyfiles' || p[0] === 'files' || p[0] === 'apps'){

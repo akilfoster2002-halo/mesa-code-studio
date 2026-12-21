@@ -34,3 +34,5 @@
 .engines button{border:0;background:#fff;padding:6px 10px;font:inherit;cursor:pointer;color:#445}
 .engines button[aria-checked="true"]{background:#1f3a5f;color:#fff}
 .engines button:focus-visible{outline:2px solid #4a90e2;outline-offset:-2px}
+.files{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px}
+.files .file{background:var(--fill);border-radius:6px;padding:2px 8px;font-family:Menlo,Consolas,monospace}

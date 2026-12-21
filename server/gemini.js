@@ -15,7 +15,8 @@
    ===================================================================== */
 const fs = require('fs');
 const path = require('path');
-const { system, codeFrom } = require('./claude');
+const { system } = require('./claude');
+const project = require('./project');
 
 const PRIVATE = process.env.AI_KEY_DIR || path.join(__dirname, '..', 'private');
 function key(){
@@ -26,12 +27,12 @@ function key(){
 const enabled = () => !!key();
 const fail = (kind, msg) => Object.assign(new Error(msg || kind), { kind });
 
-/* Same shape as claude.ask: resolves { text, code, refused, cut }; errors carry .kind (busy | key | ai) */
-async function ask({ chat, code, q, onText }){
+/* Same shape as claude.ask: resolves { text, changes, refused, cut }; errors carry .kind (busy | key | ai) */
+async function ask({ chat, files, q, onText }){
   const turns = (chat || []).slice(-20).filter(t => t && (t.role === 'user' || t.role === 'assistant') && t.text);
   while(turns.length && turns[0].role !== 'user') turns.shift();
   const contents = turns.map(t => ({ role:t.role === 'assistant' ? 'model' : 'user', parts:[{ text:t.text }] }));
-  contents.push({ role:'user', parts:[{ text:(code ? 'The app right now:\n```html\n' + code + '\n```\n\n' : '') + q }] });
+  contents.push({ role:'user', parts:[{ text:project.context(files) + q }] });
 
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':streamGenerateContent?alt=sse', {
@@ -60,7 +61,7 @@ async function ask({ chat, code, q, onText }){
     while((i = buf.indexOf('\n')) >= 0){ line(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
   }
   line(buf.trim());
-  return { text, code:codeFrom(text), refused:blocked || /SAFETY|PROHIBITED|BLOCKLIST/.test(finish), cut:finish === 'MAX_TOKENS' };
+  return { text, changes:project.changesFrom(text), refused:blocked || /SAFETY|PROHIBITED|BLOCKLIST/.test(finish), cut:finish === 'MAX_TOKENS' };
 }
 
 module.exports = { enabled, ask };
