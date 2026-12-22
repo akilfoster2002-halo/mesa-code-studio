@@ -60,7 +60,7 @@
       task('t-add', '~/robots', 'Add Bye to plan.txt. Read it.', 'Agrega Bye a plan.txt. Léelo.', ['echo "Bye" >> plan.txt', 'cat plan.txt'], (r, sh) => has(sh, 'hi') && has(sh, 'bye') && readPlan(r), { use:['robots/plan.txt'],
         fix:sh => { if(!isDir(sh, '~/robots') || has(sh, 'hi')) return null; sh.write('', PLAN, 'Hi\n'); return ['> erased Hi. Use >>', '> borró Hi. Usa >>']; } }),
       task('t-nano', '~/robots', 'Open plan.txt in nano. Add 2 lines about your robot.', 'Abre plan.txt en nano. Agrega 2 líneas sobre tu robot.', 'nano plan.txt', (r, sh) => did(r, 'nano') && (text(sh, PLAN) || '').split('\n').filter(l => l.trim() && !/^\s*(hi|bye)\s*$/i.test(l)).length >= 2, { use:['robots/plan.txt'], type:'Hi\nBye\nMy robot is blue.\nMy robot can dance.' }),
-      task('t-fav', '~/Music', 'Go to Music. Write a song name in favorite.txt.', 'Ve a Music. Escribe el nombre de una canción en favorite.txt.', 'echo "Happy Birthday" > favorite.txt', (r, sh) => !!(text(sh, '~/Music/favorite.txt') || '').trim(), { use:['Music/'] }),
+      task('t-fav', '~/Music', 'Go to Music. Make favorite.txt. Write a song name in it.', 'Ve a Music. Crea favorite.txt. Escribe el nombre de una canción.', 'echo "Happy Birthday" > favorite.txt', (r, sh) => !!(text(sh, '~/Music/favorite.txt') || '').trim(), { use:['Music/'] }),
       task('hunt2', '~', '🔐 Read "open this file". Unlock the password.', '🔐 Lee "open this file". Abre la contraseña.', ['cat "open this file"', 'unlock PASSWORD'], r => did(r, 'unlock'), { lock:1, use:['lock:1'] }) ] }
   ];
   const STEPS = LESSONS.flatMap((L, i) => L.steps.map(s => ({ ...s, lesson:i })));
