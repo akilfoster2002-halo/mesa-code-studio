@@ -109,7 +109,7 @@ test('Classwork knows how many missions there are', () => {
   assert.strictEqual(C.TERMINAL_MISSIONS, MISSIONS.length); assert.strictEqual(new Set(MISSIONS.map(m => m.id)).size, MISSIONS.length);
   const at = done => C.status(it, C.studentData({ py:{ code:{ commands:JSON.stringify({ lessons:done }) } } }, null, []));
   assert.strictEqual(C.CMD_LAB_PARTS, LAB.LESSONS.length); for(const old of ['pycmdline', 'pyterminal', 'pyhouse', 'pyhunt']) assert.ok(!C.ITEMS.some(i => i.id === old), old);
-  assert.deepStrictEqual([at([]).state, at(['look']).text, at(['look', 'files', 'castle']).state], ['started', '1 / 3', 'done']);
+  assert.deepStrictEqual([at([]).state, at(['look']).text, at(['look', 'files', 'python', 'fixit']).state], ['started', '1 / 4', 'done']);
 });
 
 test('Password Hunt: every level opens with its own hint, the password is different for each student', async () => {
@@ -204,20 +204,29 @@ test('Command Line Class: erasing a file by mistake is put right, and lost files
   await sh.run('rm -r levels art'); CMD.need(sh, step('q-key').use); assert.match(sh.node('~/levels/hard/level9.txt').f, /KEY/);
 });
 
-/* Command Line Lab (/commands): three parts, each ends with a password to unlock */
+/* Command Line Lab (/commands): four parts, all but the third end with a password to unlock */
 const LAB = require('../public/js/cmd-lab.js');
+// the student's files in a folder of their own, run by the Python of this computer
+const realPython = answers => async function(job){
+  const fs = require('fs'), path = require('path'), d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'lab-'));
+  try {
+    for(const [k, t] of Object.entries(this.sh.flat())){ const p = path.join(d, k); if(t == null) fs.mkdirSync(p, { recursive:true }); else { fs.mkdirSync(path.dirname(p), { recursive:true }); fs.writeFileSync(p, t); } }
+    const r = require('child_process').spawnSync('python3', ['-I', path.join(d, job.path)], { input:(answers() || []).map(x => x + '\n').join(''), encoding:'utf8', timeout:10000 }); if(r.error) throw r.error;
+    job.write(r.stdout); return r.status;
+  } finally { fs.rmSync(d, { recursive:true, force:true }); }
+};
 test('Command Line Lab: every step can be done with its own commands, from the start or with every file gone', async () => {
   const ids = LAB.STEPS.map(s => s.id); assert.strictEqual(new Set(ids).size, ids.length);
   for(const wiped of [false, true]){
-    let type = '', step = null; const host = { write(){}, clear(){}, nano:async p => sh.save(p, type + '\n') };
-    const sh = new Shell({ user:'ana', files:LAB.START(), host, extra:{ unlock:LAB.unlock('ana', () => step) }, only:() => LAB.only(step) });
+    let type = '', step = null; const host = { write(){}, clear(){}, nano:async p => sh.save(p, type + '\n'), python:realPython(() => step.answers) };
+    const sh = host.sh = new Shell({ user:'ana', files:LAB.START(), host, extra:{ unlock:LAB.unlock('ana', () => step) } });
     for(const s of LAB.STEPS){
       step = s; assert.ok(s.en && s.es, s.id);
       if(wiped){ step = null; await sh.run('cd'); await sh.run('rm -rf *'); step = s; }
       LAB.need(sh, s.use);
-      assert.ok(s.k === 'do' && !s.show && s.cmds.length && s.en.split(' ').length <= 12, s.id + ': a short task'); type = s.type || '';
+      assert.ok(s.k === 'do' && !s.show && s.cmds.length && s.en.split(' ').length <= 12, s.id + ': a short task'); type = typeof s.type === 'function' ? s.type('ana') : s.type || '';
       if(s.to){ for(const c of LAB.way(sh, s.to)) assert.strictEqual((await sh.run(c)).cmds[0].code, 0, s.id + ' ' + c); assert.strictEqual(sh.cwd, sh.abs(s.to)); }
-      let good = false; for(const c of s.cmds){ const r = await sh.run(c.replace('PASSWORD', LAB.pwOf('ana', s.lock || 0)).replace('NAMES', LAB.castle('ana').names.join(' '))); if(s.ok(r, sh)) good = true; }
+      let good = false; for(const c of s.cmds){ const r = await sh.run(c.replace('PASSWORD', LAB.pwOf('ana', s.lock || 0))); if(s.ok(r, sh)) good = true; }
       assert.ok(good, s.id + (wiped ? ' (files gone)' : '')); if(s.fix) assert.ok(!s.fix(sh), s.id);
     }
   }
@@ -230,17 +239,13 @@ test('Command Line Lab: a wrong password stays locked, and one > in place of two
   step = LAB.STEPS.find(s => s.id === 't-add'); LAB.need(sh, step.use); await sh.run('echo "Bye" > robots/plan.txt');
   assert.ok(step.fix(sh)); assert.strictEqual(sh.node('~/robots/plan.txt').f, 'Hi\n');
 });
-test('Command Line Lab, the castle: every student has their own, it can be solved from what is in the files, and there is no way around the hunt', async () => {
-  const users = Array.from({ length:150 }, (_, i) => 'kid' + i), seen = new Set();
-  for(const u of users){
-    const step = LAB.STEPS.find(s => s.id === 'c-real'), sh = new Shell({ user:u, files:LAB.START(), host:{ write(){}, clear(){} }, only:() => LAB.only(step) });
-    LAB.need(sh, ['castle:3']); assert.ok(sh.size() < 13000, u + ' ' + sh.size()); const c = LAB.castle(u), f = Object.assign({}, ...c.files); seen.add(c.num + c.notes + c.real);
-    const nums = ['north', 'south', 'east', 'west'].map(t => { const l = Object.keys(f).filter(k => k.startsWith(t) && k.endsWith('number.txt')); assert.strictEqual(l.length, 1); return /\d+/.exec(f[l[0]])[0]; }); assert.strictEqual(nums.join('-'), c.num);
-    let t = f['start.txt'], hops = 0; for(let m; m = /Go to: (.*)\nRead: (.*)\n/.exec(t); hops++){ t = f[m[1] + '/' + m[2]]; assert.ok(t, u); } assert.strictEqual(hops, 8); assert.ok(t.includes(c.notes));
-    const [, color, digit] = /is (\w+)\. It ends in (\d)/.exec(f['clue.txt']), boxes = Object.keys(f).filter(k => k.startsWith('boxes/')).map(k => f[k].trim()); assert.deepStrictEqual(boxes.filter(b => b.startsWith(color + '-') && b.endsWith(digit)), [c.real]);
-    for(const l of ['cat castle/north/*/number.txt', 'ls castle/*', 'grep -r password castle', 'find castle', 'tree', 'rm -r castle']) { const r = await sh.run(l); assert.ok(r.cmds[0].code && !r.cmds[0].out, l); }
-  }
-  assert.strictEqual(seen.size, users.length);
+test('Command Line Lab, Python: half-done work does not pass, and the broken program hides a password that is different for each student', async () => {
+  const one = async (id, files, line, answers) => { const s = LAB.STEPS.find(x => x.id === id), sh = new Shell({ user:'ana', files:LAB.START(), host:{ write(){}, clear(){}, nano:async () => {}, python:realPython(() => answers) } }); sh.host.sh = sh; LAB.need(sh, s.use); for(const [k, t] of Object.entries(files)) sh.write('', '~/' + k, t); return !!s.ok(await sh.run(line), sh); };
+  assert.ok(await one('p-var', { 'hello.py':'name = "Leo"\nprint(f"Hi {name}")\n' }, 'python hello.py') && await one('p-var', { 'hello.py':'name = "Leo"\nprint("Hi", name)\n' }, 'python3 hello.py'));
+  assert.ok(!await one('p-var', { 'hello.py':'name = "Leo"\nprint("name")\n' }, 'python hello.py')); assert.ok(!await one('p-two', { 'hello.py':'print("a")\nprint("b)\n' }, 'python hello.py'));
+  assert.ok(!await one('p-pass', { 'password.py':'print("Locked")\n' }, 'python password.py')); assert.ok(!await one('p-open', {}, 'python password.py', ['lion'])); assert.ok(!await one('p-fix', { 'bug.py':'print("Level 1")\n' }, 'python bug.py'));
+  assert.ok(await one('p-err', {}, 'python bug.py')); assert.ok(!await one('p-hunt', {}, 'python secret.py'));
+  assert.ok(new Set(Array.from({ length:100 }, (_, i) => LAB.code('kid' + i).pw)).size > 97);
 });
 
 /* Command Line Quiz (/cmdquiz) */

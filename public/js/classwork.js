@@ -19,7 +19,7 @@
   const prog = (n, of, text) => ({ state:n >= of ? 'done' : n > 0 ? 'started' : 'none', pct:of ? Math.round(100 * Math.min(n, of) / of) : 0, text });
   const FEEDBACK_SLIPS = 4;
   const TERMINAL_MISSIONS = 21;         // how many are in shell-missions.js
-  const CMD_LAB_PARTS = 3;              // how many are in cmd-lab.js
+  const CMD_LAB_PARTS = 4;              // how many are in cmd-lab.js
   const CMD_LESSONS = 9;                // how many are in cmd-lessons.js
   const HOUSE_ROOMS = 8;                // how many are in house-rooms.js
   const HUNT_LEVELS = 9;                // how many are in hunt-levels.js
@@ -104,11 +104,11 @@
         status:d => { const x = (d.learn && d.learn.py) || {};
           if((x.in || {}).cmdquiz) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).cmdquiz ? { state:'started', pct:50, text:'📝' } : { state:'none', pct:0, text:'' }; } },
-      // Command Line Lab: three parts in the pretend terminal (js/cmd-lab.js). Starts hidden.
+      // Command Line Lab: four parts in the pretend terminal (js/cmd-lab.js). Starts hidden.
       // Taken out of Classwork on Dec 22, 2026 (the pages and saved work are still there): /cmdline /terminal /house /hunt
       { id:'pycommands', kind:'assignment', hidden:true, at:'2026-12-22T14:00:00Z', icon:'💻', title:{ en:'Command Line Lab', es:'Laboratorio de la línea de comandos' },
         href:'/commands',
-        line:{ en:'Use a computer by typing. Look around, make folders and write text files.', es:'Usa una computadora escribiendo. Mira alrededor, crea carpetas y escribe archivos de texto.' },
+        line:{ en:'Use a computer by typing. Look around, make folders, and write and run Python.', es:'Usa una computadora escribiendo. Mira alrededor, crea carpetas, y escribe y corre Python.' },
         status:d => { const x = (d.learn && d.learn.py) || {}, raw = (x.code || {}).commands; let n = 0; try { n = new Set(JSON.parse(raw).lessons).size; } catch(e){}
           return raw && !n ? { state:'started', pct:3, text:'0 / ' + CMD_LAB_PARTS } : prog(n, CMD_LAB_PARTS, n ? n + ' / ' + CMD_LAB_PARTS : ''); } },
       // Python Class 1 build: a Snack Shop web page that Python fills in (variables, data types, if)

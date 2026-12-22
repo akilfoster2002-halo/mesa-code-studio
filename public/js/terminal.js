@@ -79,7 +79,7 @@ function terminal(me, st, changed, ran){
   document.addEventListener('keydown', e => { if(e.ctrlKey && e.key.toLowerCase() === 'c' && kill && document.activeElement !== inp && !String(getSelection())){ e.preventDefault(); interrupt(); } });
   scroll.addEventListener('click', () => { if(!String(getSelection()) && !line.hidden) inp.focus({ preventScroll:true }); });
 
-  /* nano: write in a file. ^S saves, ^X leaves (and asks, if something is not saved) */
+  /* nano: write in a file. ^O and Enter save (^S too), ^X leaves (and asks, if something is not saved) */
   function nano(path){
     return new Promise(done => {
       const n = sh.node(path); let saved = n ? n.f : null;
@@ -90,16 +90,22 @@ function terminal(me, st, changed, ran){
         if(ta.value && !ta.value.endsWith('\n')){ const a = ta.selectionStart; ta.value += '\n'; ta.setSelectionRange(a, a); }
         saved = ta.value; msg.textContent = '✓ Saved · Guardado'; changed(sh); return true; };
       const close = () => { ed.remove(); scroll.hidden = false; done(); };
-      const buttons = () => { foot.replaceChildren(h('button', { class:'btn go', type:'button', onclick:() => { save(); ta.focus(); } }, 'Ctrl+S  💾 Save · Guardar'), h('button', { class:'btn', type:'button', onclick:exit }, 'Ctrl+X  Exit · Salir'), msg); };
+      const buttons = () => { foot.replaceChildren(h('button', { class:'btn go', type:'button', onclick:() => { save(); ta.focus(); } }, (LAB || EXAM ? 'Ctrl+O' : 'Ctrl+S') + '  💾 Save · Guardar'), h('button', { class:'btn', type:'button', onclick:exit }, 'Ctrl+X  Exit · Salir'), msg); };
       function exit(){
         if(!dirty()) return close();
         const yes = h('button', { class:'btn go', type:'button', onclick:() => { if(save()) close(); else { buttons(); ta.focus(); } } }, '💾 Yes · Sí');
         foot.replaceChildren(h('span', {}, 'Save your changes? · ¿Guardar los cambios?'), yes, h('button', { class:'btn', type:'button', onclick:close }, 'No'), h('button', { class:'btn', type:'button', onclick:() => { buttons(); ta.focus(); } }, 'Keep writing · Seguir')); yes.focus();
       }
+      // like the real nano: Ctrl+O asks for the name, Enter says yes
+      function writeOut(){
+        const yes = h('button', { class:'btn go', type:'button', onclick:() => { const ok = save(); const t = msg.textContent; buttons(); msg.textContent = t; ta.focus(); return ok; } }, 'Enter ✓');
+        foot.replaceChildren(h('span', {}, 'File · Archivo: ' + path.split('/').pop()), yes); yes.focus();
+      }
       const ed = h('div', { class:'nano' }, h('div', { class:'nh' }, h('span', {}, 'nano'), h('span', {}, sh.short(path))), ta, foot);
       ed.addEventListener('keydown', e => {
         const k = e.key.toLowerCase();
         if((e.ctrlKey || e.metaKey) && k === 's'){ e.preventDefault(); save(); }
+        else if(e.ctrlKey && k === 'o'){ e.preventDefault(); writeOut(); }
         else if(e.ctrlKey && k === 'x' && (e.target !== ta || ta.selectionStart === ta.selectionEnd)){ e.preventDefault(); exit(); }
         else if(e.target !== ta || e.isComposing) return;
         else if(k === 'escape') foot.querySelector('button').focus();          // Tab types spaces, so Esc is the way out for the keyboard
@@ -319,18 +325,16 @@ async function lessons(me){
   const done = new Set(only(st.done, STEPS.map(s => s.id))), goals = new Set(only(st.goals, (STEPS.at(-1).goals || []).map(g => g.id))), tries = st.tries || {}, hints = st.hints || {};
   const open = () => { const i = STEPS.findIndex(s => !done.has(s.id)); return i < 0 ? STEPS.length : i; }, first = i => STEPS.findIndex(s => s.lesson === i);
   const finished = i => STEPS.every(s => s.lesson !== i || done.has(s.id)), me_ = t => t.replaceAll('{user}', T.sh.user);
-  let at = open(), hint = 0, runs = 0, wrong = new Set(), right = false, last = AS.data.code[KEY] || '', T, shownGoal = '';
-  // the step of a part with no map, if they are on it or in the middle of it (going back to an older step does not bring the map back)
-  const hunting = () => [STEPS[at], STEPS[open()]].find(s => s && LS[s.lesson].nomap);
-  const card = h('section', { class:'card mis', 'aria-live':'polite' }), map = h('ul', { class:'map' }), mapCard = h('section', { class:'card more' }), drawMap = sh => { mapCard.hidden = !!hunting(); map.replaceChildren(...(mapCard.hidden ? [] : mapRows(sh, (STEPS[at] || {}).to))); };
+  let at = open(), hint = 0, runs = 0, wrong = new Set(), right = false, last = AS.data.code[KEY] || '', T, shownGoal = '', relist = () => {};
+  const card = h('section', { class:'card mis', 'aria-live':'polite' }), map = h('ul', { class:'map' }), mapCard = h('section', { class:'card more' }), drawMap = sh => map.replaceChildren(...mapRows(sh, (STEPS[at] || {}).to));
   const save = () => { if(closed) return; const t = JSON.stringify({ fs:T.sh.pack(), cwd:T.sh.cwd, done:[...done], lessons:LS.filter((L, i) => finished(i)).map(L => L.id), goals:[...goals], tries, hints }); if(t !== last){ last = t; AS.code(KEY, t); } };
   const tell = (en, es, cls) => { T.write(en + '\n', cls); if(es) T.write(es + '\n', 'tip'); };
   const used = () => { const id = LS[STEPS[at].lesson].id; hints[id] = (hints[id] || 0) + 1; };
-  function show(i, focus){ at = i; hint = 0; runs = 0; wrong = new Set(); right = false; shownGoal = ''; const s = STEPS[at]; if(s && s.use) need(T.sh, s.use); draw(); drawMap(T.sh); save();
+  function show(i, focus){ at = i; hint = 0; runs = 0; wrong = new Set(); right = false; shownGoal = ''; const s = STEPS[at]; if(s && s.use) need(T.sh, s.use); relist(); draw(); drawMap(T.sh); save();
     if(!s || s.k === 'do' || s.k === 'project') T.focus(); else if(focus) card.querySelector('.btn.go, .opt')?.focus({ preventScroll:true }); }
   function pass(focus){ const s = STEPS[at], was = finished(s.lesson); done.add(s.id); if(!was && finished(s.lesson)) tell('🎉 ' + (LAB ? 'Part ' : 'Lesson ') + (s.lesson + 1) + ' done!', (LAB ? '¡Parte ' : '¡Lección ') + (s.lesson + 1) + ' terminada!', 'win'); show(at + 1, focus); }
 
-  T = terminal(me, { fs:st.fs || START(), cwd:st.cwd, extra:LAB ? { unlock:CMDLAB.unlock(me.username, () => STEPS[at]) } : undefined, only:LAB ? () => CMDLAB.only(hunting()) : undefined }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
+  T = terminal(me, { fs:st.fs || START(), cwd:st.cwd, extra:LAB ? { unlock:CMDLAB.unlock(me.username, () => STEPS[at]) } : undefined }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
     SUP.progress(); const s = STEPS[at]; if(!s || !r.cmds.length) return;
     const oops = s.fix && s.fix(sh);
     if(oops) tell('🤔 ' + oops[0], oops[1], 'err');
@@ -383,7 +387,8 @@ async function lessons(me){
     card.replaceChildren(...top, where, ...(s.show ? s.cmds.map(code) : []), s.code ? h('div', { class:'es', style:'margin-top:8px' }, 'In nano · En nano:') : '', s.code ? h('pre', { class:'ex' }, s.code) : '', ...help(s.code ? { ...s, type:null } : s, s.show), ...nav);
   }
   const startOver = h('button', { class:'btn', type:'button', onclick:() => { if(T.busy || !confirm('New files? Your finished work stays done. Files you made will be gone. · ¿Archivos nuevos? Lo que terminaste se queda. Los archivos que hiciste se borran.')) return; T.sh.load(START()); show(Math.min(at, STEPS.length)); T.refresh(); T.focus(); } }, '↻ New files · Archivos nuevos');
-  const list = commandList(T.sh, LESSONSET.COMMANDS);      // in the lab the list is under the terminal, always in sight
+  let list = commandList(T.sh, LAB ? CMDLAB.commands(0) : LESSONSET.COMMANDS), part = 0;      // in the lab the list is under the terminal, always in sight
+  relist = () => { const p = (STEPS[at] || STEPS.at(-1)).lesson; if(!LAB || CMDLAB.commands(p) === CMDLAB.commands(part)) return; const l = commandList(T.sh, CMDLAB.commands(part = p)); list.replaceWith(l); list = l; };
   mapCard.append(h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, startOver));
   main.append(LAB ? h('div', { class:'lab' }, T.box, list) : T.box, h('div', { class:'side' }, card, mapCard, LAB ? '' : list));
   show(at, true);
@@ -456,7 +461,7 @@ async function examScores(){
 /* ------------------------------------------------------------ the teacher: who did what */
 // what a student made in the house (not the notes, books and letters that come with it)
 function filesOf(fs, ours = HOUSE.ours){
-  const rows = [], go = (n, p) => (n.d || []).forEach(([k, v]) => { if(LAB && !p && k === 'castle'){ v = { d:(v.d || []).filter(x => x[0] === 'gift') }; if(!v.d.length) return; } if(v.d){ rows.push('📁 ' + p + k); go(v, p + k + '/'); } else if(!ours.has(k)) rows.push('📄 ' + p + k + (v.f.trim() ? '\n' + v.f.trimEnd().replace(/^/gm, '      ') : '  (empty)')); }); go(fs, '');
+  const rows = [], go = (n, p) => (n.d || []).forEach(([k, v]) => { if(v.d){ rows.push('📁 ' + p + k); go(v, p + k + '/'); } else if(!ours.has(k)) rows.push('📄 ' + p + k + (v.f.trim() ? '\n' + v.f.trimEnd().replace(/^/gm, '      ') : '  (empty)')); }); go(fs, '');
   return rows.length ? h('details', {}, h('summary', {}, 'Files'), h('pre', { class:'made' }, rows.join('\n'))) : null;
 }
 // Command Line Class: questions answered right the first time, of the ones answered
