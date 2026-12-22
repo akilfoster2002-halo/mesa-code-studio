@@ -245,6 +245,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/mycalc' || pathname === '/mycalc/') pathname = '/mycalc.html';   // My Calculator: 8 parts, one per screen, starter comments for students with an IEP
   if(pathname === '/hunt' || pathname === '/hunt/') pathname = '/terminal.html';   // Password Hunt: the same page with levels (js/hunt-levels.js)
   if(pathname === '/cmdline' || pathname === '/cmdline/') pathname = '/terminal.html';   // Command Line Class: the same page with lessons (js/cmd-lessons.js)
+  if(pathname === '/commands' || pathname === '/commands/') pathname = '/terminal.html';   // Command Line Lab: the same page with two parts (js/cmd-lab.js)
   if(pathname === '/house' || pathname === '/house/') pathname = '/terminal.html';   // Escape the House: the same page with rooms (js/house-rooms.js)
   if(pathname === '/terminal' || pathname === '/terminal/') pathname = '/terminal.html';   // Terminal: a pretend command line with missions
   if(pathname === '/trycalc' || pathname === '/trycalc/') pathname = '/trycalc.html';   // the calculator's output only, no code

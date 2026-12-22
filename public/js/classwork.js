@@ -19,6 +19,7 @@
   const prog = (n, of, text) => ({ state:n >= of ? 'done' : n > 0 ? 'started' : 'none', pct:of ? Math.round(100 * Math.min(n, of) / of) : 0, text });
   const FEEDBACK_SLIPS = 4;
   const TERMINAL_MISSIONS = 21;         // how many are in shell-missions.js
+  const CMD_LAB_PARTS = 2;              // how many are in cmd-lab.js
   const CMD_LESSONS = 9;                // how many are in cmd-lessons.js
   const HOUSE_ROOMS = 8;                // how many are in house-rooms.js
   const HUNT_LEVELS = 9;                // how many are in hunt-levels.js
@@ -96,30 +97,13 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).mycalc;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).mycalc ? { state:'started', pct:50, text:'🛠️' } : { state:'none', pct:0, text:'' }; } },
-      // Command Line Class: teaching, practice and questions for about an hour, in the same terminal (js/cmd-lessons.js). Starts hidden.
-      { id:'pycmdline', kind:'assignment', hidden:true, peek:['tatiannam'], at:'2026-12-17T18:00:00Z', icon:'💻', title:{ en:'Command Line Class', es:'Clase de la línea de comandos' },
-        href:'/cmdline',
-        line:{ en:'Learn to use a computer by typing. 8 short lessons and a project.', es:'Aprende a usar una computadora escribiendo. 8 lecciones cortas y un proyecto.' },
-        status:d => { const x = (d.learn && d.learn.py) || {}, raw = (x.code || {}).cmdline; let n = 0; try { n = new Set(JSON.parse(raw).lessons).size; } catch(e){}
-          return raw && !n ? { state:'started', pct:3, text:'0 / ' + CMD_LESSONS } : prog(n, CMD_LESSONS, n ? n + ' / ' + CMD_LESSONS : ''); } },
-      // Terminal: a pretend command line (js/shell.js) with small missions (js/shell-missions.js); done = every mission. Starts hidden.
-      { id:'pyterminal', kind:'assignment', hidden:true, at:'2026-12-15T14:00:00Z', icon:'⌨️', title:{ en:'Terminal', es:'Terminal' },
-        href:'/terminal',
-        line:{ en:'Use a computer with no buttons: type commands to move around, make files and run Python.', es:'Usa una computadora sin botones: escribe comandos para moverte, crear archivos y correr Python.' },
-        status:d => { const x = (d.learn && d.learn.py) || {}; let n = 0; try { n = new Set(JSON.parse((x.code || {}).terminal).done).size; } catch(e){}
-          return prog(n, TERMINAL_MISSIONS, n ? n + ' / ' + TERMINAL_MISSIONS : ''); } },
-      // Escape the House: a lab on moving around and making files (pwd ls cd cat mkdir touch echo nano), in the same terminal. Starts hidden.
-      { id:'pyhouse', kind:'assignment', hidden:true, at:'2026-12-17T14:00:00Z', icon:'🏚️', title:{ en:'Escape the House', es:'Escapa de la casa' },
-        href:'/house',
-        line:{ en:'Every folder is a room. Read the note, do what it says, and get out!', es:'Cada carpeta es un cuarto. Lee la nota, haz lo que dice, ¡y sal!' },
-        status:d => { const x = (d.learn && d.learn.py) || {}, raw = (x.code || {}).house; let n = 0; try { n = new Set(JSON.parse(raw).done).size; } catch(e){}
-          return prog(n, HOUSE_ROOMS, n ? n + ' / ' + HOUSE_ROOMS : ''); } },
-      // Password Hunt: 9 levels like OverTheWire's Bandit, in the same terminal; each password opens the next level. Starts hidden.
-      { id:'pyhunt', kind:'assignment', hidden:true, at:'2026-12-16T14:00:00Z', icon:'🔐', title:{ en:'Password Hunt', es:'Caza de contraseñas' },
-        href:'/hunt',
-        line:{ en:'9 locked levels. Use terminal commands to find each password.', es:'9 niveles cerrados. Usa comandos de la terminal para encontrar cada contraseña.' },
-        status:d => { const x = (d.learn && d.learn.py) || {}; let n = 0; try { n = new Set(JSON.parse((x.code || {}).hunt).done).size; } catch(e){}
-          return prog(n, HUNT_LEVELS, n ? n + ' / ' + HUNT_LEVELS : ''); } },
+      // Command Line Lab: two parts in the pretend terminal (js/cmd-lab.js). Starts hidden.
+      // Taken out of Classwork on Dec 22, 2026 (the pages and saved work are still there): /cmdline /terminal /house /hunt
+      { id:'pycommands', kind:'assignment', hidden:true, at:'2026-12-22T14:00:00Z', icon:'💻', title:{ en:'Command Line Lab', es:'Laboratorio de la línea de comandos' },
+        href:'/commands',
+        line:{ en:'Use a computer by typing. Look around, make folders and write text files.', es:'Usa una computadora escribiendo. Mira alrededor, crea carpetas y escribe archivos de texto.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, raw = (x.code || {}).commands; let n = 0; try { n = new Set(JSON.parse(raw).lessons).size; } catch(e){}
+          return raw && !n ? { state:'started', pct:3, text:'0 / ' + CMD_LAB_PARTS } : prog(n, CMD_LAB_PARTS, n ? n + ' / ' + CMD_LAB_PARTS : ''); } },
       // Python Class 1 build: a Snack Shop web page that Python fills in (variables, data types, if)
       { id:'pyshop', kind:'assignment', at:'2026-11-30T14:00:00Z', icon:'🍕', title:{ en:'Snack Shop Receipt', es:'Recibo de la tienda' },
         href:'/pyshop',     // opens full screen (no frame: the editor needs the whole width)
@@ -263,8 +247,8 @@
   }
 
   /* labs and quizzes the teacher can lock per class, and open for one student: item -> its key in the Learn progress */
-  const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pycmdline:'cmdline', pyterminal:'terminal', pyhunt:'hunt', pyhouse:'house', webthink:'htmlthink' };
+  const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pycommands:'commands', webthink:'htmlthink' };
 
-  const CLASSWORK = { PYWORK, TERMINAL_MISSIONS, HUNT_LEVELS, HOUSE_ROOMS, CMD_LESSONS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
+  const CLASSWORK = { PYWORK, TERMINAL_MISSIONS, HUNT_LEVELS, HOUSE_ROOMS, CMD_LESSONS, CMD_LAB_PARTS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
   if(typeof module !== 'undefined' && module.exports) module.exports = CLASSWORK; else root.CLASSWORK = CLASSWORK;
 })(typeof window !== 'undefined' ? window : this);

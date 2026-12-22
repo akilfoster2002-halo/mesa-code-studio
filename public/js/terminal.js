@@ -3,10 +3,11 @@
    and the map around the pretend computer in shell.js. See terminal.html.
    The same page is Password Hunt (/hunt): levels from hunt-levels.js,
    Escape the House (/house): rooms from house-rooms.js,
-   and Command Line Class (/cmdline): lessons from cmd-lessons.js.
+   Command Line Class (/cmdline): lessons from cmd-lessons.js,
+   and Command Line Lab (/commands): the same kind of lessons, from cmd-lab.js.
    ===================================================================== */
 (function(){
-const $ = id => document.getElementById(id), HUNTING = /^\/hunt\b/.test(location.pathname), ESCAPING = /^\/house\b/.test(location.pathname), CLASS = /^\/cmdline\b/.test(location.pathname), KEY = CLASS ? 'cmdline' : HUNTING ? 'hunt' : ESCAPING ? 'house' : 'terminal';
+const $ = id => document.getElementById(id), HUNTING = /^\/hunt\b/.test(location.pathname), ESCAPING = /^\/house\b/.test(location.pathname), LAB = /^\/commands\b/.test(location.pathname), CLASS = LAB || /^\/cmdline\b/.test(location.pathname), LESSONSET = LAB ? CMDLAB : CMDCLASS, KEY = LAB ? 'commands' : CLASS ? 'cmdline' : HUNTING ? 'hunt' : ESCAPING ? 'house' : 'terminal';
 const { MISSIONS } = SHELLMISSIONS, { LEVELS } = HUNT;
 function h(tag, attrs, ...kids){
   const el = document.createElement(tag);
@@ -156,7 +157,7 @@ function mapRows(sh){
     if(!(sh.cwd + '/').startsWith(sh.home + '/')) rows.push(h('li', { class:'here' }, '📁 ' + sh.cwd + '  ◀ you · tú'));
     return rows;
 }
-const commandList = sh => h('details', { class:'card more' }, h('summary', {}, '📋 Commands · Comandos'), h('div', { class:'cmds' }, ...Object.values(sh.docs).map(d => h('div', {}, h('code', {}, d[3]), h('div', {}, d[1]), h('div', { class:'es' }, d[2])))));
+const commandList = (sh, only) => h('details', { class:'card more' }, h('summary', {}, '📋 Commands · Comandos'), h('div', { class:'cmds' }, ...(only ? only.map(k => sh.docs[k]) : Object.values(sh.docs)).map(d => h('div', {}, h('code', {}, d[3]), h('div', {}, d[1]), h('div', { class:'es' }, d[2])))));
 
 /* ------------------------------------------------------------ the whole page: terminal + mission + map */
 async function play(me){
@@ -308,12 +309,12 @@ async function escape(me){
    Saved as py.code.cmdline = {"fs":files,"cwd":…,"done":[step ids],"lessons":[lesson ids finished],"goals":[project goals],
    "tries":{question:wrong answers},"hints":{lesson:n}}. */
 async function lessons(me){
-  const { LESSONS:LS, STEPS, START, need } = CMDCLASS, main = $('main'), saved = h('span', { class:'es', role:'status' }); main.className = 'cls';
+  const { LESSONS:LS, STEPS, START, need } = LESSONSET, main = $('main'), saved = h('span', { class:'es', role:'status' }); main.className = 'cls';
   const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }); let closed = false;
   try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
   let st = {}; try { st = JSON.parse(AS.data.code[KEY]) || {}; } catch(e){}
   const only = (l, ids) => (Array.isArray(l) ? l : []).filter(x => ids.includes(x)), teacher = me.role === 'teacher';
-  const done = new Set(only(st.done, STEPS.map(s => s.id))), goals = new Set(only(st.goals, STEPS.at(-1).goals.map(g => g.id))), tries = st.tries || {}, hints = st.hints || {};
+  const done = new Set(only(st.done, STEPS.map(s => s.id))), goals = new Set(only(st.goals, (STEPS.at(-1).goals || []).map(g => g.id))), tries = st.tries || {}, hints = st.hints || {};
   const open = () => { const i = STEPS.findIndex(s => !done.has(s.id)); return i < 0 ? STEPS.length : i; }, first = i => STEPS.findIndex(s => s.lesson === i);
   const finished = i => STEPS.every(s => s.lesson !== i || done.has(s.id)), me_ = t => t.replaceAll('{user}', T.sh.user);
   let at = open(), hint = 0, runs = 0, wrong = new Set(), right = false, last = AS.data.code[KEY] || '', T, shownGoal = '';
@@ -325,7 +326,7 @@ async function lessons(me){
     if(!s || s.k === 'do' || s.k === 'project') T.focus(); else if(focus) card.querySelector('.btn.go, .opt')?.focus({ preventScroll:true }); }
   function pass(focus){ const s = STEPS[at], was = finished(s.lesson); done.add(s.id); if(!was && finished(s.lesson)) tell('🎉 Lesson ' + (s.lesson + 1) + ' done!', '¡Lección ' + (s.lesson + 1) + ' terminada!', 'win'); show(at + 1, focus); }
 
-  T = terminal(me, { fs:st.fs || START(), cwd:st.cwd }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
+  T = terminal(me, { fs:st.fs || START(), cwd:st.cwd, extra:LAB ? { unlock:CMDLAB.unlock(me.username, () => STEPS[at]) } : undefined }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
     SUP.progress(); const s = STEPS[at]; if(!s || !r.cmds.length) return;
     const oops = s.fix && s.fix(sh);
     if(oops) tell('🤔 ' + oops[0], oops[1], 'err');
@@ -348,12 +349,12 @@ async function lessons(me){
     const nav = [dots, h('div', { class:'row' }, h('button', { class:'btn', type:'button', disabled:at <= 0, 'aria-label':'Step before', onclick:() => { if(!T.busy) show(at - 1, true); } }, '◀'),
       h('span', { class:'es' }, Math.round(100 * n / STEPS.length) + '%'), h('button', { class:'btn', type:'button', disabled:!canNext, 'aria-label':'Next step', onclick:() => { if(!T.busy) show(at + 1, true); } }, '▶'), h('span', { class:'grow' }), saved)];
     card.className = 'card mis' + (!s ? ' did' : s.k === 'learn' ? ' learn' : s.k === 'ask' ? ' ask' : '');
-    if(!s) return card.replaceChildren(h('div', { class:'do' }, '🏆 You can use the command line!'), h('div', { class:'es' }, '¡Ya sabes usar la línea de comandos!'), h('div', { class:'row' }, 'Keep building your game folder. It saves by itself.'), h('div', { class:'es' }, 'Sigue construyendo la carpeta de tu juego. Se guarda sola.'), ...nav);
+    if(!s) return card.replaceChildren(...(([a, b, c, d]) => [h('div', { class:'do' }, a), h('div', { class:'es' }, b), h('div', { class:'row' }, c), h('div', { class:'es' }, d)])(LESSONSET.DONE || ['🏆 You can use the command line!', '¡Ya sabes usar la línea de comandos!', 'Keep building your game folder. It saves by itself.', 'Sigue construyendo la carpeta de tu juego. Se guarda sola.']), ...nav);
     const L = LS[s.lesson], mine = STEPS.filter(x => x.lesson === s.lesson), kind = { learn:'📖 Learn · Aprende', do:'⌨️ Do it · Hazlo', ask:'🤔 Think · Piensa', project:'🏆 Project · Proyecto' }[s.k];
     const top = [h('h2', {}, L.icon + ' ' + (s.lesson + 1) + '. ' + L.t[0] + ' · ' + L.t[1]), h('div', { class:'meter', role:'img', 'aria-label':'Step ' + (mine.findIndex(x => x.id === s.id) + 1) + ' of ' + mine.length }, h('i', { style:'width:' + 100 * mine.filter(x => done.has(x.id)).length / mine.length + '%' })),
       h('span', { class:'kind' }, kind, done.has(s.id) ? ' ✓' : ''), SUP.gloss(h('div', { class:'do' }, me_(s.en))), h('div', { class:'es' }, me_(s.es)), SUP.sayBtns(me_(s.en), me_(s.es)) || ''];
     const away = s.at && T.sh.cwd !== T.sh.abs(s.at), place = p => p === '~' ? '🏠 ~' : p.slice(2);
-    const where = away && s.at && !(done.has(s.id)) && s.lesson ? h('div', { class:'where' }, '📍 You are in ' + T.sh.short(T.sh.cwd) + '. Go to ' + place(s.at) + '.', h('div', { class:'es' }, 'Estás en ' + T.sh.short(T.sh.cwd) + '. Ve a ' + place(s.at) + '.')) : '';
+    const where = away && s.at && !(done.has(s.id)) && (s.lesson || LAB) ? h('div', { class:'where' }, '📍 You are in ' + T.sh.short(T.sh.cwd) + '. Go to ' + place(s.at) + '.', h('div', { class:'es' }, 'Estás en ' + T.sh.short(T.sh.cwd) + '. Ve a ' + place(s.at) + '.')) : '';
     const help = (x, shown) => {        // 💡 an idea first, then the commands
       const list = [...(x.at && T.sh.cwd !== T.sh.abs(x.at) ? ['cd ' + x.at] : []), ...x.cmds], two = x.idea && !shown;
       return [two && hint > 0 ? h('div', { class:'idea' }, '💡 ' + x.idea[0], h('div', { class:'es' }, x.idea[1])) : '', ...(hint > (two ? 1 : 0) ? [...(shown && list.length === x.cmds.length ? [] : list.map(code)), ...(x.type ? [h('div', { class:'es' }, 'In nano · En nano:'), h('pre', { class:'ex' }, x.type)] : [])] : []),
@@ -377,7 +378,7 @@ async function lessons(me){
     card.replaceChildren(...top, where, ...(s.show ? s.cmds.map(code) : []), s.code ? h('div', { class:'es', style:'margin-top:8px' }, 'In nano · En nano:') : '', s.code ? h('pre', { class:'ex' }, s.code) : '', ...help(s.code ? { ...s, type:null } : s, s.show), ...nav);
   }
   const startOver = h('button', { class:'btn', type:'button', onclick:() => { if(T.busy || !confirm('New files? Your lessons stay done. Files you made will be gone. · ¿Archivos nuevos? Tus lecciones se quedan. Los archivos que hiciste se borran.')) return; T.sh.load(START()); show(Math.min(at, STEPS.length)); T.refresh(); T.focus(); } }, '↻ New files · Archivos nuevos');
-  main.append(T.box, h('div', { class:'side' }, card, h('section', { class:'card more' }, h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, startOver)), commandList(T.sh)));
+  main.append(T.box, h('div', { class:'side' }, card, h('section', { class:'card more' }, h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, startOver)), commandList(T.sh, LESSONSET.COMMANDS)));
   show(at, true);
 }
 
@@ -388,24 +389,25 @@ function filesOf(fs, ours = HOUSE.ours){
   return rows.length ? h('details', {}, h('summary', {}, 'Files'), h('pre', { class:'made' }, rows.join('\n'))) : null;
 }
 // Command Line Class: questions answered right the first time, of the ones answered
-const firstTry = x => { const q = CMDCLASS.STEPS.filter(s => s.k === 'ask' && (x.done || []).includes(s.id)); return q.length ? q.filter(s => !(x.tries || {})[s.id]).length + ' / ' + q.length : '—'; };
+const firstTry = x => { const q = LESSONSET.STEPS.filter(s => s.k === 'ask' && (x.done || []).includes(s.id)); return q.length ? q.filter(s => !(x.tries || {})[s.id]).length + ' / ' + q.length : '—'; };
 async function progress(){
   const main = $('main'); main.className = 'list'; let rows = [];
   try { const r = await fetch('/api/admin/learn', { credentials:'same-origin' }); if(!r.ok) throw 0; rows = (await r.json()).filter(x => !x.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
-  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0]; const ALL = CLASS ? CMDCLASS.LESSONS.map(L => ({ id:L.id, icon:L.icon, en:L.t[0] })) : HUNTING ? LEVELS : ESCAPING ? HOUSE.ROOMS.map(R => ({ id:R.id, icon:R.icon, en:R.t[0] })) : MISSIONS;
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0]; const ALL = CLASS ? LESSONSET.LESSONS.map(L => ({ id:L.id, icon:L.icon, en:L.t[0] })) : HUNTING ? LEVELS : ESCAPING ? HOUSE.ROOMS.map(R => ({ id:R.id, icon:R.icon, en:R.t[0] })) : MISSIONS;
   const draw = () => main.replaceChildren(h('div', { class:'row' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' go' : ''), type:'button', onclick:() => { period = p; draw(); } }, 'Period ' + p))),
     h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, CLASS ? 'Lessons' : HUNTING ? 'Levels' : ESCAPING ? 'Rooms' : 'Missions'), h('th', {}, CLASS ? 'Now on' : 'Next one'), CLASS ? h('th', { title:'Questions right on the first try' }, 'Questions, 1st try') : null, ESCAPING || CLASS ? h('th', {}, 'Hints') : null), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
       const raw = ((r.py || {}).code || {})[KEY]; let d = []; try { d = JSON.parse(raw).done || []; } catch(e){}
       if(CLASS) try { d = JSON.parse(raw).lessons || []; } catch(e){}
       let x = {}; if(ESCAPING || CLASS) try { x = JSON.parse(raw) || {}; } catch(e){}
       const n = ALL.filter(m => d.includes(m.id)).length, next = ALL.find(m => !d.includes(m.id));
-      return h('tr', {}, h('td', {}, h('b', {}, r.name), x.fs ? filesOf(x.fs, CLASS ? CMDCLASS.ours : undefined) : null), h('td', {}, n + ' / ' + ALL.length, h('div', { class:'meter', style:'margin-top:4px' }, h('i', { style:'width:' + 100 * n / ALL.length + '%' }))),
+      return h('tr', {}, h('td', {}, h('b', {}, r.name), x.fs ? filesOf(x.fs, CLASS ? LESSONSET.ours : undefined) : null), h('td', {}, n + ' / ' + ALL.length, h('div', { class:'meter', style:'margin-top:4px' }, h('i', { style:'width:' + 100 * n / ALL.length + '%' }))),
         h('td', {}, !raw ? '— Not started' : next ? (next.icon || next.chapter.icon) + ' ' + next.en : '🎉 Done'), CLASS ? h('td', {}, firstTry(x)) : null, ESCAPING || CLASS ? h('td', {}, String(Object.values(x.hints || {}).reduce((a, b) => a + b, 0) || '—')) : null); })));
   draw();
 }
 
 if(HUNTING){ document.title = 'Password Hunt'; document.querySelector('header h1').textContent = '🔐 Password Hunt · Caza de contraseñas'; }
 if(CLASS){ document.title = 'Command Line Class'; document.querySelector('header h1').textContent = '💻 Command Line Class · Clase de la línea de comandos'; }
+if(LAB){ document.title = 'Command Line Lab'; document.querySelector('header h1').textContent = '💻 Command Line Lab · Laboratorio de la línea de comandos'; }
 if(ESCAPING){ document.title = 'Escape the House'; document.querySelector('header h1').textContent = '🏚️ Escape the House · Escapa de la casa'; }
 (async () => {
   let me = null;

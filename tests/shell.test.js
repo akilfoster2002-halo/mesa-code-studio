@@ -105,10 +105,11 @@ test('missions put back what was deleted', async () => {
 });
 
 test('Classwork knows how many missions there are', () => {
-  const C = require('../public/js/classwork.js'), it = C.ITEMS.find(i => i.id === 'pyterminal');
+  const C = require('../public/js/classwork.js'), it = C.ITEMS.find(i => i.id === 'pycommands'), LAB = require('../public/js/cmd-lab.js');
   assert.strictEqual(C.TERMINAL_MISSIONS, MISSIONS.length); assert.strictEqual(new Set(MISSIONS.map(m => m.id)).size, MISSIONS.length);
-  const at = done => C.status(it, C.studentData({ py:{ code:{ terminal:JSON.stringify({ done }) } } }, null, []));
-  assert.deepStrictEqual([at([]).state, at(['pwd']).text, at(MISSIONS.map(m => m.id)).state], ['none', '1 / 21', 'done']);
+  const at = done => C.status(it, C.studentData({ py:{ code:{ commands:JSON.stringify({ lessons:done }) } } }, null, []));
+  assert.strictEqual(C.CMD_LAB_PARTS, LAB.LESSONS.length); for(const old of ['pycmdline', 'pyterminal', 'pyhouse', 'pyhunt']) assert.ok(!C.ITEMS.some(i => i.id === old), old);
+  assert.deepStrictEqual([at([]).state, at(['look']).text, at(['look', 'files']).state], ['started', '1 / 2', 'done']);
 });
 
 test('Password Hunt: every level opens with its own hint, the password is different for each student', async () => {
@@ -201,4 +202,33 @@ test('Command Line Class: erasing a file by mistake is put right, and lost files
   assert.ok(step('fish').fix(sh)); assert.strictEqual(sh.node('~/ideas/pet.txt').f, 'dog\n');
   await sh.run('echo "Sam 100" > scores.txt'); assert.ok(!step('sam').ok({ cmds:[] }, sh)); assert.ok(step('sam').fix(sh)); assert.match(sh.node('~/scores.txt').f, /Maya/);
   await sh.run('rm -r levels art'); CMD.need(sh, step('q-key').use); assert.match(sh.node('~/levels/hard/level9.txt').f, /KEY/);
+});
+
+/* Command Line Lab (/commands): two parts, each ends with a password to unlock */
+const LAB = require('../public/js/cmd-lab.js');
+test('Command Line Lab: every step can be done with its own commands, from the start or with every file gone', async () => {
+  const ids = LAB.STEPS.map(s => s.id); assert.strictEqual(new Set(ids).size, ids.length);
+  for(const wiped of [false, true]){
+    let type = '', step = null; const host = { write(){}, clear(){}, nano:async p => sh.save(p, type + '\n') };
+    const sh = new Shell({ user:'ana', files:LAB.START(), host, extra:{ unlock:LAB.unlock('ana', () => step) } });
+    for(const s of LAB.STEPS){
+      step = s; assert.ok(s.en && s.es, s.id);
+      if(wiped){ await sh.run('cd'); await sh.run('rm -rf *'); }
+      LAB.need(sh, s.use);
+      if(s.k === 'ask') assert.ok(s.options.length === 3 && s.options[s.right] && s.why[0] && s.why[1], s.id);
+      if(s.k !== 'do') continue;
+      assert.ok(s.show || s.idea, s.id + ' has no hint'); type = s.type || '';
+      if(s.at && sh.cwd !== sh.abs(s.at)) assert.strictEqual((await sh.run('cd ' + s.at)).cmds[0].code, 0, s.id);
+      let good = false; for(const c of s.cmds){ const r = await sh.run(c.replace('PASSWORD', LAB.pwOf('ana', s.lock || 0))); if(s.ok(r, sh)) good = true; }
+      assert.ok(good, s.id + (wiped ? ' (files gone)' : '')); if(s.fix) assert.ok(!s.fix(sh), s.id);
+    }
+  }
+});
+test('Command Line Lab: a wrong password stays locked, and one > in place of two is put right', async () => {
+  let step = LAB.STEPS.find(s => s.id === 'hunt2'); const sh = new Shell({ user:'ana', files:LAB.START(), host:{ write(){}, clear(){} }, extra:{ unlock:LAB.unlock('ana', () => step) } });
+  LAB.need(sh, step.use); const code = async l => (await sh.run(l)).cmds[0].code;
+  assert.strictEqual(await code('unlock ' + LAB.pwOf('ana', 0)), 1); assert.strictEqual(await code('unlock'), 1); assert.notStrictEqual(await code('cat open this file'), 0);
+  assert.strictEqual(await code('unlock ' + LAB.pwOf('ana', 1)), 0); assert.notStrictEqual(LAB.pwOf('ana', 1), LAB.pwOf('leo', 1));
+  step = LAB.STEPS.find(s => s.id === 'add'); LAB.need(sh, step.use); await sh.run('echo "Bye" > robots/plan.txt');
+  assert.ok(step.fix(sh)); assert.strictEqual(sh.node('~/robots/plan.txt').f, 'Hi\n');
 });
