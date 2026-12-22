@@ -8,6 +8,7 @@
      host.clear()               clear the screen
      host.nano(path)            → Promise, open the editor
      extra: { name:{ doc, run(args, io) } }   commands only this page has
+     only: () => null | [command names]       while it gives a list, just those work, and * and ? are plain letters
      host.python({ path, args, stdin, write }) → Promise<exit code>
    await sh.run(line)           run what was typed; → { line, cmds:[{ name, args, code, out }] }
    sh.complete(text)            Tab: { text, options }
@@ -137,7 +138,7 @@
     constructor(o = {}){
       this.user = (o.user || 'student').replace(/[^a-z0-9_-]/gi, '') || 'student';
       this.home = '/home/' + this.user;
-      this.extra = o.extra || {}; this.docs = { ...DOCS, ...Object.fromEntries(Object.entries(this.extra).map(([k, x]) => [k, x.doc])) };
+      this.only = o.only || (() => null); this.extra = o.extra || {}; this.docs = { ...DOCS, ...Object.fromEntries(Object.entries(this.extra).map(([k, x]) => [k, x.doc])) };
       this.host = o.host || { write(){}, clear(){} };
       this.history = [];
       this.vars = new Map([['HOME', this.home], ['USER', this.user], ['?', '0']]);
@@ -203,7 +204,7 @@
     expand(w){
       let cs = w.chars; const t = text(w);
       if(cs.length && cs[0][0] === '~' && !cs[0][1] && (cs.length === 1 || cs[1][0] === '/')) cs = [...this.home].map(c => [c, true]).concat(cs.slice(1));
-      if(!cs.some(([c, q]) => !q && (c === '*' || c === '?'))) return [cs.map(c => c[0]).join('')];
+      if(this.only() || !cs.some(([c, q]) => !q && (c === '*' || c === '?'))) return [cs.map(c => c[0]).join('')];
       const segs = [[]]; cs.forEach(c => c[0] === '/' ? segs.push([]) : segs[segs.length - 1].push(c));
       let found = [segs[0].length ? '' : '/']; if(!segs[0].length) segs.shift();
       segs.forEach((s, i) => {
@@ -292,7 +293,8 @@
     command(name, args, io){
       const set = /^([A-Za-z_]\w*)=(.*)$/s.exec(name);
       if(set && !args.length){ this.vars.set(set[1], set[2]); return 0; }
-      const id = ALIAS[name] || name;
+      const id = ALIAS[name] || name, only = this.only();
+      if(only && !only.includes(id) && Object.prototype.hasOwnProperty.call(this.docs, id)) throw new ShErr(`${name}: not in this part`, 'Use the command list. · Usa la lista de comandos.');
       if(Object.prototype.hasOwnProperty.call(this.extra, id)) return this.extra[id].run(args, io);
       if(Object.prototype.hasOwnProperty.call(CMDS, id)) return this.guard(() => CMDS[id].call(this, args, io));
       if(name.startsWith('./') || name.includes('/')){

@@ -41,7 +41,7 @@ function terminal(me, st, changed, ran){
   // a half line (a question with no Enter) goes in front of the typing box
   const tail = () => { const t = out.textContent; return t.slice(t.lastIndexOf('\n') + 1); };
   const freshLine = () => { if(tail()) write('\n'); };
-  const sh = new Shell({ user:me.username, files:st.fs, cwd:st.cwd, extra:st.extra, host:{ write, clear:() => out.replaceChildren(), nano, python } });
+  const sh = new Shell({ user:me.username, files:st.fs, cwd:st.cwd, extra:st.extra, only:st.only, host:{ write, clear:() => out.replaceChildren(), nano, python } });
   const promptBits = () => { const [u, c, p, d] = sh.prompt; return [h('span', { class:'u' }, u), c, h('span', { class:'p' }, p), d]; };
   function ready(){ busy = false; stopBtn.hidden = true; line.hidden = false; line.classList.remove('ask'); label.replaceChildren(...promptBits()); inp.value = ''; scroll.scrollTop = scroll.scrollHeight; }
 
@@ -319,7 +319,9 @@ async function lessons(me){
   const open = () => { const i = STEPS.findIndex(s => !done.has(s.id)); return i < 0 ? STEPS.length : i; }, first = i => STEPS.findIndex(s => s.lesson === i);
   const finished = i => STEPS.every(s => s.lesson !== i || done.has(s.id)), me_ = t => t.replaceAll('{user}', T.sh.user);
   let at = open(), hint = 0, runs = 0, wrong = new Set(), right = false, last = AS.data.code[KEY] || '', T, shownGoal = '';
-  const card = h('section', { class:'card mis', 'aria-live':'polite' }), map = h('ul', { class:'map' }), drawMap = sh => map.replaceChildren(...mapRows(sh, (STEPS[at] || {}).to));
+  // the step of a part with no map, if they are on it or in the middle of it (going back to an older step does not bring the map back)
+  const hunting = () => [STEPS[at], STEPS[open()]].find(s => s && LS[s.lesson].nomap);
+  const card = h('section', { class:'card mis', 'aria-live':'polite' }), map = h('ul', { class:'map' }), mapCard = h('section', { class:'card more' }), drawMap = sh => { mapCard.hidden = !!hunting(); map.replaceChildren(...(mapCard.hidden ? [] : mapRows(sh, (STEPS[at] || {}).to))); };
   const save = () => { if(closed) return; const t = JSON.stringify({ fs:T.sh.pack(), cwd:T.sh.cwd, done:[...done], lessons:LS.filter((L, i) => finished(i)).map(L => L.id), goals:[...goals], tries, hints }); if(t !== last){ last = t; AS.code(KEY, t); } };
   const tell = (en, es, cls) => { T.write(en + '\n', cls); if(es) T.write(es + '\n', 'tip'); };
   const used = () => { const id = LS[STEPS[at].lesson].id; hints[id] = (hints[id] || 0) + 1; };
@@ -327,7 +329,7 @@ async function lessons(me){
     if(!s || s.k === 'do' || s.k === 'project') T.focus(); else if(focus) card.querySelector('.btn.go, .opt')?.focus({ preventScroll:true }); }
   function pass(focus){ const s = STEPS[at], was = finished(s.lesson); done.add(s.id); if(!was && finished(s.lesson)) tell('🎉 ' + (LAB ? 'Part ' : 'Lesson ') + (s.lesson + 1) + ' done!', (LAB ? '¡Parte ' : '¡Lección ') + (s.lesson + 1) + ' terminada!', 'win'); show(at + 1, focus); }
 
-  T = terminal(me, { fs:st.fs || START(), cwd:st.cwd, extra:LAB ? { unlock:CMDLAB.unlock(me.username, () => STEPS[at]) } : undefined }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
+  T = terminal(me, { fs:st.fs || START(), cwd:st.cwd, extra:LAB ? { unlock:CMDLAB.unlock(me.username, () => STEPS[at]) } : undefined, only:LAB ? () => CMDLAB.only(hunting()) : undefined }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
     SUP.progress(); const s = STEPS[at]; if(!s || !r.cmds.length) return;
     const oops = s.fix && s.fix(sh);
     if(oops) tell('🤔 ' + oops[0], oops[1], 'err');
@@ -381,14 +383,15 @@ async function lessons(me){
   }
   const startOver = h('button', { class:'btn', type:'button', onclick:() => { if(T.busy || !confirm('New files? Your finished work stays done. Files you made will be gone. · ¿Archivos nuevos? Lo que terminaste se queda. Los archivos que hiciste se borran.')) return; T.sh.load(START()); show(Math.min(at, STEPS.length)); T.refresh(); T.focus(); } }, '↻ New files · Archivos nuevos');
   const list = commandList(T.sh, LESSONSET.COMMANDS);      // in the lab the list is under the terminal, always in sight
-  main.append(LAB ? h('div', { class:'lab' }, T.box, list) : T.box, h('div', { class:'side' }, card, h('section', { class:'card more' }, h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, startOver)), LAB ? '' : list));
+  mapCard.append(h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, startOver));
+  main.append(LAB ? h('div', { class:'lab' }, T.box, list) : T.box, h('div', { class:'side' }, card, mapCard, LAB ? '' : list));
   show(at, true);
 }
 
 /* ------------------------------------------------------------ the teacher: who did what */
 // what a student made in the house (not the notes, books and letters that come with it)
 function filesOf(fs, ours = HOUSE.ours){
-  const rows = [], go = (n, p) => (n.d || []).forEach(([k, v]) => { if(v.d){ rows.push('📁 ' + p + k); go(v, p + k + '/'); } else if(!ours.has(k)) rows.push('📄 ' + p + k + (v.f.trim() ? '\n' + v.f.trimEnd().replace(/^/gm, '      ') : '  (empty)')); }); go(fs, '');
+  const rows = [], go = (n, p) => (n.d || []).forEach(([k, v]) => { if(LAB && !p && k === 'castle'){ v = { d:(v.d || []).filter(x => x[0] === 'gift') }; if(!v.d.length) return; } if(v.d){ rows.push('📁 ' + p + k); go(v, p + k + '/'); } else if(!ours.has(k)) rows.push('📄 ' + p + k + (v.f.trim() ? '\n' + v.f.trimEnd().replace(/^/gm, '      ') : '  (empty)')); }); go(fs, '');
   return rows.length ? h('details', {}, h('summary', {}, 'Files'), h('pre', { class:'made' }, rows.join('\n'))) : null;
 }
 // Command Line Class: questions answered right the first time, of the ones answered

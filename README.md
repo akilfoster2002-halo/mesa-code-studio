@@ -31,8 +31,8 @@ student goes straight to their own class. Each class has:
     **Save & refresh** (Ctrl/⌘ S; it also saves by itself), and the 7 skeleton parts it has.
     **Turn in** / **Unsubmit** as in Classroom (turned in, it is read only). Due Wednesday, Nov 11.
     Saved as `learn.html.site` (+ `siteIn`). The teacher's 👁 opens `/resume?u=<username>`, read only.
-- **Command Line Lab** (`/commands`, starts hidden) — tasks only, no walk-through (the map marks the task's folder with 🎯, no hints): two parts on the Terminal page, in `js/cmd-lab.js`: 🧭 Look around (`pwd ls cd cat`) and
-  📝 Folders and text files (`mkdir touch echo > >> nano`). Each ends with a password to `unlock`. Saved as `learn.py.code.commands`;
+- **Command Line Lab** (`/commands`, starts hidden) — tasks only, no walk-through (the map marks the task's folder with 🎯, no hints): three parts on the Terminal page, in `js/cmd-lab.js`: 🧭 Look around (`pwd ls cd cat`) and
+  📝 Folders and text files (`mkdir touch echo > >> nano`). Each ends with a password to `unlock`. 🏰 The castle has no map: four hunts, different for every student, about 10 minutes. Saved as `learn.py.code.commands`;
   count: `CMD_LAB_PARTS` in `classwork.js`. It took the place of the four older labs below (Terminal, Command Line Class, Escape the
   House, Password Hunt): they are out of Classwork, but their pages and saved work are still there.
 - **Terminal** (`/terminal`, starts hidden) — a pretend Linux command line with its own files: `js/shell.js`
