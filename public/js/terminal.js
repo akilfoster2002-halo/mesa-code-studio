@@ -337,7 +337,7 @@ async function lessons(me){
       if(goals.size > n) tell('✓ ' + goals.size + ' / ' + s.goals.length, '', 'win');
       if(goals.size === s.goals.length) return pass();
     }
-    else if(s.k === 'do' && ++runs === 5 && !hint) tell(LAB ? 'Need help? 💡 · ¿Ayuda? 💡' : 'Need help? Press 💡 Hint.', LAB ? '' : '¿Necesitas ayuda? Presiona 💡 Pista.', 'tip');
+    else if(!LAB && s.k === 'do' && ++runs === 5 && !hint) tell('Need help? Press 💡 Hint.', '¿Necesitas ayuda? Presiona 💡 Pista.', 'tip');
     draw(); drawMap(sh); save();
   });
 
@@ -347,7 +347,7 @@ async function lessons(me){
     const dots = h('div', { class:'rooms' }, ...LS.map((L, i) => h('button', { type:'button', class:finished(i) ? 'ok' : s && i === s.lesson ? 'on' : '', 'aria-current':s && i === s.lesson ? 'step' : null, disabled:!teacher && first(i) > open(),
       title:(i + 1) + '. ' + L.t[0] + ' · ' + L.t[1], 'aria-label':'Lesson ' + (i + 1) + ': ' + L.t[0], onclick:() => { if(!T.busy) show(first(i), true); } }, !teacher && first(i) > open() ? '🔒' : L.icon)));
     const canNext = s && at < STEPS.length && (teacher || done.has(s.id));
-    const nav = [dots, h('div', { class:'row' }, h('button', { class:'btn', type:'button', disabled:at <= 0, 'aria-label':'Step before', onclick:() => { if(!T.busy) show(at - 1, true); } }, '◀'),
+    const nav = [LAB ? '' : dots, h('div', { class:'row' }, h('button', { class:'btn', type:'button', disabled:at <= 0, 'aria-label':'Step before', onclick:() => { if(!T.busy) show(at - 1, true); } }, '◀'),
       h('span', { class:'es' }, Math.round(100 * n / STEPS.length) + '%'), h('button', { class:'btn', type:'button', disabled:!canNext, 'aria-label':'Next step', onclick:() => { if(!T.busy) show(at + 1, true); } }, '▶'), h('span', { class:'grow' }), saved)];
     card.className = 'card mis' + (!s ? ' did' : s.k === 'learn' ? ' learn' : s.k === 'ask' ? ' ask' : '');
     if(!s) return card.replaceChildren(...(([a, b, c, d]) => [h('div', { class:'do' }, a), h('div', { class:'es' }, b), h('div', { class:'row' }, c), h('div', { class:'es' }, d)])(LESSONSET.DONE || ['🏆 You can use the command line!', '¡Ya sabes usar la línea de comandos!', 'Keep building your game folder. It saves by itself.', 'Sigue construyendo la carpeta de tu juego. Se guarda sola.']), ...nav);
@@ -356,10 +356,11 @@ async function lessons(me){
       h('span', { class:'kind' }, LAB ? '🎯 ' + num + ' / ' + mine.length : kind, done.has(s.id) ? ' ✓' : ''), SUP.gloss(h('div', { class:'do' }, me_(s.en))), h('div', { class:'es' }, me_(s.es)), SUP.sayBtns(me_(s.en), me_(s.es)) || ''];
     const away = s.at && T.sh.cwd !== T.sh.abs(s.at), place = p => p === '~' ? '🏠 ~' : p.slice(2);
     const where = away && s.at && !(done.has(s.id)) && (s.lesson || LAB) ? h('div', { class:'where' }, '📍 You are in ' + T.sh.short(T.sh.cwd) + '. Go to ' + place(s.at) + '.', h('div', { class:'es' }, 'Estás en ' + T.sh.short(T.sh.cwd) + '. Ve a ' + place(s.at) + '.')) : '';
-    const help = (x, shown) => {        // 💡 an idea first, then the commands
+    const help = (x, shown) => {        // 💡 an idea first, then the commands (not in the lab: tasks only)
+      if(LAB) return [];
       const list = [...(x.to ? CMDLAB.way(T.sh, x.to) : []), ...(x.at && T.sh.cwd !== T.sh.abs(x.at) ? ['cd ' + x.at] : []), ...x.cmds], two = x.idea && !shown;
       return [two && hint > 0 ? h('div', { class:'idea' }, '💡 ' + x.idea[0], h('div', { class:'es' }, x.idea[1])) : '', ...(hint > (two ? 1 : 0) ? [...(shown && list.length === x.cmds.length ? [] : list.map(code)), ...(x.type ? [h('div', { class:'es' }, 'In nano · En nano:'), h('pre', { class:'ex' }, x.type)] : [])] : []),
-        hint < (two ? 2 : shown && !x.type && list.length === x.cmds.length ? 0 : 1) ? h('div', { class:'row' }, h('button', { class:'btn', type:'button', 'aria-label':LAB ? 'Hint · Pista' : null, onclick:() => { hint++; used(); save(); draw(); T.focus(); } }, LAB ? '💡' : hint ? '💡 Show the commands · Ver los comandos' : '💡 Hint · Pista')) : '']; };
+        hint < (two ? 2 : shown && !x.type && list.length === x.cmds.length ? 0 : 1) ? h('div', { class:'row' }, h('button', { class:'btn', type:'button', onclick:() => { hint++; used(); save(); draw(); T.focus(); } }, hint ? '💡 Show the commands · Ver los comandos' : '💡 Hint · Pista')) : '']; };
 
     if(s.k === 'learn') return card.replaceChildren(...top, s.code ? h('pre', { class:'ex' }, h('span', { class:'u' }, '$ '), me_(s.code), s.out ? h('span', { class:'o' }, '\n' + me_(s.out)) : '') : '',
       h('div', { class:'row' }, h('button', { class:'btn go', type:'button', onclick:() => { if(!T.busy) pass(true); } }, 'Got it · Entendido ▶')), ...nav);
@@ -397,13 +398,13 @@ async function progress(){
   try { const r = await fetch('/api/admin/learn', { credentials:'same-origin' }); if(!r.ok) throw 0; rows = (await r.json()).filter(x => !x.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
   const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0]; const ALL = CLASS ? LESSONSET.LESSONS.map(L => ({ id:L.id, icon:L.icon, en:L.t[0] })) : HUNTING ? LEVELS : ESCAPING ? HOUSE.ROOMS.map(R => ({ id:R.id, icon:R.icon, en:R.t[0] })) : MISSIONS;
   const draw = () => main.replaceChildren(h('div', { class:'row' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' go' : ''), type:'button', onclick:() => { period = p; draw(); } }, 'Period ' + p))),
-    h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, LAB ? 'Parts' : CLASS ? 'Lessons' : HUNTING ? 'Levels' : ESCAPING ? 'Rooms' : 'Missions'), h('th', {}, CLASS ? 'Now on' : 'Next one'), CLASS && !LAB ? h('th', { title:'Questions right on the first try' }, 'Questions, 1st try') : null, ESCAPING || CLASS ? h('th', {}, 'Hints') : null), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
+    h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, LAB ? 'Parts' : CLASS ? 'Lessons' : HUNTING ? 'Levels' : ESCAPING ? 'Rooms' : 'Missions'), h('th', {}, CLASS ? 'Now on' : 'Next one'), CLASS && !LAB ? h('th', { title:'Questions right on the first try' }, 'Questions, 1st try') : null, ESCAPING || (CLASS && !LAB) ? h('th', {}, 'Hints') : null), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
       const raw = ((r.py || {}).code || {})[KEY]; let d = []; try { d = JSON.parse(raw).done || []; } catch(e){}
       if(CLASS) try { d = JSON.parse(raw).lessons || []; } catch(e){}
       let x = {}; if(ESCAPING || CLASS) try { x = JSON.parse(raw) || {}; } catch(e){}
       const n = ALL.filter(m => d.includes(m.id)).length, next = ALL.find(m => !d.includes(m.id));
       return h('tr', {}, h('td', {}, h('b', {}, r.name), x.fs ? filesOf(x.fs, CLASS ? LESSONSET.ours : undefined) : null), h('td', {}, n + ' / ' + ALL.length, h('div', { class:'meter', style:'margin-top:4px' }, h('i', { style:'width:' + 100 * n / ALL.length + '%' }))),
-        h('td', {}, !raw ? '— Not started' : next ? (next.icon || next.chapter.icon) + ' ' + next.en : '🎉 Done'), CLASS && !LAB ? h('td', {}, firstTry(x)) : null, ESCAPING || CLASS ? h('td', {}, String(Object.values(x.hints || {}).reduce((a, b) => a + b, 0) || '—')) : null); })));
+        h('td', {}, !raw ? '— Not started' : next ? (next.icon || next.chapter.icon) + ' ' + next.en : '🎉 Done'), CLASS && !LAB ? h('td', {}, firstTry(x)) : null, ESCAPING || (CLASS && !LAB) ? h('td', {}, String(Object.values(x.hints || {}).reduce((a, b) => a + b, 0) || '—')) : null); })));
   draw();
 }
 

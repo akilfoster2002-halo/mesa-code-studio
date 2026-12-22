@@ -4,7 +4,7 @@
      1. Look around               pwd  ls  cd FOLDER  cd ..  cat  (+ unlock)
      2. Folders and text files    mkdir  touch  echo >  echo >>  nano
    Tasks only, no walk-through: "Go to Music. Read song.txt." The map marks the
-   folder with a target, the command list stays open, and 💡 shows the commands. Keep the words few.
+   folder with a target, the command list stays open, and there are no hints. Keep the words few.
    Each part ends with a lock from Password Hunt (hunt-levels.js): find the
    password in a file, then unlock it. Every student has their own passwords.
    Every step is a 'do' step like in cmd-lessons.js, with  to  = the folder to do it
