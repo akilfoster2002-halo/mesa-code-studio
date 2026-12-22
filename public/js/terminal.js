@@ -8,7 +8,7 @@
    and Command Line Quiz (/cmdquiz): questions from cmd-quiz.js.
    ===================================================================== */
 (function(){
-const $ = id => document.getElementById(id), HUNTING = /^\/hunt\b/.test(location.pathname), ESCAPING = /^\/house\b/.test(location.pathname), LAB = /^\/commands\b/.test(location.pathname), EXAM = /^\/cmdquiz\b/.test(location.pathname), CLASS = LAB || /^\/cmdline\b/.test(location.pathname), LESSONSET = LAB ? CMDLAB : CMDCLASS, KEY = EXAM ? 'cmdquiz' : LAB ? 'commands' : CLASS ? 'cmdline' : HUNTING ? 'hunt' : ESCAPING ? 'house' : 'terminal';
+const $ = id => document.getElementById(id), HUNTING = /^\/hunt\b/.test(location.pathname), ESCAPING = /^\/house\b/.test(location.pathname), LAB2 = /^\/commands2\b/.test(location.pathname), LAB = LAB2 || /^\/commands\b/.test(location.pathname), LABSET = LAB2 ? CMDLAB2 : CMDLAB, EXAM = /^\/cmdquiz\b/.test(location.pathname), CLASS = LAB || /^\/cmdline\b/.test(location.pathname), LESSONSET = LAB ? LABSET : CMDCLASS, KEY = EXAM ? 'cmdquiz' : LAB2 ? 'commands2' : LAB ? 'commands' : CLASS ? 'cmdline' : HUNTING ? 'hunt' : ESCAPING ? 'house' : 'terminal';
 const { MISSIONS } = SHELLMISSIONS, { LEVELS } = HUNT;
 function h(tag, attrs, ...kids){
   const el = document.createElement(tag);
@@ -334,9 +334,9 @@ async function lessons(me){
     if(!s || s.k === 'do' || s.k === 'project') T.focus(); else if(focus) card.querySelector('.btn.go, .opt')?.focus({ preventScroll:true }); }
   function pass(focus){ const s = STEPS[at], was = finished(s.lesson); done.add(s.id); if(!was && finished(s.lesson)) tell('🎉 ' + (LAB ? 'Part ' : 'Lesson ') + (s.lesson + 1) + ' done!', (LAB ? '¡Parte ' : '¡Lección ') + (s.lesson + 1) + ' terminada!', 'win'); show(at + 1, focus); }
 
-  T = terminal(me, { fs:st.fs || START(), cwd:st.cwd, extra:LAB ? { unlock:CMDLAB.unlock(me.username, () => STEPS[at]) } : undefined }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
+  T = terminal(me, { fs:st.fs || START(), cwd:st.cwd, extra:LAB ? { unlock:LABSET.unlock(me.username, () => STEPS[at]) } : undefined }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
     SUP.progress(); const s = STEPS[at]; if(!s || !r.cmds.length) return;
-    const oops = s.fix && s.fix(sh);
+    const oops = s.fix && s.fix(sh, r);
     if(oops) tell('🤔 ' + oops[0], oops[1], 'err');
     else if(s.k === 'do' && s.ok(r, sh)){ tell('✓ Yes! · ¡Sí!', '', 'win'); return pass(); }
     else if(s.k === 'project'){
@@ -387,8 +387,8 @@ async function lessons(me){
     card.replaceChildren(...top, where, ...(s.show ? s.cmds.map(code) : []), s.code ? h('div', { class:'es', style:'margin-top:8px' }, 'In nano · En nano:') : '', s.code ? h('pre', { class:'ex' }, s.code) : '', ...help(s.code ? { ...s, type:null } : s, s.show), ...nav);
   }
   const startOver = h('button', { class:'btn', type:'button', onclick:() => { if(T.busy || !confirm('New files? Your finished work stays done. Files you made will be gone. · ¿Archivos nuevos? Lo que terminaste se queda. Los archivos que hiciste se borran.')) return; T.sh.load(START()); show(Math.min(at, STEPS.length)); T.refresh(); T.focus(); } }, '↻ New files · Archivos nuevos');
-  let list = commandList(T.sh, LAB ? CMDLAB.commands(0) : LESSONSET.COMMANDS), part = 0;      // in the lab the list is under the terminal, always in sight
-  relist = () => { const p = (STEPS[at] || STEPS.at(-1)).lesson; if(!LAB || CMDLAB.commands(p) === CMDLAB.commands(part)) return; const l = commandList(T.sh, CMDLAB.commands(part = p)); list.replaceWith(l); list = l; };
+  let list = commandList(T.sh, LAB ? LABSET.commands(0) : LESSONSET.COMMANDS), part = 0;      // in the lab the list is under the terminal, always in sight
+  relist = () => { const p = (STEPS[at] || STEPS.at(-1)).lesson; if(!LAB || LABSET.commands(p) === LABSET.commands(part)) return; const l = commandList(T.sh, LABSET.commands(part = p)); list.replaceWith(l); list = l; };
   mapCard.append(h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, startOver));
   main.append(LAB ? h('div', { class:'lab' }, T.box, list) : T.box, h('div', { class:'side' }, card, mapCard, LAB ? '' : list));
   show(at, true);
@@ -483,7 +483,7 @@ async function progress(){
 
 if(HUNTING){ document.title = 'Password Hunt'; document.querySelector('header h1').textContent = '🔐 Password Hunt · Caza de contraseñas'; }
 if(CLASS){ document.title = 'Command Line Class'; document.querySelector('header h1').textContent = '💻 Command Line Class · Clase de la línea de comandos'; }
-if(LAB){ document.title = 'Command Line Lab'; document.querySelector('header h1').textContent = '💻 Command Line Lab'; }
+if(LAB){ const name = LAB2 ? 'Command Line 2' : 'Command Line Lab'; document.title = name; document.querySelector('header h1').textContent = '💻 ' + name; }
 if(EXAM){ document.title = 'Command Line Quiz'; document.querySelector('header h1').textContent = '📝 Command Line Quiz'; }
 if(ESCAPING){ document.title = 'Escape the House'; document.querySelector('header h1').textContent = '🏚️ Escape the House · Escapa de la casa'; }
 (async () => {

@@ -248,6 +248,48 @@ test('Command Line Lab, Python: half-done work does not pass, and the broken pro
   assert.ok(new Set(Array.from({ length:100 }, (_, i) => LAB.code('kid' + i).pw)).size > 97);
 });
 
+/* Command Line 2 (/commands2): five parts, each ending with a password to unlock */
+const LAB2 = require('../public/js/cmd-lab2.js');
+const lab2 = (user = 'ana', id) => { let step = null; const host = { out:'', write(t){ host.out += t; }, clear(){} }, sh = new Shell({ user, files:LAB2.START(), host, extra:{ unlock:LAB2.unlock(user, () => step) } });
+  const go = i => { step = LAB2.STEPS.find(s => s.id === i); LAB2.need(sh, step.use); return step; }; if(id) go(id);
+  return { sh, host, go, try:async l => { const r = await sh.run(l), oops = step.fix(sh, r); return { r, oops, ok:!oops && !!step.ok(r, sh) }; } }; };
+test('Command Line 2: every step can be done with its own commands, from the start, with every file gone, and after a save', async () => {
+  const ids = LAB2.STEPS.map(s => s.id); assert.strictEqual(new Set(ids).size, ids.length); assert.strictEqual(require('../public/js/classwork.js').CMD_LAB2_PARTS, LAB2.LESSONS.length);
+  for(const user of ['ana', 'leo', 'student2', 'maya7']) for(const wiped of [false, true]){
+    const L = lab2(user); let { sh } = L;
+    for(const s of LAB2.STEPS){
+      if(wiped){ await sh.run('cd'); await sh.run('rm -rf * .cat.txt'); }
+      L.go(s.id); assert.ok(s.es && s.en.replace(/^🔐 | Unlock the password\.$/g, '').split(' ').length <= 12, s.id + ': a short task'); assert.ok(sh.size() < 14000, s.id + ' ' + sh.size());
+      sh.load(JSON.parse(JSON.stringify(sh.pack())), sh.cwd);
+      assert.ok(!s.ok({ line:'pwd', cmds:[{ name:'pwd', args:[], code:0, out:'' }] }, sh), s.id + ' is not done before it starts');
+      for(const c of LAB2.way(sh, s.to)) assert.strictEqual((await sh.run(c)).cmds[0].code, 0, s.id + ' ' + c); assert.strictEqual(sh.cwd, sh.abs(s.to));
+      let good = false, found = '';
+      for(const c of s.cmds){ if(c.startsWith('unlock')) assert.ok(L.host.out.includes(LAB2.pwOf(user, s.lock)), s.id + ' shows the password'); L.host.out = '';
+        const x = await L.try(c.replace('PASSWORD', LAB2.pwOf(user, s.lock ?? 0)).replace('FOUND', found)); found = x.r.cmds.at(-1).out.trim(); if(c.startsWith('find')) assert.ok(/\.txt/.test(found) && (!/size/.test(c) || !found.includes('\n')), c + ' ' + found); assert.ok(!x.oops, s.id + ' ' + x.oops); if(x.ok) good = true; }
+      assert.ok(good, s.id + (wiped ? ' (files gone)' : ''));
+    }
+  }
+});
+test('Command Line 2: a file that is lost comes back, and the wrong way does not pass', async () => {
+  let L = lab2('ana', 'c-cp'); await L.sh.run('cd robots'); let x = await L.try('mv plan.txt backup.txt'); assert.ok(x.oops[0].includes('plan.txt is back. Use cp.')); x = await L.try('cp plan.txt backup.txt'); assert.ok(x.ok);
+  L = lab2('ana', 'c-rmdir'); x = await L.try('rm -r boxes'); assert.ok(x.oops[0].includes('Use rmdir')); assert.ok((await L.try('rmdir boxes')).ok);
+  L = lab2('ana', 'm-444'); await L.sh.run('cd Private'); assert.ok(!(await L.try('chmod 644 diary.txt')).ok); assert.ok(!(await L.try('chmod -w diary.txt')).ok); assert.ok((await L.try('chmod 444 diary.txt')).ok);
+  L = lab2('ana', 'm-hunt'); assert.ok(!(await L.try('unlock red-tiger-123')).ok); await L.try('cat vault.txt'); assert.ok(!L.host.out.includes(LAB2.pwOf('ana', 'vault'))); assert.ok(L.host.out.includes('Permission denied'));
+  L = lab2('ana', 'p-pipe'); await L.sh.run('cd Documents'); assert.ok(!(await L.try('sort names.txt')).ok); assert.ok(!(await L.try('uniq names.txt')).ok);
+  L.go('p-uniq'); assert.ok(!(await L.try('uniq -u names.txt')).ok); L.go('p-data'); L.go('p-code'); assert.strictEqual(L.sh.node('~/data.txt'), null);
+  assert.notStrictEqual(LAB2.pwOf('ana', 'vault'), LAB2.pwOf('leo', 'vault'));
+});
+test('chmod: permissions are shown, kept, and obeyed', async () => {
+  let out = ''; const sh = new Shell({ user:'ana', files:{ d:[['a.txt', { f:'hi\n' }]] }, host:{ write(t){ out += t; }, clear(){}, nano:async () => {} } });
+  const run = async l => { out = ''; return (await sh.run(l)).cmds.at(-1).code; }, perm = async () => { await run('ls -l a.txt'); return out.slice(0, 10); };
+  assert.strictEqual(await perm(), '-rw-r--r--');
+  for(const [m, want] of [['-r', '--w-------'], ['+r', '-rw-r--r--'], ['+x', '-rwxr-xr-x'], ['600', '-rw-------'], ['go+r', '-rw-r--r--'], ['a=r', '-r--r--r--'], ['+w', '-rw-r--r--'], ['755', '-rwxr-xr-x'], ['000', '----------']]){ assert.strictEqual(await run('chmod ' + m + ' a.txt'), 0, m); assert.strictEqual(await perm(), want, m); }
+  for(const c of ['cat a.txt', 'cp a.txt b.txt', 'grep hi a.txt', 'sort a.txt', 'nano a.txt', 'echo x > a.txt', 'chmod 999 a.txt', 'chmod 644', 'chmod 644 nope']) assert.notStrictEqual(await run(c), 0, c);
+  assert.ok(!('a.txt' in sh.flat())); await run('mv a.txt c.txt'); assert.strictEqual(new Shell({ user:'ana', files:JSON.parse(JSON.stringify(sh.pack())) }).node('~/c.txt').p, 0);
+  await run('chmod 444 c.txt'); assert.strictEqual(await run('cat c.txt'), 0); assert.throws(() => sh.save('~/c.txt', 'no'), /Permission denied/); assert.strictEqual(sh.node('~/c.txt').f, 'hi\n');
+  await run('chmod 755 c.txt'); await run('echo yo >> c.txt'); assert.strictEqual(sh.node('~/c.txt').p, 0o755); assert.strictEqual(await run('rm c.txt'), 0);
+});
+
 /* Command Line Quiz (/cmdquiz) */
 const QUIZ = require('../public/js/cmd-quiz.js');
 test('Command Line Quiz: everyone has their own, the right commands get full points, nothing gets none', async () => {

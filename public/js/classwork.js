@@ -20,6 +20,7 @@
   const FEEDBACK_SLIPS = 4;
   const TERMINAL_MISSIONS = 21;         // how many are in shell-missions.js
   const CMD_LAB_PARTS = 4;              // how many are in cmd-lab.js
+  const CMD_LAB2_PARTS = 5;             // how many are in cmd-lab2.js
   const CMD_LESSONS = 9;                // how many are in cmd-lessons.js
   const HOUSE_ROOMS = 8;                // how many are in house-rooms.js
   const HUNT_LEVELS = 9;                // how many are in hunt-levels.js
@@ -109,6 +110,12 @@
         status:d => { const x = (d.learn && d.learn.py) || {};
           if((x.in || {}).cmdquiz) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).cmdquiz ? { state:'started', pct:50, text:'📝' } : { state:'none', pct:0, text:'' }; } },
+      // Command Line 2: five parts, made like the first lab (js/cmd-lab2.js). Starts hidden.
+      { id:'pycommands2', kind:'assignment', hidden:true, at:'2026-12-22T14:30:00Z', icon:'💻', title:{ en:'Command Line 2', es:'Línea de comandos 2' },
+        href:'/commands2',
+        line:{ en:'Copy, hide, lock, search and connect. Find the passwords.', es:'Copia, esconde, bloquea, busca y conecta. Encuentra las contraseñas.' },
+        status:d => { const x = (d.learn && d.learn.py) || {}, raw = (x.code || {}).commands2; let n = 0; try { n = new Set(JSON.parse(raw).lessons).size; } catch(e){}
+          return raw && !n ? { state:'started', pct:3, text:'0 / ' + CMD_LAB2_PARTS } : prog(n, CMD_LAB2_PARTS, n ? n + ' / ' + CMD_LAB2_PARTS : ''); } },
       // Command Line Lab: four parts in the pretend terminal (js/cmd-lab.js). Starts hidden.
       // Taken out of Classwork on Dec 22, 2026 (the pages and saved work are still there): /cmdline /terminal /house /hunt
       { id:'pycommands', kind:'assignment', hidden:true, at:'2026-12-22T14:00:00Z', icon:'💻', title:{ en:'Command Line Lab', es:'Laboratorio de la línea de comandos' },
@@ -259,8 +266,8 @@
   }
 
   /* labs and quizzes the teacher can lock per class, and open for one student: item -> its key in the Learn progress */
-  const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pycommands:'commands', pycmdquiz:'cmdquiz', pyhack:'hack', webthink:'htmlthink' };
+  const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pycommands:'commands', pycommands2:'commands2', pycmdquiz:'cmdquiz', pyhack:'hack', webthink:'htmlthink' };
 
-  const CLASSWORK = { PYWORK, TERMINAL_MISSIONS, HUNT_LEVELS, HOUSE_ROOMS, CMD_LESSONS, CMD_LAB_PARTS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
+  const CLASSWORK = { PYWORK, TERMINAL_MISSIONS, HUNT_LEVELS, HOUSE_ROOMS, CMD_LESSONS, CMD_LAB_PARTS, CMD_LAB2_PARTS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
   if(typeof module !== 'undefined' && module.exports) module.exports = CLASSWORK; else root.CLASSWORK = CLASSWORK;
 })(typeof window !== 'undefined' ? window : this);

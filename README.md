@@ -35,6 +35,7 @@ student goes straight to their own class. Each class has:
   📝 Folders and text files (`mkdir touch echo > >> nano`). Then 🐍 Make and run a Python file, and 🔧 Write more code and fix it. All but 🐍 end with a password to `unlock`. Saved as `learn.py.code.commands`;
   count: `CMD_LAB_PARTS` in `classwork.js`. It took the place of the four older labs below (Terminal, Command Line Class, Escape the
   House, Password Hunt): they are out of Classwork, but their pages and saved work are still there.
+- **Command Line 2** (`/commands2`, starts hidden) — the second lab, made like the first, in `js/cmd-lab2.js`: 📦 Copy, rename, remove (`cp mv rm rmdir`), 👻 Hidden things (`ls -a`, `file ./*`), 🔐 Permissions (`ls -l`, `chmod`), 🔎 Search (`grep find`) and 🧬 Connect commands (`sort | uniq -u`, `base64 -d`). Each part ends with hidden passwords, different for every student.
 - **Escape Room Hackathon** (`/hackathon`, starts hidden) — teams of 4; every student codes one room and the rooms play as one game: `js/hack.js`, `js/hack-page.js`.
   Teams and phase (plan, code, play) are in `cs_classes` `data.hack`; a student's room is `learn.py.code.hack`. A teacher makes the teams on the same page.
 - **Command Line Quiz** (`/cmdquiz`, starts hidden) — 5 multiple choice (1 point) + 5 in the terminal (2 points), different for every student: `js/cmd-quiz.js`.

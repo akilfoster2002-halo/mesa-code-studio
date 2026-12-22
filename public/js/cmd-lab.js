@@ -101,11 +101,11 @@
   const STEPS = LESSONS.flatMap((L, i) => L.steps.map(s => ({ ...s, lesson:i })));
   const ours = new Set([...Object.keys(FILES).map(p => p.split('/')[1]), ...LOCKS, 'bug.py', 'secret.py']);
   // unlock PASSWORD: step() = the step they are on, user = whose password
-  const unlock = (user, step) => ({ doc:['unlock password', 'open a lock with the password you found', 'abre un candado con la contraseña que encontraste', 'unlock red-tiger-123'], run(args, io){
+  const unlock = (user, step, pw = pwOf) => ({ doc:['unlock password', 'open a lock with the password you found', 'abre un candado con la contraseña que encontraste', 'unlock red-tiger-123'], run(args, io){
     const s = step(), say = (en, cls) => { io.write(en + '\n', cls); return 1; };
     if(!s || s.lock == null) return say('There is no lock on this step. · No hay candado en este paso.', 'tip');
     if(!args.length) return say('Type the password too. · Escribe también la contraseña: unlock red-tiger-123', 'tip');
-    if(args.join('-').toLowerCase().replace(/-+/g, '-') !== pwOf(user, s.lock)) return say('🔒 Wrong password. Keep looking! · Contraseña incorrecta. ¡Sigue buscando!', 'err');
+    if(args.join('-').toLowerCase().replace(/-+/g, '-') !== pw(user, s.lock)) return say('🔒 Wrong password. Keep looking! · Contraseña incorrecta. ¡Sigue buscando!', 'err');
     io.write('🔓 Unlocked! · ¡Abierto!\n', 'win'); return 0; } });
   // the list at the side: [what to type, English, Spanish]
   const COMMANDS = [

@@ -20,6 +20,10 @@
   const dir = (kids, m) => ({ d:new Map(kids || []), m:m || now() });
   const file = (text, m) => ({ f:text, m:m || now() });
   const isDir = n => !!(n && n.d);
+  // who can use a file: 9 bits, like chmod. Only a file changed with chmod has its own (n.p). r = 4, w = 2, x = 1
+  const modeOf = n => isDir(n) ? 0o755 : n.p == null ? 0o644 : n.p;
+  const rwx = n => (isDir(n) ? 'd' : '-') + [...'rwxrwxrwx'].map((c, i) => modeOf(n) & (256 >> i) ? c : '-').join('');
+  const denied = (who, p) => new ShErr(`${who}: ${p}: Permission denied`, TIP.perm);
 
   /* what went wrong, in the computer's own words, and a tip in easy words */
   class ShErr extends Error { constructor(msg, tip){ super(msg); this.tip = tip; } }
@@ -30,6 +34,7 @@
     home:'You can only change things in your home folder. Type cd to go there. · Solo puedes cambiar cosas en tu carpeta personal. Escribe cd para ir.',
     help:'Type help to see the commands. · Escribe help para ver los comandos.',
     r:'To use a whole folder, add -r. · Para usar toda una carpeta, agrega -r.',
+    perm:'Type ls -l to see who can read and write it. · Escribe ls -l para ver quién puede leerlo y escribirlo.',
     quote:'A quote is open but not closed. · Falta cerrar una comilla.'
   };
   const noSuch = (who, p) => new ShErr(`${who}: ${p}: No such file or directory`, TIP.none);
@@ -49,6 +54,7 @@
     mv:['mv old new', 'move or rename a file', 'mueve o cambia el nombre', 'mv old.txt new.txt'],
     rm:['rm [-r] file', 'delete a file (there is no trash!)', 'borra un archivo (¡no hay papelera!)', 'rm old.txt'],
     rmdir:['rmdir folder', 'delete an empty folder', 'borra una carpeta vacía', 'rmdir robots'],
+    chmod:['chmod +r|-r|+w|-w|644 file', 'choose who can read and write a file', 'elige quién puede leer y escribir un archivo', 'chmod 644 notes.txt'],
     python:['python file.py', 'run a Python program', 'corre un programa de Python', 'python hello.py'],
     grep:['grep [-i] [-n] [-r] word file', 'find the lines that have a word', 'busca las líneas que tienen una palabra', 'grep robot notes.txt'],
     find:['find [folder] [-name "x"] [-type f|d] [-size 20c]', 'find files by name or size', 'busca archivos por nombre o tamaño', 'find . -name "*.txt"'],
@@ -120,10 +126,10 @@
   };
 
   /* ---------------------------------------------------------- files as JSON: a file is its text, a folder an object */
-  const toJSON = n => isDir(n) ? { m:n.m, d:[...n.d].map(([k, v]) => [k, toJSON(v)]) } : { m:n.m, f:n.f };
+  const toJSON = n => isDir(n) ? { m:n.m, d:[...n.d].map(([k, v]) => [k, toJSON(v)]) } : { m:n.m, f:n.f, ...(n.p == null ? {} : { p:n.p }) };
   function fromJSON(o){
     if(o && Array.isArray(o.d)) return dir(o.d.filter(x => Array.isArray(x) && typeof x[0] === 'string' && x[0] && !x[0].includes('/')).map(([k, v]) => [k, fromJSON(v)]), o.m);
-    return file(String((o && o.f) || ''), o && o.m);
+    const n = file(String((o && o.f) || ''), o && o.m); if(o && Number.isInteger(o.p)) n.p = o.p & 0o777; return n;
   }
   const START = () => dir([
     ['Documents', dir([
@@ -171,12 +177,13 @@
       if(!a.startsWith(this.home + '/')) throw new ShErr(`${who}: ${p}: Permission denied`, TIP.home);
       return { n, name, a };
     }
-    read(who, p){ const n = this.node(p); if(!n) throw noSuch(who, p); if(isDir(n)) throw new ShErr(`${who}: ${p}: Is a directory`, TIP.isDir); return n.f; }
-    write(who, p, body, more){
+    read(who, p){ const n = this.node(p); if(!n) throw noSuch(who, p); if(isDir(n)) throw new ShErr(`${who}: ${p}: Is a directory`, TIP.isDir); if(!(modeOf(n) & 0o400)) throw denied(who, p); return n.f; }
+    write(who, p, body, more){               // who '' = the page putting a file back: always allowed, and it starts with the usual permissions
       const old = this.node(p); if(isDir(old)) throw new ShErr(`${who}: ${p}: Is a directory`, TIP.isDir);
       const { n, name } = this.parent(who, p);
       if(/\/$/.test(p)) throw new ShErr(`${who}: ${p}: Is a directory`, TIP.isDir);
-      n.d.set(name, file((more && old ? old.f : '') + body)); n.m = now();
+      if(old && who && !(modeOf(old) & 0o200)) throw denied(who, p);
+      const next = file((more && old ? old.f : '') + body); if(old && who && old.p != null) next.p = old.p; n.d.set(name, next); n.m = now();
     }
     // the editor and Python save through here: nothing changes if it does not fit
     save(p, body){ return this.guard(() => this.write('nano', p, body)); }
@@ -193,7 +200,7 @@
         if(!n.d.has(s) || (!last && !isDir(n.d.get(s)))) n.d.set(s, last && body != null ? file(body) : dir()); n = n.d.get(s); });
     }
     // what Python gets, and what it leaves
-    flat(){ const out = {}, go = (n, p) => n.d.forEach((v, k) => isDir(v) ? (out[p + k + '/'] = null, go(v, p + k + '/')) : (out[p + k] = v.f)); go(this.homeNode, ''); return out; }
+    flat(){ const out = {}, go = (n, p) => n.d.forEach((v, k) => isDir(v) ? (out[p + k + '/'] = null, go(v, p + k + '/')) : modeOf(v) & 0o400 && (out[p + k] = v.f)); go(this.homeNode, ''); return out; }
     sync(files){
       this.guard(() => { const was = this.flat();
         for(const k of Object.keys(was)) if(!(k in files)){ const { n, name } = this.parent('python', '~/' + k.replace(/\/$/, '')); n.d.delete(name); }
@@ -381,7 +388,7 @@
       const { f, rest } = flags('ls', args, 'alhA1'), names = rest.length ? rest : ['.'], dirs = [], files = [];
       const code = each(this, names, p => { const n = this.node(p); if(!n) throw new ShErr(`ls: cannot access '${p}': No such file or directory`, TIP.none); (isDir(n) ? dirs : files).push([p, n]); });
       const show = list => {
-        if(f.l) list.forEach(([k, n]) => { io.write(`${isDir(n) ? 'drwxr-xr-x' : '-rw-r--r--'} ${this.user} ${String(isDir(n) ? 4096 : n.f.length).padStart(5)} ${when(n.m)} `); io.write(k, isDir(n) ? 'dir' : ''); io.write('\n'); });
+        if(f.l) list.forEach(([k, n]) => { io.write(`${rwx(n)} ${this.user} ${String(isDir(n) ? 4096 : n.f.length).padStart(5)} ${when(n.m)} `); io.write(k, isDir(n) ? 'dir' : ''); io.write('\n'); });
         else if(io.tty && !f['1']) list.forEach(([k, n], i) => { io.write(k, isDir(n) ? 'dir' : ''); io.write(i < list.length - 1 ? '   ' : '\n'); });
         else list.forEach(([k]) => io.write(k + '\n'));
       };
@@ -437,6 +444,7 @@
       if(rest.length > 1 && !isDir(this.node(to))) throw new ShErr(`cp: target '${to}' is not a directory`, TIP.none);
       return each(this, rest, p => { const x = this.node(p); if(!x) throw noSuch('cp', p);
         if(isDir(x) && !f.r && !f.R && !f.a) throw new ShErr(`cp: -r not specified; omitting directory '${p}'`, TIP.r);
+        if(!isDir(x)) this.read('cp', p);
         this.place('cp', p, target(this, p, to), fromJSON(toJSON(x))); });
     },
     mv(args){
@@ -444,6 +452,19 @@
       if(rest.length > 1 && !isDir(this.node(to))) throw new ShErr(`mv: target '${to}' is not a directory`, TIP.none);
       return each(this, rest, p => { const x = this.node(p); if(!x) throw noSuch('mv', p);
         const from = this.parent('mv', p); this.place('mv', p, target(this, p, to), x); from.n.d.delete(from.name); });
+    },
+    chmod(args){
+      const [how, ...rest] = args, usual = `Example: ${DOCS.chmod[3]} · Ejemplo: ${DOCS.chmod[3]}`; if(how == null || !rest.length) throw new ShErr(how == null ? 'chmod: missing operand' : `chmod: missing operand after '${how}'`, usual);
+      const m = /^([ugoa]*)([+=-])([rwx]*)$/.exec(how); if(!m && !/^[0-7]{1,4}$/.test(how)) throw new ShErr(`chmod: invalid mode: '${how}'`, usual);
+      return each(this, rest, p => {
+        const n = this.node(p); if(!n) throw new ShErr(`chmod: cannot access '${p}': No such file or directory`, TIP.none); this.parent('chmod', p);
+        if(isDir(n)) throw new ShErr(`chmod: ${p}: is a folder`, 'Here chmod is only for files. · Aquí chmod es solo para archivos.');
+        if(!m){ n.p = parseInt(how, 8) & 0o777; return; }
+        const who = !m[1] || m[1].includes('a') ? 'ugo' : m[1]; let bits = 0, all = 0;
+        for(const w of who){ const k = { u:6, g:3, o:0 }[w]; all |= 7 << k; for(const c of m[3]) bits |= { r:4, w:2, x:1 }[c] << k; }
+        if(!m[1]) bits &= ~0o022;                                    // with no name, w is only for you (the umask)
+        n.p = m[2] === '+' ? modeOf(n) | bits : m[2] === '-' ? modeOf(n) & ~bits : (modeOf(n) & ~all) | bits;
+      });
     },
     head:slice('head'), tail:slice('tail', true),
     wc(args, io){
@@ -465,7 +486,7 @@
     file(args, io){
       const { rest } = flags('file', args, ''); needs('file', 1, rest); const w = Math.max(...rest.map(p => p.length)) + 2;
       return each(this, rest, p => { const n = this.node(p); if(!n) throw noSuch('file', p);
-        io.write((p + ':').padEnd(w) + (isDir(n) ? 'directory' : !n.f ? 'empty' : /[\u0000-\u0008\ufffd]/.test(n.f) ? 'data' : /\.py$/.test(p) ? 'Python script, ASCII text' : /[^\u0000-\u007f]/.test(n.f) ? 'UTF-8 text' : 'ASCII text') + '\n'); });
+        io.write((p + ':').padEnd(w) + (isDir(n) ? 'directory' : !(modeOf(n) & 0o400) ? 'regular file, no read permission' : !n.f ? 'empty' : /[\u0000-\u0008\ufffd]/.test(n.f) ? 'data' : /\.py$/.test(p) ? 'Python script, ASCII text' : /[^\u0000-\u007f]/.test(n.f) ? 'UTF-8 text' : 'ASCII text') + '\n'); });
     },
     base64(args, io){
       const { f, rest } = flags('base64', args, 'dD'), t = inputs(this, 'base64', rest, io).map(x => x[1]).join('');
@@ -478,8 +499,8 @@
       let re; try { re = new RegExp(pat, f.i ? 'i' : ''); } catch(e){ re = new RegExp(escRe(pat), f.i ? 'i' : ''); }
       const deep = f.r || f.R, list = []; let hit = false, code = 0;
       if(!rest.length && !deep) list.push(...inputs(this, 'grep', [], io));
-      const add = (p, n) => isDir(n) ? [...n.d].sort((a, b) => byName(a[0], b[0])).forEach(([k, v]) => add(p.replace(/\/*$/, '/') + k, v)) : list.push([p, n.f]);
-      code = each(this, rest.length || !deep ? rest : ['.'], p => { const n = this.node(p); if(!n) throw noSuch('grep', p); if(isDir(n) && !deep) throw new ShErr(`grep: ${p}: Is a directory`, TIP.r); add(p, n); });
+      const add = (p, n) => isDir(n) ? [...n.d].sort((a, b) => byName(a[0], b[0])).forEach(([k, v]) => add(p.replace(/\/*$/, '/') + k, v)) : modeOf(n) & 0o400 ? list.push([p, n.f]) : this.fail(denied('grep', p));
+      code = each(this, rest.length || !deep ? rest : ['.'], p => { const n = this.node(p); if(!n) throw noSuch('grep', p); if(isDir(n) && !deep) throw new ShErr(`grep: ${p}: Is a directory`, TIP.r); if(!isDir(n)) this.read('grep', p); add(p, n); });
       const tag = deep || rest.length > 1;
       for(const [p, t] of list){ let n = 0;
         linesOf(t).forEach((x, i) => { if(re.test(x) === !!f.v) return; n++; if(!f.c && !f.l){ if(tag) io.write(p + ':', 'dir'); io.write((f.n ? (i + 1) + ':' : '') + x + '\n'); } });
@@ -507,7 +528,7 @@
     async nano(args, io){
       if(!args[0]) throw new ShErr('nano: give the file a name', 'Example: nano hello.py · Ejemplo: nano hello.py');
       const n = this.node(args[0]); if(isDir(n)) throw new ShErr(`nano: ${args[0]}: Is a directory`, TIP.isDir);
-      this.parent('nano', args[0]);
+      this.parent('nano', args[0]); if(n) this.read('nano', args[0]);
       if(!io.tty || !this.host.nano) throw new ShErr('nano: needs the screen');
       await this.host.nano(this.abs(args[0]));
     },
@@ -518,6 +539,7 @@
       if(!n) throw new ShErr(`python: can't open file '${args[0]}': [Errno 2] No such file or directory`, TIP.none);
       if(isDir(n)) throw new ShErr(`python: ${args[0]}: Is a directory`, TIP.isDir);
       if(!this.abs(args[0]).startsWith(this.home + '/')) throw new ShErr(`python: ${args[0]}: Permission denied`, TIP.home);
+      this.read('python', args[0]);
       if(!this.host.python) throw new ShErr('python: not here');
       return this.host.python({ path:args[0], args, stdin:io.stdin, write:io.write });
     },
@@ -538,6 +560,6 @@
     const { n, name } = this.parent(who, to.replace(/(.)\/+$/, '$1')); node.m = now(); n.d.set(name, node); n.m = now();
   };
 
-  Shell.DOCS = DOCS; Shell.MAX = MAX; Shell.isDir = isDir;
+  Shell.modeOf = modeOf; Shell.DOCS = DOCS; Shell.MAX = MAX; Shell.isDir = isDir;
   if(typeof module !== 'undefined' && module.exports) module.exports = Shell; else root.Shell = Shell;
 })(typeof window !== 'undefined' ? window : this);
