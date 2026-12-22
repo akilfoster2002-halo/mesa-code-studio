@@ -149,15 +149,16 @@ function terminal(me, st, changed, ran){
   return { box, sh, write, focus:() => inp.focus({ preventScroll:true }), refresh:() => { if(!busy) ready(); }, get busy(){ return busy; } };
 }
 
-/* the folders as a list, with the one you are in marked; hidden ones only once you are inside */
-function mapRows(sh){
+/* the folders as a list, with the one you are in marked (and 🎯 the one the task is in); hidden ones only once you are inside */
+function mapRows(sh, target){
+    const goal = target && sh.abs(target), mark = q => q === goal && q !== sh.cwd ? '  🎯' : '';
     const rows = [], go = (n, p, d) => [...n.d].filter(([k]) => k[0] !== '.' || (sh.cwd + '/').startsWith(p + '/' + k + '/')).sort((a, b) => Shell.isDir(b[1]) - Shell.isDir(a[1]) || a[0].localeCompare(b[0])).forEach(([k, v]) => {
-      const q = p + '/' + k, here = q === sh.cwd; rows.push(h('li', { class:here ? 'here' : null, 'aria-current':here ? 'location' : null, style:'padding-left:' + (6 + d * 18) + 'px' }, (Shell.isDir(v) ? '📁 ' : '📄 ') + k + (here ? '  ◀ you · tú' : ''))); if(Shell.isDir(v)) go(v, q, d + 1); });
-    const top = sh.cwd === sh.home; rows.push(h('li', { class:top ? 'here' : null, 'aria-current':top ? 'location' : null }, '🏠 ~' + (top ? '  ◀ you · tú' : ''))); go(sh.homeNode, sh.home, 1);
+      const q = p + '/' + k, here = q === sh.cwd; rows.push(h('li', { class:here ? 'here' : null, 'aria-current':here ? 'location' : null, style:'padding-left:' + (6 + d * 18) + 'px' }, (Shell.isDir(v) ? '📁 ' : '📄 ') + k + (here ? '  ◀ you · tú' : '') + mark(q))); if(Shell.isDir(v)) go(v, q, d + 1); });
+    const top = sh.cwd === sh.home; rows.push(h('li', { class:top ? 'here' : null, 'aria-current':top ? 'location' : null }, '🏠 ~' + (top ? '  ◀ you · tú' : '') + mark(sh.home))); go(sh.homeNode, sh.home, 1);
     if(!(sh.cwd + '/').startsWith(sh.home + '/')) rows.push(h('li', { class:'here' }, '📁 ' + sh.cwd + '  ◀ you · tú'));
     return rows;
 }
-const commandList = (sh, only) => h('details', { class:'card more' }, h('summary', {}, '📋 Commands · Comandos'), h('div', { class:'cmds' }, ...(only ? only.map(k => sh.docs[k]) : Object.values(sh.docs)).map(d => h('div', {}, h('code', {}, d[3]), h('div', {}, d[1]), h('div', { class:'es' }, d[2])))));
+const commandList = (sh, only) => h('details', { class:'card more', open:LAB }, h('summary', {}, '📋 Commands · Comandos'), h('div', { class:'cmds' }, ...(only ? only.map(k => Array.isArray(k) ? k : sh.docs[k]) : Object.values(sh.docs)).map(d => h('div', {}, h('code', {}, d[3]), h('div', {}, d[1]), h('div', { class:'es' }, d[2])))));
 
 /* ------------------------------------------------------------ the whole page: terminal + mission + map */
 async function play(me){
@@ -318,13 +319,13 @@ async function lessons(me){
   const open = () => { const i = STEPS.findIndex(s => !done.has(s.id)); return i < 0 ? STEPS.length : i; }, first = i => STEPS.findIndex(s => s.lesson === i);
   const finished = i => STEPS.every(s => s.lesson !== i || done.has(s.id)), me_ = t => t.replaceAll('{user}', T.sh.user);
   let at = open(), hint = 0, runs = 0, wrong = new Set(), right = false, last = AS.data.code[KEY] || '', T, shownGoal = '';
-  const card = h('section', { class:'card mis', 'aria-live':'polite' }), map = h('ul', { class:'map' }), drawMap = sh => map.replaceChildren(...mapRows(sh));
+  const card = h('section', { class:'card mis', 'aria-live':'polite' }), map = h('ul', { class:'map' }), drawMap = sh => map.replaceChildren(...mapRows(sh, (STEPS[at] || {}).to));
   const save = () => { if(closed) return; const t = JSON.stringify({ fs:T.sh.pack(), cwd:T.sh.cwd, done:[...done], lessons:LS.filter((L, i) => finished(i)).map(L => L.id), goals:[...goals], tries, hints }); if(t !== last){ last = t; AS.code(KEY, t); } };
   const tell = (en, es, cls) => { T.write(en + '\n', cls); if(es) T.write(es + '\n', 'tip'); };
   const used = () => { const id = LS[STEPS[at].lesson].id; hints[id] = (hints[id] || 0) + 1; };
   function show(i, focus){ at = i; hint = 0; runs = 0; wrong = new Set(); right = false; shownGoal = ''; const s = STEPS[at]; if(s && s.use) need(T.sh, s.use); draw(); drawMap(T.sh); save();
     if(!s || s.k === 'do' || s.k === 'project') T.focus(); else if(focus) card.querySelector('.btn.go, .opt')?.focus({ preventScroll:true }); }
-  function pass(focus){ const s = STEPS[at], was = finished(s.lesson); done.add(s.id); if(!was && finished(s.lesson)) tell('🎉 Lesson ' + (s.lesson + 1) + ' done!', '¡Lección ' + (s.lesson + 1) + ' terminada!', 'win'); show(at + 1, focus); }
+  function pass(focus){ const s = STEPS[at], was = finished(s.lesson); done.add(s.id); if(!was && finished(s.lesson)) tell('🎉 ' + (LAB ? 'Part ' : 'Lesson ') + (s.lesson + 1) + ' done!', (LAB ? '¡Parte ' : '¡Lección ') + (s.lesson + 1) + ' terminada!', 'win'); show(at + 1, focus); }
 
   T = terminal(me, { fs:st.fs || START(), cwd:st.cwd, extra:LAB ? { unlock:CMDLAB.unlock(me.username, () => STEPS[at]) } : undefined }, sh => { drawMap(sh); if(T) save(); }, (r, sh) => {
     SUP.progress(); const s = STEPS[at]; if(!s || !r.cmds.length) return;
@@ -336,7 +337,7 @@ async function lessons(me){
       if(goals.size > n) tell('✓ ' + goals.size + ' / ' + s.goals.length, '', 'win');
       if(goals.size === s.goals.length) return pass();
     }
-    else if(s.k === 'do' && ++runs === 5 && !hint) tell('Need help? Press 💡 Hint.', '¿Necesitas ayuda? Presiona 💡 Pista.', 'tip');
+    else if(s.k === 'do' && ++runs === 5 && !hint) tell(LAB ? 'Need help? 💡 · ¿Ayuda? 💡' : 'Need help? Press 💡 Hint.', LAB ? '' : '¿Necesitas ayuda? Presiona 💡 Pista.', 'tip');
     draw(); drawMap(sh); save();
   });
 
@@ -350,15 +351,15 @@ async function lessons(me){
       h('span', { class:'es' }, Math.round(100 * n / STEPS.length) + '%'), h('button', { class:'btn', type:'button', disabled:!canNext, 'aria-label':'Next step', onclick:() => { if(!T.busy) show(at + 1, true); } }, '▶'), h('span', { class:'grow' }), saved)];
     card.className = 'card mis' + (!s ? ' did' : s.k === 'learn' ? ' learn' : s.k === 'ask' ? ' ask' : '');
     if(!s) return card.replaceChildren(...(([a, b, c, d]) => [h('div', { class:'do' }, a), h('div', { class:'es' }, b), h('div', { class:'row' }, c), h('div', { class:'es' }, d)])(LESSONSET.DONE || ['🏆 You can use the command line!', '¡Ya sabes usar la línea de comandos!', 'Keep building your game folder. It saves by itself.', 'Sigue construyendo la carpeta de tu juego. Se guarda sola.']), ...nav);
-    const L = LS[s.lesson], mine = STEPS.filter(x => x.lesson === s.lesson), kind = { learn:'📖 Learn · Aprende', do:'⌨️ Do it · Hazlo', ask:'🤔 Think · Piensa', project:'🏆 Project · Proyecto' }[s.k];
+    const L = LS[s.lesson], mine = STEPS.filter(x => x.lesson === s.lesson), kind = { learn:'📖 Learn · Aprende', do:'⌨️ Do it · Hazlo', ask:'🤔 Think · Piensa', project:'🏆 Project · Proyecto' }[s.k], num = mine.findIndex(x => x.id === s.id) + 1;
     const top = [h('h2', {}, L.icon + ' ' + (s.lesson + 1) + '. ' + L.t[0] + ' · ' + L.t[1]), h('div', { class:'meter', role:'img', 'aria-label':'Step ' + (mine.findIndex(x => x.id === s.id) + 1) + ' of ' + mine.length }, h('i', { style:'width:' + 100 * mine.filter(x => done.has(x.id)).length / mine.length + '%' })),
-      h('span', { class:'kind' }, kind, done.has(s.id) ? ' ✓' : ''), SUP.gloss(h('div', { class:'do' }, me_(s.en))), h('div', { class:'es' }, me_(s.es)), SUP.sayBtns(me_(s.en), me_(s.es)) || ''];
+      h('span', { class:'kind' }, LAB ? '🎯 ' + num + ' / ' + mine.length : kind, done.has(s.id) ? ' ✓' : ''), SUP.gloss(h('div', { class:'do' }, me_(s.en))), h('div', { class:'es' }, me_(s.es)), SUP.sayBtns(me_(s.en), me_(s.es)) || ''];
     const away = s.at && T.sh.cwd !== T.sh.abs(s.at), place = p => p === '~' ? '🏠 ~' : p.slice(2);
     const where = away && s.at && !(done.has(s.id)) && (s.lesson || LAB) ? h('div', { class:'where' }, '📍 You are in ' + T.sh.short(T.sh.cwd) + '. Go to ' + place(s.at) + '.', h('div', { class:'es' }, 'Estás en ' + T.sh.short(T.sh.cwd) + '. Ve a ' + place(s.at) + '.')) : '';
     const help = (x, shown) => {        // 💡 an idea first, then the commands
-      const list = [...(x.at && T.sh.cwd !== T.sh.abs(x.at) ? ['cd ' + x.at] : []), ...x.cmds], two = x.idea && !shown;
+      const list = [...(x.to ? CMDLAB.way(T.sh, x.to) : []), ...(x.at && T.sh.cwd !== T.sh.abs(x.at) ? ['cd ' + x.at] : []), ...x.cmds], two = x.idea && !shown;
       return [two && hint > 0 ? h('div', { class:'idea' }, '💡 ' + x.idea[0], h('div', { class:'es' }, x.idea[1])) : '', ...(hint > (two ? 1 : 0) ? [...(shown && list.length === x.cmds.length ? [] : list.map(code)), ...(x.type ? [h('div', { class:'es' }, 'In nano · En nano:'), h('pre', { class:'ex' }, x.type)] : [])] : []),
-        hint < (two ? 2 : shown && !x.type && list.length === x.cmds.length ? 0 : 1) ? h('div', { class:'row' }, h('button', { class:'btn', type:'button', onclick:() => { hint++; used(); save(); draw(); T.focus(); } }, hint ? '💡 Show the commands · Ver los comandos' : '💡 Hint · Pista')) : '']; };
+        hint < (two ? 2 : shown && !x.type && list.length === x.cmds.length ? 0 : 1) ? h('div', { class:'row' }, h('button', { class:'btn', type:'button', 'aria-label':LAB ? 'Hint · Pista' : null, onclick:() => { hint++; used(); save(); draw(); T.focus(); } }, LAB ? '💡' : hint ? '💡 Show the commands · Ver los comandos' : '💡 Hint · Pista')) : '']; };
 
     if(s.k === 'learn') return card.replaceChildren(...top, s.code ? h('pre', { class:'ex' }, h('span', { class:'u' }, '$ '), me_(s.code), s.out ? h('span', { class:'o' }, '\n' + me_(s.out)) : '') : '',
       h('div', { class:'row' }, h('button', { class:'btn go', type:'button', onclick:() => { if(!T.busy) pass(true); } }, 'Got it · Entendido ▶')), ...nav);
@@ -377,8 +378,9 @@ async function lessons(me){
 
     card.replaceChildren(...top, where, ...(s.show ? s.cmds.map(code) : []), s.code ? h('div', { class:'es', style:'margin-top:8px' }, 'In nano · En nano:') : '', s.code ? h('pre', { class:'ex' }, s.code) : '', ...help(s.code ? { ...s, type:null } : s, s.show), ...nav);
   }
-  const startOver = h('button', { class:'btn', type:'button', onclick:() => { if(T.busy || !confirm('New files? Your lessons stay done. Files you made will be gone. · ¿Archivos nuevos? Tus lecciones se quedan. Los archivos que hiciste se borran.')) return; T.sh.load(START()); show(Math.min(at, STEPS.length)); T.refresh(); T.focus(); } }, '↻ New files · Archivos nuevos');
-  main.append(T.box, h('div', { class:'side' }, card, h('section', { class:'card more' }, h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, startOver)), commandList(T.sh, LESSONSET.COMMANDS)));
+  const startOver = h('button', { class:'btn', type:'button', onclick:() => { if(T.busy || !confirm('New files? Your finished work stays done. Files you made will be gone. · ¿Archivos nuevos? Lo que terminaste se queda. Los archivos que hiciste se borran.')) return; T.sh.load(START()); show(Math.min(at, STEPS.length)); T.refresh(); T.focus(); } }, '↻ New files · Archivos nuevos');
+  const list = commandList(T.sh, LESSONSET.COMMANDS);      // in the lab the list is under the terminal, always in sight
+  main.append(LAB ? h('div', { class:'lab' }, T.box, list) : T.box, h('div', { class:'side' }, card, h('section', { class:'card more' }, h('h3', {}, '🗺 Map · Mapa'), map, h('div', { class:'row' }, startOver)), LAB ? '' : list));
   show(at, true);
 }
 
@@ -395,19 +397,19 @@ async function progress(){
   try { const r = await fetch('/api/admin/learn', { credentials:'same-origin' }); if(!r.ok) throw 0; rows = (await r.json()).filter(x => !x.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
   const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0]; const ALL = CLASS ? LESSONSET.LESSONS.map(L => ({ id:L.id, icon:L.icon, en:L.t[0] })) : HUNTING ? LEVELS : ESCAPING ? HOUSE.ROOMS.map(R => ({ id:R.id, icon:R.icon, en:R.t[0] })) : MISSIONS;
   const draw = () => main.replaceChildren(h('div', { class:'row' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' go' : ''), type:'button', onclick:() => { period = p; draw(); } }, 'Period ' + p))),
-    h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, CLASS ? 'Lessons' : HUNTING ? 'Levels' : ESCAPING ? 'Rooms' : 'Missions'), h('th', {}, CLASS ? 'Now on' : 'Next one'), CLASS ? h('th', { title:'Questions right on the first try' }, 'Questions, 1st try') : null, ESCAPING || CLASS ? h('th', {}, 'Hints') : null), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
+    h('table', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, LAB ? 'Parts' : CLASS ? 'Lessons' : HUNTING ? 'Levels' : ESCAPING ? 'Rooms' : 'Missions'), h('th', {}, CLASS ? 'Now on' : 'Next one'), CLASS && !LAB ? h('th', { title:'Questions right on the first try' }, 'Questions, 1st try') : null, ESCAPING || CLASS ? h('th', {}, 'Hints') : null), ...rows.filter(r => r.period === period).sort((a, b) => a.name.localeCompare(b.name)).map(r => {
       const raw = ((r.py || {}).code || {})[KEY]; let d = []; try { d = JSON.parse(raw).done || []; } catch(e){}
       if(CLASS) try { d = JSON.parse(raw).lessons || []; } catch(e){}
       let x = {}; if(ESCAPING || CLASS) try { x = JSON.parse(raw) || {}; } catch(e){}
       const n = ALL.filter(m => d.includes(m.id)).length, next = ALL.find(m => !d.includes(m.id));
       return h('tr', {}, h('td', {}, h('b', {}, r.name), x.fs ? filesOf(x.fs, CLASS ? LESSONSET.ours : undefined) : null), h('td', {}, n + ' / ' + ALL.length, h('div', { class:'meter', style:'margin-top:4px' }, h('i', { style:'width:' + 100 * n / ALL.length + '%' }))),
-        h('td', {}, !raw ? '— Not started' : next ? (next.icon || next.chapter.icon) + ' ' + next.en : '🎉 Done'), CLASS ? h('td', {}, firstTry(x)) : null, ESCAPING || CLASS ? h('td', {}, String(Object.values(x.hints || {}).reduce((a, b) => a + b, 0) || '—')) : null); })));
+        h('td', {}, !raw ? '— Not started' : next ? (next.icon || next.chapter.icon) + ' ' + next.en : '🎉 Done'), CLASS && !LAB ? h('td', {}, firstTry(x)) : null, ESCAPING || CLASS ? h('td', {}, String(Object.values(x.hints || {}).reduce((a, b) => a + b, 0) || '—')) : null); })));
   draw();
 }
 
 if(HUNTING){ document.title = 'Password Hunt'; document.querySelector('header h1').textContent = '🔐 Password Hunt · Caza de contraseñas'; }
 if(CLASS){ document.title = 'Command Line Class'; document.querySelector('header h1').textContent = '💻 Command Line Class · Clase de la línea de comandos'; }
-if(LAB){ document.title = 'Command Line Lab'; document.querySelector('header h1').textContent = '💻 Command Line Lab · Laboratorio de la línea de comandos'; }
+if(LAB){ document.title = 'Command Line Lab'; document.querySelector('header h1').textContent = '💻 Command Line Lab'; }
 if(ESCAPING){ document.title = 'Escape the House'; document.querySelector('header h1').textContent = '🏚️ Escape the House · Escapa de la casa'; }
 (async () => {
   let me = null;

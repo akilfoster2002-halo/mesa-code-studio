@@ -3,17 +3,18 @@
    Two parts, and only these commands:
      1. Look around               pwd  ls  cd FOLDER  cd ..  cat  (+ unlock)
      2. Folders and text files    mkdir  touch  echo >  echo >>  nano
+   Tasks only, no walk-through: "Go to Music. Read song.txt." The map marks the
+   folder with a target, the command list stays open, and 💡 shows the commands. Keep the words few.
    Each part ends with a lock from Password Hunt (hunt-levels.js): find the
    password in a file, then unlock it. Every student has their own passwords.
-   The steps are the ones in cmd-lessons.js (learn / go / ask); here a step can
-   also have  lock:n  = the hunt level that  unlock  opens on that step.
+   Every step is a 'do' step like in cmd-lessons.js, with  to  = the folder to do it
+   in, and sometimes  lock:n  = the hunt level that  unlock  opens on that step.
    Saved as ids. classwork.js has the count of parts (CMD_LAB_PARTS).
    ===================================================================== */
 (function(root){
   const HUNT = typeof module !== 'undefined' && module.exports ? require('./hunt-levels.js') : root.HUNT;
-  const learn = (id, en, es, code, out) => ({ k:'learn', id, en, es, code, out });
-  const go = (id, en, es, cmds, o) => ({ k:'do', id, en, es, cmds:[].concat(cmds), ...o });
-  const ask = (id, en, es, options, right, why, o) => ({ k:'ask', id, en, es, options, right, why, ...o });
+  // a task: go to the folder  to  and do something there. cmds = what to type there (the way there comes from way())
+  const task = (id, to, en, es, cmds, ok, o) => ({ k:'do', id, to, en, es, cmds:[].concat(cmds), ok, ...o });
   const did = (r, name, test) => r.cmds.some(c => c.name === name && !c.code && (!test || test(c)));
   const text = (sh, p) => { const n = sh.node(p); return n && !n.d ? n.f : null; };
   const isDir = (sh, p) => { const n = sh.node(p); return !!(n && n.d); };
@@ -34,44 +35,33 @@
     }
   }
 
+  // the cd commands from where they are to the folder of the task, one folder at a time: cd ..  cd Music
+  function way(sh, to){
+    const home = sh.abs('~'), a = sh.cwd, b = sh.abs(to); if(a === b) return [];
+    if(a !== home && !a.startsWith(home + '/')) return ['cd', ...(b === home ? [] : b.slice(home.length + 1).split('/').map(x => 'cd ' + x))];
+    const A = a.split('/'), B = b.split('/'); let i = 0; while(i < A.length && A[i] === B[i]) i++;
+    return [...A.slice(i).map(() => 'cd ..'), ...B.slice(i).map(x => 'cd ' + (/\s/.test(x) ? '"' + x + '"' : x))];
+  }
+  const readPlan = r => did(r, 'cat', c => c.args.some(a => /plan\.txt$/.test(a)));
+
   const LESSONS = [
     { id:'look', icon:'🧭', t:['Look around', 'Mira alrededor'], steps:[
-      learn('l-start', 'The command line is a way to use a computer by typing. Type a command after the $. Then press Enter.', 'La línea de comandos es una forma de usar una computadora escribiendo. Escribe un comando después del $. Luego presiona Enter.'),
-      learn('l-pwd', 'You are always in a folder. pwd shows which folder you are in.', 'Siempre estás en una carpeta. pwd muestra en qué carpeta estás.', 'pwd', '/home/{user}'),
-      go('pwd', 'Find out which folder you are in.', 'Descubre en qué carpeta estás.', 'pwd', { show:true, ok:r => did(r, 'pwd') }),
-      learn('l-ls', 'ls shows what is in the folder. It means list.', 'ls muestra lo que hay en la carpeta. Significa lista.', 'ls', 'Documents   Music'),
-      go('ls', 'See what is in this folder.', 'Mira qué hay en esta carpeta.', 'ls', { show:true, at:'~', use:['Documents/homework.txt'], ok:r => did(r, 'ls') }),
-      ask('q-ls', 'You want to see the names of your files. What do you type?', 'Quieres ver los nombres de tus archivos. ¿Qué escribes?', ['pwd', 'ls', 'cd'], 1, ['ls shows what is in the folder. pwd shows which folder you are in.', 'ls muestra lo que hay en la carpeta. pwd muestra en qué carpeta estás.']),
-      learn('l-cd', 'cd goes into a folder. Type cd, a space, and the name of the folder. Capital letters matter!', 'cd entra a una carpeta. Escribe cd, un espacio y el nombre de la carpeta. ¡Las mayúsculas importan!', 'cd Documents', ''),
-      go('cd', 'Go into the Documents folder.', 'Entra a la carpeta Documents.', 'cd Documents', { show:true, at:'~', use:['Documents/homework.txt'], ok:(r, sh) => here(sh, '~/Documents') }),
-      go('ls2', 'See what is in Documents.', 'Mira qué hay en Documents.', 'ls', { at:'~/Documents', use:['Documents/homework.txt'], idea:['Use the command that shows what is in a folder.', 'Usa el comando que muestra lo que hay en una carpeta.'], ok:r => did(r, 'ls', c => c.out.includes('homework.txt')) }),
-      learn('l-up', 'cd .. goes back one folder. Put a space before the two dots.', 'cd .. regresa una carpeta. Pon un espacio antes de los dos puntos.', 'cd ..', ''),
-      go('up', 'Go back one folder.', 'Regresa una carpeta.', 'cd ..', { show:true, at:'~/Documents', use:['Documents/'], ok:(r, sh) => did(r, 'cd') && here(sh, '~') }),
-      ask('q-up', 'You are in Documents. You want to go back one folder. What do you type?', 'Estás en Documents. Quieres regresar una carpeta. ¿Qué escribes?', ['cd ..', 'cd Documents', 'ls'], 0, ['Two dots mean one folder back.', 'Dos puntos significan una carpeta atrás.']),
-      learn('l-cat', 'cat shows what is in a file. Type the whole name, with .txt too.', 'cat muestra lo que hay en un archivo. Escribe el nombre completo, también .txt.', 'cat homework.txt', 'Math: page 12'),
-      go('cat', 'Go into Documents. Then read homework.txt.', 'Entra a Documents. Luego lee homework.txt.', ['cd Documents', 'cat homework.txt'], { use:['Documents/homework.txt'], idea:['First use cd to go in. Then use cat to read.', 'Primero usa cd para entrar. Luego usa cat para leer.'], ok:r => did(r, 'cat', c => c.out.includes('Math: page 12')) }),
-      learn('l-unlock', 'Now a hunt! A password is hidden in a file. When you find it, type unlock and the password.', '¡Ahora una búsqueda! Hay una contraseña escondida en un archivo. Cuando la encuentres, escribe unlock y la contraseña.', 'unlock red-tiger-123', '🔓 Unlocked!'),
-      go('hunt1', '🔐 Hunt 1: The password is in a file called readme. Find it. Then type unlock and the password.', '🔐 Búsqueda 1: La contraseña está en un archivo llamado readme. Encuéntrala. Luego escribe unlock y la contraseña.', ['cat readme', 'unlock PASSWORD'], { at:'~', lock:0, use:['lock:0'], idea:['Use the command that shows what is in a file. This file has no .txt in its name.', 'Usa el comando que muestra lo que hay en un archivo. Este archivo no tiene .txt en su nombre.'], ok:r => did(r, 'unlock') }) ] },
+      task('t-pwd', null, 'Where are you?', '¿Dónde estás?', 'pwd', r => did(r, 'pwd')),
+      task('t-docs', '~/Documents', 'Go to Documents. List the files.', 'Ve a Documents. Lista los archivos.', 'ls', (r, sh) => here(sh, '~/Documents') && did(r, 'ls', c => c.out.includes('homework.txt')), { use:['Documents/homework.txt'] }),
+      task('t-read', '~/Documents', 'Read homework.txt.', 'Lee homework.txt.', 'cat homework.txt', r => did(r, 'cat', c => c.out.includes('Math: page 12')), { use:['Documents/homework.txt'] }),
+      task('t-music', '~/Music', 'Go to Music. Read song.txt.', 'Ve a Music. Lee song.txt.', 'cat song.txt', (r, sh) => here(sh, '~/Music') && did(r, 'cat', c => c.out.includes('la la la')), { use:['Music/song.txt'] }),
+      task('t-home', '~', 'Go home 🏠. List the files.', 'Ve a casa 🏠. Lista los archivos.', 'ls', (r, sh) => here(sh, '~') && did(r, 'ls'), { use:['Documents/', 'Music/'] }),
+      task('hunt1', '~', '🔐 Read readme. Unlock the password.', '🔐 Lee readme. Abre la contraseña.', ['cat readme', 'unlock PASSWORD'], r => did(r, 'unlock'), { lock:0, use:['lock:0'] }) ] },
 
     { id:'files', icon:'📝', t:['Folders and text files', 'Carpetas y archivos de texto'], steps:[
-      learn('l-mkdir', 'mkdir makes a folder. It means make directory. A directory is a folder.', 'mkdir crea una carpeta. Significa crear directorio. Un directorio es una carpeta.', 'mkdir robots', ''),
-      go('mkdir', 'Make a folder called robots.', 'Crea una carpeta llamada robots.', 'mkdir robots', { show:true, at:'~', ok:(r, sh) => isDir(sh, '~/robots') }),
-      go('cd2', 'Go into robots.', 'Entra a robots.', 'cd robots', { at:'~', use:['robots/'], idea:['Use the command that goes into a folder.', 'Usa el comando que entra a una carpeta.'], ok:(r, sh) => here(sh, '~/robots') }),
-      learn('l-touch', 'touch makes an empty file. A text file ends in .txt.', 'touch crea un archivo vacío. Un archivo de texto termina en .txt.', 'touch plan.txt', ''),
-      go('touch', 'Make an empty file called plan.txt.', 'Crea un archivo vacío llamado plan.txt.', 'touch plan.txt', { show:true, at:'~/robots', use:['robots/'], ok:(r, sh) => text(sh, PLAN) != null }),
-      learn('l-echo', 'echo and > put words in a file. Careful: > replaces what was there.', 'echo y > ponen palabras en un archivo. Cuidado: > reemplaza lo que había.', 'echo "Hi" > plan.txt', ''),
-      go('echo', 'Put the word Hi in plan.txt.', 'Pon la palabra Hi en plan.txt.', 'echo "Hi" > plan.txt', { show:true, at:'~/robots', use:['robots/'], ok:(r, sh) => has(sh, 'hi') }),
-      go('cat2', 'Read plan.txt to check it.', 'Lee plan.txt para revisarlo.', 'cat plan.txt', { at:'~/robots', use:['robots/plan.txt'], idea:['Use the command that shows what is in a file.', 'Usa el comando que muestra lo que hay en un archivo.'], ok:r => did(r, 'cat', c => c.args.some(a => /plan\.txt$/.test(a))) }),
-      learn('l-add', 'Two arrows >> add words to the end. The old words stay.', 'Dos flechas >> agregan palabras al final. Las palabras de antes se quedan.', 'echo "Bye" >> plan.txt', ''),
-      go('add', 'Add the word Bye to the end of plan.txt. Keep Hi.', 'Agrega la palabra Bye al final de plan.txt. Deja Hi.', 'echo "Bye" >> plan.txt', { show:true, at:'~/robots', use:['robots/plan.txt'], ok:(r, sh) => has(sh, 'hi') && has(sh, 'bye'),
-        fix:sh => { if(!isDir(sh, '~/robots') || has(sh, 'hi')) return null; sh.write('', PLAN, 'Hi\n'); return ['Oops, Hi is gone! One > replaces everything. Hi is back. Try again with two: >>', '¡Ups, se borró Hi! Un > reemplaza todo. Hi está de regreso. Intenta otra vez con dos: >>']; } }),
-      go('cat3', 'Read plan.txt again. Do you see both words?', 'Lee plan.txt otra vez. ¿Ves las dos palabras?', 'cat plan.txt', { at:'~/robots', use:['robots/plan.txt'], idea:['Use cat and the name of the file.', 'Usa cat y el nombre del archivo.'], ok:r => did(r, 'cat', c => c.args.some(a => /plan\.txt$/.test(a))) }),
-      ask('q-add', 'plan.txt has words in it. You want to ADD more and keep the old ones. What do you use?', 'plan.txt tiene palabras. Quieres AGREGAR más y dejar las de antes. ¿Qué usas?', ['>', '>>', '..'], 1, ['>> adds to the end. One > replaces everything.', '>> agrega al final. Un > reemplaza todo.']),
-      learn('l-nano', 'nano opens a file so you can write in it. Ctrl+S saves. Ctrl+X goes back.', 'nano abre un archivo para escribir en él. Ctrl+S guarda. Ctrl+X regresa.', 'nano plan.txt', ''),
-      go('nano', 'Open plan.txt. Add 2 lines about your robot. Save and exit.', 'Abre plan.txt. Agrega 2 líneas sobre tu robot. Guarda y sal.', 'nano plan.txt', { show:true, at:'~/robots', use:['robots/plan.txt'], type:'Hi\nBye\nMy robot is blue.\nMy robot can dance.', ok:(r, sh) => did(r, 'nano') && (text(sh, PLAN) || '').split('\n').filter(l => l.trim() && !/^\s*(hi|bye)\s*$/i.test(l)).length >= 2 }),
-      go('cat4', 'Read your robot plan.', 'Lee el plan de tu robot.', 'cat plan.txt', { at:'~/robots', use:['robots/plan.txt'], idea:['Use cat and the name of the file.', 'Usa cat y el nombre del archivo.'], ok:r => did(r, 'cat', c => c.args.some(a => /plan\.txt$/.test(a))) }),
-      learn('l-quotes', 'Some file names have spaces. Put quotes " " around the whole name.', 'Algunos nombres de archivo tienen espacios. Pon comillas " " alrededor del nombre completo.', 'cat "my best song"', 'la la la'),
-      go('hunt2', '🔐 Hunt 2: The password is in a file called "open this file". Find it. Then type unlock and the password.', '🔐 Búsqueda 2: La contraseña está en un archivo llamado "open this file". Encuéntrala. Luego escribe unlock y la contraseña.', ['cat "open this file"', 'unlock PASSWORD'], { at:'~', lock:1, use:['lock:1'], idea:['First go back to 🏠 with cd .. Then use cat. Put quotes around the whole name.', 'Primero regresa a 🏠 con cd .. Luego usa cat. Pon comillas alrededor del nombre completo.'], ok:r => did(r, 'unlock') }) ] }
+      task('t-mkdir', '~', 'Make a folder: robots', 'Crea una carpeta: robots', 'mkdir robots', (r, sh) => isDir(sh, '~/robots')),
+      task('t-touch', '~/robots', 'Go to robots. Make a file: plan.txt', 'Ve a robots. Crea un archivo: plan.txt', 'touch plan.txt', (r, sh) => text(sh, PLAN) != null, { use:['robots/'] }),
+      task('t-echo', '~/robots', 'Write Hi in plan.txt. Read it.', 'Escribe Hi en plan.txt. Léelo.', ['echo "Hi" > plan.txt', 'cat plan.txt'], (r, sh) => has(sh, 'hi') && readPlan(r), { use:['robots/'] }),
+      task('t-add', '~/robots', 'Add Bye to plan.txt. Read it.', 'Agrega Bye a plan.txt. Léelo.', ['echo "Bye" >> plan.txt', 'cat plan.txt'], (r, sh) => has(sh, 'hi') && has(sh, 'bye') && readPlan(r), { use:['robots/plan.txt'],
+        fix:sh => { if(!isDir(sh, '~/robots') || has(sh, 'hi')) return null; sh.write('', PLAN, 'Hi\n'); return ['> erased Hi. Use >>', '> borró Hi. Usa >>']; } }),
+      task('t-nano', '~/robots', 'Open plan.txt in nano. Add 2 lines about your robot.', 'Abre plan.txt en nano. Agrega 2 líneas sobre tu robot.', 'nano plan.txt', (r, sh) => did(r, 'nano') && (text(sh, PLAN) || '').split('\n').filter(l => l.trim() && !/^\s*(hi|bye)\s*$/i.test(l)).length >= 2, { use:['robots/plan.txt'], type:'Hi\nBye\nMy robot is blue.\nMy robot can dance.' }),
+      task('t-fav', '~/Music', 'Go to Music. Write a song name in favorite.txt.', 'Ve a Music. Escribe el nombre de una canción en favorite.txt.', 'echo "Happy Birthday" > favorite.txt', (r, sh) => !!(text(sh, '~/Music/favorite.txt') || '').trim(), { use:['Music/'] }),
+      task('hunt2', '~', '🔐 Read "open this file". Unlock the password.', '🔐 Lee "open this file". Abre la contraseña.', ['cat "open this file"', 'unlock PASSWORD'], r => did(r, 'unlock'), { lock:1, use:['lock:1'] }) ] }
   ];
   const STEPS = LESSONS.flatMap((L, i) => L.steps.map(s => ({ ...s, lesson:i })));
   const ours = new Set([...Object.keys(FILES).map(p => p.split('/')[1]), ...LOCKS]);
@@ -82,8 +72,14 @@
     if(!args.length) return say('Type the password too. · Escribe también la contraseña: unlock red-tiger-123', 'tip');
     if(args.join(' ').trim().toLowerCase() !== pwOf(user, s.lock)) return say('🔒 Wrong password. Keep looking! · Contraseña incorrecta. ¡Sigue buscando!', 'err');
     io.write('🔓 Unlocked! · ¡Abierto!\n', 'win'); return 0; } });
-  const COMMANDS = ['pwd', 'ls', 'cd', 'cat', 'unlock', 'mkdir', 'touch', 'echo', 'nano'];
-  const DONE = ['🏆 You can use the command line!', '¡Ya sabes usar la línea de comandos!', 'Keep going: make more folders and files. They save by themselves.', 'Sigue: crea más carpetas y archivos. Se guardan solos.'];
-  const API = { LESSONS, STEPS, START, need, ours, FILES, unlock, pwOf, COMMANDS, DONE };
+  // the list at the side: [what to type, English, Spanish]
+  const COMMANDS = [
+    ['pwd', 'where am I?', '¿dónde estoy?'], ['ls', 'list files', 'listar archivos'], ['cd NAME', 'go in', 'entrar'], ['cd ..', 'go back', 'regresar'],
+    ['cat FILE', 'read', 'leer'], ['cat "FILE NAME"', 'name with spaces', 'nombre con espacios'], ['unlock PASSWORD', 'open a lock', 'abrir un candado'],
+    ['mkdir NAME', 'new folder', 'carpeta nueva'], ['touch FILE', 'new file', 'archivo nuevo'], ['echo "WORDS" > FILE', 'write', 'escribir'],
+    ['echo "WORDS" >> FILE', 'add', 'agregar'], ['nano FILE', 'edit', 'editar']
+  ].map(([c, en, es]) => ['', en, es, c]);
+  const DONE = ['🏆 You did it!', '¡Lo lograste!', '', ''];
+  const API = { LESSONS, STEPS, way, START, need, ours, FILES, unlock, pwOf, COMMANDS, DONE };
   if(typeof module !== 'undefined' && module.exports) module.exports = API; else root.CMDLAB = API;
 })(typeof window !== 'undefined' ? window : this);

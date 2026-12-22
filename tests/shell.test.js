@@ -215,10 +215,8 @@ test('Command Line Lab: every step can be done with its own commands, from the s
       step = s; assert.ok(s.en && s.es, s.id);
       if(wiped){ await sh.run('cd'); await sh.run('rm -rf *'); }
       LAB.need(sh, s.use);
-      if(s.k === 'ask') assert.ok(s.options.length === 3 && s.options[s.right] && s.why[0] && s.why[1], s.id);
-      if(s.k !== 'do') continue;
-      assert.ok(s.show || s.idea, s.id + ' has no hint'); type = s.type || '';
-      if(s.at && sh.cwd !== sh.abs(s.at)) assert.strictEqual((await sh.run('cd ' + s.at)).cmds[0].code, 0, s.id);
+      assert.ok(s.k === 'do' && !s.show && s.cmds.length && s.en.split(' ').length <= 11, s.id + ': a short task'); type = s.type || '';
+      if(s.to){ for(const c of LAB.way(sh, s.to)) assert.strictEqual((await sh.run(c)).cmds[0].code, 0, s.id + ' ' + c); assert.strictEqual(sh.cwd, sh.abs(s.to)); }
       let good = false; for(const c of s.cmds){ const r = await sh.run(c.replace('PASSWORD', LAB.pwOf('ana', s.lock || 0))); if(s.ok(r, sh)) good = true; }
       assert.ok(good, s.id + (wiped ? ' (files gone)' : '')); if(s.fix) assert.ok(!s.fix(sh), s.id);
     }
@@ -229,6 +227,6 @@ test('Command Line Lab: a wrong password stays locked, and one > in place of two
   LAB.need(sh, step.use); const code = async l => (await sh.run(l)).cmds[0].code;
   assert.strictEqual(await code('unlock ' + LAB.pwOf('ana', 0)), 1); assert.strictEqual(await code('unlock'), 1); assert.notStrictEqual(await code('cat open this file'), 0);
   assert.strictEqual(await code('unlock ' + LAB.pwOf('ana', 1)), 0); assert.notStrictEqual(LAB.pwOf('ana', 1), LAB.pwOf('leo', 1));
-  step = LAB.STEPS.find(s => s.id === 'add'); LAB.need(sh, step.use); await sh.run('echo "Bye" > robots/plan.txt');
+  step = LAB.STEPS.find(s => s.id === 't-add'); LAB.need(sh, step.use); await sh.run('echo "Bye" > robots/plan.txt');
   assert.ok(step.fix(sh)); assert.strictEqual(sh.node('~/robots/plan.txt').f, 'Hi\n');
 });
