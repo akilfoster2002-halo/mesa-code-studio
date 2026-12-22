@@ -1022,3 +1022,22 @@ test('edit history: Python labs, notes and files keep timestamped copies a teach
   const v = await (await call(t, '/admin/history/ana/' + encodeURIComponent('py:histlab') + '/' + vs[0].id)).json();
   assert.match(v.text, /print\(add\(1, 2\)\)/);                                   // the newest text
 });
+
+test('hackathon: teams are the teacher\'s, a student sees only their own team until every game is played', async () => {
+  const T = (await login('teach', 'apple-pear')).cookie, A = (await login('ana', 'tiger42')).cookie, B = (await login('ben', 'owl11')).cookie, C = (await login('cara', 'fox77')).cookie, D = (await login('dev', 'bear55')).cookie;
+  const put = (c, p, b) => call(c, p, { method:'PUT', body:JSON.stringify(b) }), get = async (c, p) => { const r = await call(c, p); return { status:r.status, body:await r.json() }; };
+  assert.strictEqual((await get(A, '/hack')).status, 403, 'hidden until the teacher shows it');
+  assert.ok((await put(A, '/hack/2', { phase:'play' })).status >= 400);
+  assert.strictEqual((await put(T, '/hack/2', { teams:[['ana', 'ana', null, null]] })).status, 400); assert.strictEqual((await put(T, '/hack/2', { teams:[['cara', null, null, null]] })).status, 400);
+  assert.strictEqual((await put(T, '/hack/2', { teams:[['ana', 'ben', null, null], ['dev', null, null, null]] })).status, 200);
+  assert.strictEqual((await put(T, '/room/2/work/pyhack', { hidden:false })).status, 200);
+  let x = (await get(T, '/hack/2')).body; assert.ok(x.open); assert.strictEqual(x.teams.length, 2, 'showing the item keeps the teams');
+  for(const [c, code] of [[A, 'print("ana room")\n'], [D, 'print("dev room")\n']]) assert.strictEqual((await put(c, '/learn', { data:{ py:{ code:{ hack:code } } } })).status, 200);
+  await new Promise(r => setTimeout(r, 4100));
+  assert.strictEqual((await put(B, '/hack', { name:'  The   Keys ' })).status, 200);
+  x = await get(B, '/hack'); assert.strictEqual(x.body.team.me, 1); assert.strictEqual(x.body.team.name, 'The Keys'); assert.strictEqual(x.body.team.rooms[0].code, 'print("ana room")\n'); assert.ok(!JSON.stringify(x.body).includes('dev room'));
+  assert.strictEqual((await get(C, '/hack')).status, 403, 'another period');
+  await put(T, '/hack/2', { phase:'play' }); x = (await get(B, '/hack')).body; assert.deepStrictEqual(x.games.map(g => g.rooms[0]), ['print("ana room")\n', 'print("dev room")\n']);
+  assert.strictEqual((await put(B, '/hack', { name:'Late' })).status, 423); assert.ok(!('hack' in (await get(A, '/room/2')).body), 'usernames of the teams are not in the class page');
+  await put(T, '/room/2/work/pyhack', { hidden:true });
+});

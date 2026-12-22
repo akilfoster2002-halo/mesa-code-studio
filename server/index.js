@@ -246,6 +246,7 @@ function serveStatic(req, res, pathname){
   if(pathname === '/hunt' || pathname === '/hunt/') pathname = '/terminal.html';   // Password Hunt: the same page with levels (js/hunt-levels.js)
   if(pathname === '/cmdline' || pathname === '/cmdline/') pathname = '/terminal.html';   // Command Line Class: the same page with lessons (js/cmd-lessons.js)
   if(pathname === '/commands' || pathname === '/commands/') pathname = '/terminal.html';   // Command Line Lab: the same page with two parts (js/cmd-lab.js)
+  if(pathname === '/hackathon' || pathname === '/hackathon/') pathname = '/hackathon.html';   // Escape Room Hackathon: teams of 4, one room each (js/hack.js)
   if(pathname === '/cmdquiz' || pathname === '/cmdquiz/') pathname = '/terminal.html';   // Command Line Quiz: the same page with questions (js/cmd-quiz.js)
   if(pathname === '/house' || pathname === '/house/') pathname = '/terminal.html';   // Escape the House: the same page with rooms (js/house-rooms.js)
   if(pathname === '/terminal' || pathname === '/terminal/') pathname = '/terminal.html';   // Terminal: a pretend command line with missions
@@ -287,6 +288,7 @@ function serveStatic(req, res, pathname){
 }
 
 /* ------------------------------------------------------------------ api */
+const HACK = require('../public/js/hack.js'), hackSeen = new Map();      // hackSeen: a student's room, for a few seconds (every teammate asks for it)
 async function api(req, res, url){
   const p = url.pathname.split('/').filter(Boolean).slice(1);   // after 'api'
   const m = req.method;
@@ -475,7 +477,7 @@ async function api(req, res, url){
     if(!/^[\w-]{1,20}$/.test(period)) return send(res, 400, { error:'period' });
     const cls = (await store.getClass(period) || {}).data || {};
     const room = { posts:Array.isArray(cls.posts) ? cls.posts : [], work:cls.work && typeof cls.work === 'object' ? cls.work : {},
-      assignments:Array.isArray(cls.assignments) ? cls.assignments : [], ...(cls.quiz ? { quiz:true } : {}), ...(cls.quizOnly ? { quizOnly:cls.quizOnly } : {}), ...(Array.isArray(cls.quizFree) ? { quizFree:cls.quizFree } : {}), ...(cls.quizStarted ? { quizStarted:true } : {}),
+      assignments:Array.isArray(cls.assignments) ? cls.assignments : [], ...(cls.quiz ? { quiz:true } : {}), ...(cls.quizOnly ? { quizOnly:cls.quizOnly } : {}), ...(Array.isArray(cls.quizFree) ? { quizFree:cls.quizFree } : {}), ...(cls.quizStarted ? { quizStarted:true } : {}), ...(cls.hack ? { hack:cls.hack } : {}),      // hack: the hackathon's teams, kept when the class is saved (students get theirs from /api/hack)
       ...(cls.reviews && typeof cls.reviews === 'object' ? { reviews:cls.reviews } : {}) };      // the teacher's Review grades (never sent to students)
     // an assignment with `to` (usernames) is only for those students; without it, the whole class
     const isFor = (a, username) => !Array.isArray(a.to) || !a.to.length || a.to.includes(username);
@@ -733,6 +735,50 @@ async function api(req, res, url){
     }
     // take a game off my Game Feedback list (my own slip on it goes too)
     if(m === 'DELETE'){ await store.deleteFeedback(pr.id, user.username); return send(res, 200, { ok:true }); }
+  }
+
+  /* ESCAPE ROOM HACKATHON (/hackathon): cs_classes data.hack = { phase:'plan'|'code'|'play', teams:[{ name, slots:[username|null ×4] }] }
+       GET /api/hack            student: the phase, my team (first names and rooms); in 'play', every team's game too
+       PUT /api/hack { name }   student: my team's name, while planning
+       GET /api/hack/:period    teacher: teams, students and code      PUT { phase, teams:[[username|null ×4]] } */
+  if(p[0] === 'hack' && !p[2]){
+    const period = String((teacher ? p[1] : user.period) || ''), test = user.username === 'student2';
+    if(!/^[\w-]{1,20}$/.test(period) || !teacher && p[1]) return send(res, 400, { error:'period' });
+    const read = async () => { const c = (await store.getClass(period) || {}).data || {}, k = c.hack || {}; return { c, open:((c.work || {}).pyhack || {}).hidden === false, phase:['code', 'play'].includes(k.phase) ? k.phase : 'plan', teams:Array.isArray(k.teams) ? k.teams : [] }; };
+    const change = fn => withLearn('class:' + period, async () => { const x = await read(), k = fn(x); if(k) await store.saveClass(period, { ...x.c, hack:k }); return read(); });
+    const codeOf = async names => Object.fromEntries(await Promise.all(names.map(async u => { const was = hackSeen.get(u); if(was && Date.now() - was.at < 4000) return [u, was.code];
+      const code = String((((((await store.getLearn(u)) || {}).data || {}).py || {}).code || {}).hack || ''); hackSeen.set(u, { code, at:Date.now() }); return [u, code]; })));
+    if(teacher){
+      const kids = (await store.listUsers()).filter(u => u.role === 'student' && !u.disabled && String(u.period) === period), known = new Set(kids.map(u => u.username));
+      let x;
+      if(m === 'PUT'){
+        const b = await readJSON(req, 20000), seen = new Set();
+        if('phase' in b && !['plan', 'code', 'play'].includes(b.phase)) return send(res, 400, { error:'phase' });
+        if('teams' in b && !(Array.isArray(b.teams) && b.teams.length <= 15 && b.teams.every(t => Array.isArray(t) && t.length === 4 && t.every(u => u === null || known.has(u) && !seen.has(u) && seen.add(u))))) return send(res, 400, { error:'teams' });
+        x = await change(x => ({ phase:b.phase || x.phase, teams:b.teams ? b.teams.map((slots, i) => ({ name:(x.teams[i] || {}).name || '', slots })) : x.teams }));
+      } else if(m === 'GET') x = await read(); else return send(res, 405, { error:'method' });
+      return send(res, 200, { open:x.open, phase:x.phase, teams:x.teams, students:kids.map(u => ({ username:u.username, name:u.name })).sort((a, b) => a.name.localeCompare(b.name)), code:await codeOf(x.teams.flatMap(t => t.slots).filter(Boolean)) });
+    }
+    let x = await read(); if(!x.open && !test) return send(res, 403, { error:'closed' });
+    const mine = () => x.teams.findIndex(t => t.slots.includes(user.username));
+    if(m === 'PUT'){
+      const name = String((await readJSON(req, 1000)).name || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+      if(mine() < 0) return send(res, test ? 200 : 404, test ? { name } : { error:'team' });
+      if(x.phase !== 'plan') return send(res, 423, { error:'phase' });
+      await change(x => ({ phase:x.phase, teams:x.teams.map(t => t.slots.includes(user.username) ? { ...t, name } : t) }));
+      return send(res, 200, { name });
+    }
+    if(m !== 'GET') return send(res, 405, { error:'method' });
+    const n = mine();
+    if(n < 0){       // the test account tries it alone, with the sample rooms for a team
+      if(!test) return send(res, 200, { phase:x.phase, team:null });
+      const code = await codeOf([user.username]);
+      return send(res, 200, { demo:true, phase:'code', team:{ n:1, name:'Test Team', me:0, rooms:HACK.ROOMS.map((r, i) => i ? { name:['', 'Leo', 'Mia', 'Sam'][i], code:r.example } : { name:'Me', code:code[user.username] }) } });
+    }
+    const users = new Map((await store.listUsers()).map(u => [u.username, u])), first = u => String((users.get(u) || {}).name || u).split(' ')[0], t = x.teams[n];
+    const code = await codeOf((x.phase === 'play' ? x.teams.flatMap(t => t.slots) : t.slots).filter(Boolean));
+    return send(res, 200, { phase:x.phase, team:{ n:n + 1, name:t.name || '', me:t.slots.indexOf(user.username), rooms:t.slots.map(u => u ? { name:first(u), code:code[u] } : null) },
+      ...(x.phase === 'play' ? { games:x.teams.map((t, i) => ({ n:i + 1, name:t.name || '', rooms:t.slots.map(u => u && HACK.started(0, code[u]) ? code[u] : null) })).filter(g => g.rooms.some(Boolean)) } : {}) });
   }
 
   if(p[0] === 'learn' && !p[1]){

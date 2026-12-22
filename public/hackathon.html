@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- =====================================================================
+     ESCAPE ROOM HACKATHON. Teams of 4; every student codes one room, and the rooms play as one game (js/hack.js).
+     phase: plan (team, team name, sample game) → code (my room, my team's rooms, the team game) → play (every team's game).
+     Teacher: the same page shows the teams by period; click two places to swap them.
+     ===================================================================== -->
+<title>Escape Room Hackathon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='1' width='14' height='14' rx='3' fill='%233776ab'/%3E%3C/svg%3E">
+<style>
+  :root{ --bg:#f4f6fb; --ink:#1d2b4f; --panel:#1e2433; --code:#e8ecf5; --blue:#3776ab; --yellow:#ffd43b; --green:#237d3b; --muted:#5b6b8c; }
+  *{ box-sizing:border-box; } [hidden]{ display:none !important; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:17px/1.4 system-ui, sans-serif; }
+  header{ display:flex; align-items:center; gap:14px; padding:10px 16px; background:var(--blue); color:#fff; } header a{ color:#fff; text-decoration:none; font-weight:600; } header h1{ font-size:18px; margin:0; flex:1; }
+  main{ max-width:1300px; margin:0 auto; padding:14px 16px 80px; }
+  .es{ color:var(--muted); font-size:14px; font-weight:400; }
+  .card{ background:#fff; border-radius:12px; padding:14px 16px; margin:0 0 14px; } .card h2{ margin:0 0 8px; font-size:20px; }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .grow{ flex:1; }
+  .btn{ border:0; border-radius:8px; padding:9px 16px; font:inherit; font-weight:700; cursor:pointer; background:#e6ebf5; color:var(--ink); } .btn.go{ background:var(--green); color:#fff; } .btn.on{ background:var(--blue); color:#fff; } .btn.stop{ background:#b3261e; color:#fff; }
+  :focus-visible{ outline:3px solid #f0a020; outline-offset:2px; }
+  .rooms{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:12px; }
+  .room{ text-align:left; border:2px solid #d5deec; border-radius:12px; background:#fff; color:var(--ink); padding:10px 12px; font:inherit; } button.room{ cursor:pointer; } .room b{ display:block; } .room.me{ background:#fff8dc; } .room.on{ border-color:var(--blue); box-shadow:0 0 0 2px var(--blue); } .room.off{ opacity:.55; }
+  .dots{ letter-spacing:2px; }
+  .work{ display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:14px; align-items:start; }
+  .goals{ list-style:none; margin:0 0 10px; padding:0; } .goals li{ padding:4px 0; } .goals .ok{ color:var(--green); font-weight:700; }
+  code, pre, textarea, .out, .out input{ font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; } code{ background:#eef4fb; padding:1px 6px; border-radius:5px; }
+  .ed{ position:relative; display:flex; background:var(--panel); border-radius:10px; height:400px; overflow:hidden; margin:10px 0; }
+  .nums{ width:44px; padding:10px 8px 10px 0; overflow:hidden; color:#8a94ad; text-align:right; font:600 16px/1.5 "Ubuntu Mono", ui-monospace, Menlo, monospace; } .nums i{ display:block; font-style:normal; } .nums .bad{ background:#b3261e; color:#fff; }
+  .code{ position:relative; flex:1; } .code textarea, .code pre{ position:absolute; inset:0; margin:0; border:0; padding:10px 12px; white-space:pre; tab-size:4; letter-spacing:0; }
+  .code pre{ overflow:hidden; color:var(--code); pointer-events:none; } .code textarea{ width:100%; height:100%; resize:none; background:transparent; color:transparent; caret-color:#fff; overflow:auto; outline:0; } .code textarea::selection{ background:rgba(120,160,255,.4); color:transparent; }
+  .ed:focus-within{ box-shadow:0 0 0 3px #f0a020; }
+  .s{ color:#9be37c; } .f{ color:#6cb6ff; } .n{ color:#ffb86b; } .o{ color:#ff79c6; } .c{ color:#9aa5bf; } .k{ color:#c792ea; }
+  .out{ background:#111722; color:var(--code); border-radius:10px; height:430px; overflow:auto; padding:12px; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; } .out .err{ color:#ff9d94; } .out .ans{ color:var(--yellow); } .out .tip{ color:#a9b4cc; } .out input{ background:#26304a; color:var(--yellow); border:1px solid #6c7a9c; border-radius:4px; padding:2px 6px; width:60%; }
+  pre.ex{ background:var(--panel); color:var(--code); border-radius:10px; padding:12px; overflow:auto; margin:10px 0; }
+  .teams{ display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:12px; } .slot{ display:flex; gap:8px; width:100%; text-align:left; border:2px solid #d5deec; border-radius:8px; background:#fff; color:var(--ink); padding:7px 10px; margin-top:6px; font:inherit; cursor:pointer; } .slot.sel{ border-color:#f0a020; background:#fff8dc; } .slot .grow{ overflow-wrap:anywhere; }
+  .bench .slot{ width:auto; display:inline-flex; margin-right:6px; }
+  input.name{ font:inherit; font-weight:700; border:2px solid #aab6cc; border-radius:8px; padding:8px 12px; min-width:240px; }
+  @media(max-width:850px){ .work{ grid-template-columns:minmax(0, 1fr); } .rooms{ grid-template-columns:repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header><a href="/">◀ Classroom</a><h1>🗝️ Escape Room Hackathon</h1><span id="who"></span></header>
+<main id="main"></main>
+<script src="/js/supports.js"></script>
+<script src="/js/autosave.js"></script>
+<script src="/js/pyrun.js?v=1"></script>
+<script src="/js/hack.js?v=1"></script>
+<script src="/js/hack-page.js?v=1"></script>
+<script src="/js/quizguard.js"></script>
+</body>
+</html>
