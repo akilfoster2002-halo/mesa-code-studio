@@ -4,10 +4,11 @@
    The same page is Password Hunt (/hunt): levels from hunt-levels.js,
    Escape the House (/house): rooms from house-rooms.js,
    Command Line Class (/cmdline): lessons from cmd-lessons.js,
-   and Command Line Lab (/commands): the same kind of lessons, from cmd-lab.js.
+   Command Line Lab (/commands): the same kind of lessons, from cmd-lab.js,
+   and Command Line Quiz (/cmdquiz): questions from cmd-quiz.js.
    ===================================================================== */
 (function(){
-const $ = id => document.getElementById(id), HUNTING = /^\/hunt\b/.test(location.pathname), ESCAPING = /^\/house\b/.test(location.pathname), LAB = /^\/commands\b/.test(location.pathname), CLASS = LAB || /^\/cmdline\b/.test(location.pathname), LESSONSET = LAB ? CMDLAB : CMDCLASS, KEY = LAB ? 'commands' : CLASS ? 'cmdline' : HUNTING ? 'hunt' : ESCAPING ? 'house' : 'terminal';
+const $ = id => document.getElementById(id), HUNTING = /^\/hunt\b/.test(location.pathname), ESCAPING = /^\/house\b/.test(location.pathname), LAB = /^\/commands\b/.test(location.pathname), EXAM = /^\/cmdquiz\b/.test(location.pathname), CLASS = LAB || /^\/cmdline\b/.test(location.pathname), LESSONSET = LAB ? CMDLAB : CMDCLASS, KEY = EXAM ? 'cmdquiz' : LAB ? 'commands' : CLASS ? 'cmdline' : HUNTING ? 'hunt' : ESCAPING ? 'house' : 'terminal';
 const { MISSIONS } = SHELLMISSIONS, { LEVELS } = HUNT;
 function h(tag, attrs, ...kids){
   const el = document.createElement(tag);
@@ -33,7 +34,7 @@ function terminal(me, st, changed, ran){
 
   let busy = false, answer = null, at = null, draft = '', kill = null;
   function write(t, cls){
-    if(!t) return;
+    if(!t || (st.quiet && cls === 'tip')) return;      // quiet: no tips (a quiz)
     const l = out.lastChild; if(l && l.className === (cls || '') && l.textContent.length < 4000) l.append(t); else out.append(h('span', { class:cls || '' }, t));
     while(out.childNodes.length > 1500) out.firstChild.remove();
     scroll.scrollTop = scroll.scrollHeight;
@@ -146,7 +147,7 @@ function terminal(me, st, changed, ran){
 
   write('Type a command and press Enter. ', ''); write('Escribe un comando y presiona Enter.\n', 'tip');
   ready();
-  return { box, sh, write, focus:() => inp.focus({ preventScroll:true }), refresh:() => { if(!busy) ready(); }, get busy(){ return busy; } };
+  return { box, sh, write, clear:() => out.replaceChildren(), focus:() => inp.focus({ preventScroll:true }), refresh:() => { if(!busy) ready(); }, get busy(){ return busy; } };
 }
 
 /* the folders as a list, with the one you are in marked (and 🎯 the one the task is in); hidden ones only once you are inside */
@@ -388,6 +389,70 @@ async function lessons(me){
   show(at, true);
 }
 
+/* ------------------------------------------------------------ Command Line Quiz (/cmdquiz): questions from cmd-quiz.js, one at a time */
+async function exam(me){
+  const main = $('main'), saved = h('span', { class:'es', role:'status' }); main.className = 'quiz';
+  // until the teacher shows it to the class, only the test account can open it
+  if(me.username !== 'student2'){
+    let shown = false; try { const r = await fetch('/api/room/' + encodeURIComponent(me.period), { credentials:'same-origin' }); shown = r.ok && ((((await r.json()).work || {}).pycmdquiz || {}).hidden === false); } catch(e){}
+    if(!shown) return main.append(h('div', { class:'card login' }, '🔒 Not open yet. · Todavía no está abierto.'));
+  }
+  const AS = AUTOSAVE.learn(me.username, { status:AUTOSAVE.show(saved) }); let closed = false;
+  try { closed = (await AS.load()).closed.includes(KEY); } catch(e){ AUTOSAVE.loadFail(main); return; }
+  if(AS.data.in[KEY]) return main.append(h('div', { class:'card login' }, '✅ Submitted! · ¡Entregado!'));
+  if(closed) return main.append(h('div', { class:'card login' }, '🔒 This quiz is locked. · Este examen está cerrado.'));
+  let a = {}; try { a = JSON.parse(AS.data.code[KEY]) || {}; } catch(e){}
+  a.mc = a.mc || {}; a.act = a.act || {};
+  const Q = CMDQUIZ.quiz(me.username), ALL = [...Q.mc.map(q => ({ ...q, k:'mc' })), ...Q.act.map(q => ({ ...q, k:'act' }))];
+  let at = 0, T = null; const isDone = q => q.k === 'mc' ? !!a.mc[q.id] : !!(a.act[q.id] && a.act[q.id].cmds.length);
+  const save = () => AS.code(KEY, JSON.stringify(a)), card = h('section', { class:'card mis' }), dots = h('div', { class:'qdots' });
+  const keep = (sh, line) => { const q = ALL[at]; if(q.k !== 'act') return; const was = a.act[q.id] || { cmds:[] }; a.act[q.id] = { ...was, fs:sh.pack(), cwd:sh.cwd, cmds:line ? [...was.cmds, line.slice(0, 120)].slice(-40) : was.cmds }; };
+  T = terminal(me, { fs:Q.act[0].files, extra:{ unlock:CMDQUIZ.unlock }, only:() => CMDQUIZ.ONLY, quiet:true }, () => {}, (r, sh) => {
+    SUP.progress(); const q = ALL[at]; if(q.k !== 'act' || !r.line.trim()) return;
+    keep(sh, r.line); Object.assign(a.act[q.id], CMDQUIZ.note(q, r, sh, a.act[q.id].x)); save(); draw();
+  });
+  const fresh = q => { T.sh.load(q.files); T.clear(); T.refresh(); };
+  function open(i, focus){
+    if(T.busy) return; at = i; const q = ALL[at], was = a.act[q.id]; T.box.hidden = q.k !== 'act'; main.classList.toggle('one', q.k !== 'act'); if(list) list.hidden = q.k !== 'act';
+    if(q.k === 'act'){ T.sh.load(was ? was.fs : q.files, was && was.cwd); T.clear(); T.refresh(); }
+    draw(); SUP.progress(); if(q.k === 'act') T.focus(); else if(focus) card.querySelector('.opt')?.focus({ preventScroll:true });
+  }
+  async function submit(){
+    if(T.busy) return; const left = ALL.filter(q => !isDone(q)).length;
+    if(!confirm((left ? left + ' blank · ' + left + ' sin contestar\n\n' : '') + 'Submit? · ¿Entregar?')) return;
+    if(await AS.put({ code:{ [KEY]:JSON.stringify(a) }, in:{ [KEY]:true } })) main.replaceChildren(h('div', { class:'card login' }, '✅ Submitted! · ¡Entregado!'));
+  }
+  function draw(){
+    const q = ALL[at], end = at === ALL.length - 1;
+    dots.replaceChildren(...ALL.map((x, i) => h('button', { type:'button', class:(isDone(x) ? 'fill' : '') + (i === at ? ' now' : ''), 'aria-label':'Question ' + (i + 1) + (isDone(x) ? ', answered' : ''), 'aria-current':i === at ? 'step' : null, onclick:() => open(i, true) }, String(i + 1))));
+    card.replaceChildren(dots, SUP.gloss(h('div', { class:'do' }, q.en)) || h('div', { class:'do' }, q.en), h('div', { class:'es' }, q.es), SUP.sayBtns(q.en, q.es) || '', q.code ? h('pre', { class:'ex' }, q.code) : '',
+      q.k === 'mc' ? h('div', { class:'opts', role:'group' }, ...q.options.map(o => h('button', { type:'button', class:'opt' + (a.mc[q.id] === o ? ' pick' : ''), 'aria-pressed':String(a.mc[q.id] === o), onclick:() => { a.mc[q.id] = o; save(); draw(); } }, h('code', {}, o))))
+        : h('div', { class:'row' }, h('button', { class:'btn', type:'button', onclick:() => { if(T.busy) return; delete a.act[q.id]; fresh(q); save(); draw(); T.focus(); } }, '↻ Start over · Otra vez')),
+      h('div', { class:'row' }, h('button', { class:'btn', type:'button', disabled:!at, 'aria-label':'Back', onclick:() => open(at - 1, true) }, '◀'), h('span', { class:'grow' }), saved,
+        end ? h('button', { class:'btn go', type:'button', onclick:submit }, '📤 Submit · Entregar') : h('button', { class:'btn go', type:'button', onclick:() => open(at + 1, true) }, isDone(q) ? 'Next · Siguiente ▶' : 'Skip · Saltar ⏭')));
+  }
+  // the command list is an accommodation here: only for students whose supports have the cheat sheet
+  const list = me.supports && me.supports.cheat ? commandList(T.sh, CMDLAB.COMMANDS) : null;
+  main.append(h('div', { class:'side' }, card, list || ''), T.box);
+  open(Math.max(0, ALL.findIndex(q => !isDone(q))), true);
+}
+/* the teacher: scores by period; click a student for their answers */
+async function examScores(){
+  const main = $('main'); main.className = 'list'; let rows = [];
+  try { const r = await fetch('/api/admin/learn', { credentials:'same-origin' }); if(!r.ok) throw 0; rows = (await r.json()).filter(x => !x.disabled); } catch(e){ main.append(h('div', { class:'card login' }, 'Could not load the students.')); return; }
+  const periods = [...new Set(rows.map(r => r.period).filter(Boolean))].sort(); let period = periods[0];
+  const of = r => { const py = r.py || {}; let a = null; try { a = JSON.parse((py.code || {})[KEY]); } catch(e){} return { a, at:(py.in || {})[KEY] || null, g:a ? CMDQUIZ.grade(r.username, a) : null }; };
+  const one = r => { const { a, g, at } = of(r), Q = CMDQUIZ.quiz(r.username), b = a || {}; scrollTo(0, 0);
+    const row = (n, q, ok, mine, right) => h('section', { class:'card mis' + (ok ? ' did' : ''), style:'margin-top:12px' }, h('b', {}, n + '. ' + q.en + ' ' + (ok ? '✓' : '✗')), q.code ? h('pre', { class:'ex' }, q.code) : '', h('pre', { class:'made' }, mine || '(blank)'), ok ? '' : h('div', { class:'es' }, 'Right answer: ' + right));
+    main.replaceChildren(h('div', { class:'row' }, h('button', { class:'btn', type:'button', onclick:draw }, '◀ Period ' + period), h('b', {}, r.name), a ? g.total + ' / ' + CMDQUIZ.TOTAL + ' · Score ' + g.level : 'Not started', a && !at ? '(still working)' : ''),
+      ...Q.mc.map((q, i) => row(i + 1, q, (b.mc || {})[q.id] === q.right, (b.mc || {})[q.id], q.right)), ...Q.act.map((q, i) => { const w = (b.act || {})[q.id] || {}; return row(i + 6, q, w.ok, (w.cmds || []).map(c => '$ ' + c).join('\n'), q.cmds.join('  then  ')); })); };
+  const draw = () => main.replaceChildren(h('div', { class:'row' }, ...periods.map(p => h('button', { class:'btn' + (p === period ? ' go' : ''), type:'button', onclick:() => { period = p; draw(); } }, 'Period ' + p))),
+    h('table', {}, h('tr', {}, ...['Student', 'Status', 'Choice', 'Terminal', 'Total', 'Score'].map(t => h('th', {}, t))), ...rows.filter(r => r.period === period).sort((x, y) => x.name.localeCompare(y.name)).map(r => { const { a, at, g } = of(r);
+      return h('tr', {}, h('td', {}, h('button', { class:'mini', type:'button', onclick:() => one(r) }, r.name)), h('td', {}, at ? '✅ ' + String(at).slice(5, 10) : a ? 'Working' : '—'), ...(a ? [g.mc + ' / 5', g.act + ' / 10', g.total + ' / ' + CMDQUIZ.TOTAL, h('b', {}, String(g.level))] : ['—', '—', '—', '—']).map(t => h('td', {}, t))); })),
+    h('p', { class:'es' }, '5 choice (1 point) + 5 terminal (2 points) = 15. Score: 4 = 14–15 · 3 = 11–13 · 2 = 8–10 · 1 = below 8. Students do not see this.'));
+  draw();
+}
+
 /* ------------------------------------------------------------ the teacher: who did what */
 // what a student made in the house (not the notes, books and letters that come with it)
 function filesOf(fs, ours = HOUSE.ours){
@@ -414,6 +479,7 @@ async function progress(){
 if(HUNTING){ document.title = 'Password Hunt'; document.querySelector('header h1').textContent = '🔐 Password Hunt · Caza de contraseñas'; }
 if(CLASS){ document.title = 'Command Line Class'; document.querySelector('header h1').textContent = '💻 Command Line Class · Clase de la línea de comandos'; }
 if(LAB){ document.title = 'Command Line Lab'; document.querySelector('header h1').textContent = '💻 Command Line Lab'; }
+if(EXAM){ document.title = 'Command Line Quiz'; document.querySelector('header h1').textContent = '📝 Command Line Quiz'; }
 if(ESCAPING){ document.title = 'Escape the House'; document.querySelector('header h1').textContent = '🏚️ Escape the House · Escapa de la casa'; }
 (async () => {
   let me = null;
@@ -423,6 +489,7 @@ if(ESCAPING){ document.title = 'Escape the House'; document.querySelector('heade
     return;
   }
   $('who').textContent = me.name || me.username;
+  if(EXAM){ SUP.init(me, KEY); return me.role === 'teacher' ? examScores() : exam(me); }
   const list = me.role === 'teacher' && location.hash === '#progress';
   if(me.role === 'teacher'){ $('tools').append(h('a', { href:list ? location.pathname : '#progress' }, list ? (CLASS ? '💻 Lesson' : HUNTING ? '🔐 Play' : ESCAPING ? '🏚️ Play' : '⌨️ Terminal') : '👥 Progress')); addEventListener('hashchange', () => location.reload()); }
   SUP.init(me, KEY);

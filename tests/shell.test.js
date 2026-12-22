@@ -242,3 +242,24 @@ test('Command Line Lab, the castle: every student has their own, it can be solve
   }
   assert.strictEqual(seen.size, users.length);
 });
+
+/* Command Line Quiz (/cmdquiz) */
+const QUIZ = require('../public/js/cmd-quiz.js');
+test('Command Line Quiz: everyone has their own, the right commands get full points, nothing gets none', async () => {
+  const seen = new Set();
+  for(let i = 0; i < 150; i++){
+    const u = 'kid' + i, Q = QUIZ.quiz(u), a = { mc:{}, act:{} }; assert.strictEqual(Q.mc.length + Q.act.length, 10); seen.add(JSON.stringify([Q.mc, Q.act]));
+    for(const q of Q.mc){ assert.ok(new Set(q.options).size === 3 && q.options.includes(q.right), q.id); a.mc[q.id] = q.right; }
+    for(const q of Q.act){
+      const sh = new Shell({ user:u, files:q.files, host:{ write(){}, clear(){} }, extra:{ unlock:QUIZ.unlock }, only:() => QUIZ.ONLY }); let w = QUIZ.note(q, await sh.run('pwd'), sh); assert.ok(!w.ok, q.id);
+      for(const c of q.cmds){ const r = await sh.run(c); assert.ok(!r.cmds[0].code, c); w = QUIZ.note(q, r, sh, w.x); } assert.ok(w.ok, q.id); a.act[q.id] = w;
+    }
+    assert.deepStrictEqual(QUIZ.grade(u, a), { mc:5, act:10, total:15, level:4 }); assert.deepStrictEqual(QUIZ.grade(u, {}), { mc:0, act:0, total:0, level:1 });
+  }
+  assert.strictEqual(seen.size, 150);
+});
+test('Command Line Quiz: common mistakes are wrong', async () => {
+  const Q = QUIZ.quiz('ana'), go = async (id, ...l) => { const q = Q.act.find(x => x.id === id), sh = new Shell({ user:'ana', files:q.files, host:{ write(){}, clear(){} }, extra:{ unlock:QUIZ.unlock }, only:() => QUIZ.ONLY }); let w; for(const c of l) w = QUIZ.note(q, await sh.run(c), sh, w && w.x); return w.ok; }, cmd = id => Q.act.find(x => x.id === id).cmds;
+  assert.ok(!await go('a-go', 'ls')); assert.ok(!await go('a-pin', 'unlock 1')); assert.ok(!await go('a-make', cmd('a-make')[0], cmd('a-make')[2]));
+  assert.ok(!await go('a-add', cmd('a-add')[0].replace('>>', '>'))); assert.ok(!await go('a-write', cmd('a-write')[0].split(' >')[0]));
+});

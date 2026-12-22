@@ -97,6 +97,13 @@
         status:d => { const x = (d.learn && d.learn.py) || {}, at = (x.in || {}).mycalc;
           if(at) return { state:'done', pct:100, text:'✓' };
           return (x.code || {}).mycalc ? { state:'started', pct:50, text:'🛠️' } : { state:'none', pct:0, text:'' }; } },
+      // Command Line Quiz: 5 multiple choice + 5 in the terminal (js/cmd-quiz.js). Starts hidden; only the test account sees it until then.
+      { id:'pycmdquiz', kind:'assignment', hidden:true, at:'2026-12-22T15:00:00Z', icon:'📝', title:{ en:'Command Line Quiz', es:'Examen de la línea de comandos' },
+        href:'/cmdquiz',
+        line:{ en:'10 questions. About 10 minutes.', es:'10 preguntas. Unos 10 minutos.' },
+        status:d => { const x = (d.learn && d.learn.py) || {};
+          if((x.in || {}).cmdquiz) return { state:'done', pct:100, text:'✓' };
+          return (x.code || {}).cmdquiz ? { state:'started', pct:50, text:'📝' } : { state:'none', pct:0, text:'' }; } },
       // Command Line Lab: three parts in the pretend terminal (js/cmd-lab.js). Starts hidden.
       // Taken out of Classwork on Dec 22, 2026 (the pages and saved work are still there): /cmdline /terminal /house /hunt
       { id:'pycommands', kind:'assignment', hidden:true, at:'2026-12-22T14:00:00Z', icon:'💻', title:{ en:'Command Line Lab', es:'Laboratorio de la línea de comandos' },
@@ -247,7 +254,7 @@
   }
 
   /* labs and quizzes the teacher can lock per class, and open for one student: item -> its key in the Learn progress */
-  const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pycommands:'commands', webthink:'htmlthink' };
+  const PYWORK = { pymadlib:'madlib', pymymadlib:'mymadlib', pyadventure:'adventure', pyfunctions:'functions', pyadvfuncs:'advfuncs', pyadvfuncs2:'advfuncs2', pymycalc:'mycalc', pyquiz:'quiz', pyquiz2:'quiz2', pygraph:'graphing', pybasics:'basics', pycommands:'commands', pycmdquiz:'cmdquiz', webthink:'htmlthink' };
 
   const CLASSWORK = { PYWORK, TERMINAL_MISSIONS, HUNT_LEVELS, HOUSE_ROOMS, CMD_LESSONS, CMD_LAB_PARTS, pointsOf, TOPICS, ITEMS, ASSIGNMENTS, ASSIGNMENTS_TOPIC, custom, topicsWith, studentData, status };
   if(typeof module !== 'undefined' && module.exports) module.exports = CLASSWORK; else root.CLASSWORK = CLASSWORK;

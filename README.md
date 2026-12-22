@@ -35,6 +35,8 @@ student goes straight to their own class. Each class has:
   📝 Folders and text files (`mkdir touch echo > >> nano`). Each ends with a password to `unlock`. 🏰 The castle has no map: four hunts, different for every student, about 10 minutes. Saved as `learn.py.code.commands`;
   count: `CMD_LAB_PARTS` in `classwork.js`. It took the place of the four older labs below (Terminal, Command Line Class, Escape the
   House, Password Hunt): they are out of Classwork, but their pages and saved work are still there.
+- **Command Line Quiz** (`/cmdquiz`, starts hidden) — 5 multiple choice (1 point) + 5 in the terminal (2 points), different for every student: `js/cmd-quiz.js`.
+  Saved as `learn.py.code.cmdquiz`, turned in as `learn.py.in.cmdquiz`. It scores itself; a teacher sees the scores at `/cmdquiz`.
 - **Terminal** (`/terminal`, starts hidden) — a pretend Linux command line with its own files: `js/shell.js`
   (the commands: ls, cd, cat, mkdir, cp, mv, rm, grep, find, nano, python…, with pipes, `>`, `*` and Tab),
   `js/shell-missions.js` (21 small missions in 5 chapters) and `js/terminal.js` (the page). Nothing reaches
